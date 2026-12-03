@@ -56,7 +56,7 @@
             </svg>
           </button>
           <button class="lang-btn" type="button" data-lang="ja" title="日本語" aria-label="日本語">
-            <svg class="flag-svg" viewBox="0 0 24 16" aria-label="日本語">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
               <rect width="24" height="16" fill="#ffffff"/>
               <circle cx="12" cy="8" r="4.2" fill="#dc2626"/>
             </svg>
@@ -119,7 +119,7 @@
         </div>
       </div>
 
-      <canvas id="sbirCanvas" width="940" height="250"></canvas>
+      <canvas id="sbirCanvas" width="940" height="260"></canvas>
 
       <table>
         <thead>
@@ -140,16 +140,21 @@
     </section>
 
     <article class="card guide">
-      <h2 data-i18n="sbir.g.h2">SBIR Physics: Path Difference, Comb Filtering & Placement Strategy</h2>
+      <h2 data-i18n="sbir.g.h2">SBIR Physics: Path Difference, Boundary Types & Placement Strategy</h2>
 
-      <h3 data-i18n="sbir.g.h3_1">1. Why Boundary Reflections Create Dips and Peaks</h3>
+      <h3 data-i18n="sbir.g.h3_1">1. Path Difference, Phase Cancellation and Comb Filtering</h3>
       <p data-i18n="sbir.g.p_1">
-        Sound radiating toward the listening position also travels to a nearby boundary, reflects back, and sums with the direct wave. When the extra path length equals half a wavelength (ΔL = λ/2), the reflected wave arrives inverted in phase and carves a cancellation dip; when ΔL equals a full wavelength (ΔL = λ), both waves reinforce each other.
+        When a loudspeaker plays in a room, acoustic energy reaches the listening position directly and also travels to nearby boundaries before reflecting back. Because the reflected wave travels an extra path length (approximately ΔL = 2d for a perpendicular boundary at distance d), it arrives delayed by Δt = 2d / c. Where that delay corresponds to a half-wavelength phase opposition (f = (2n - 1)c / 4d), destructive interference carves cancellation dips; where it aligns in phase (f = nc / 2d), constructive summation creates boosts.
       </p>
 
-      <h3 data-i18n="sbir.g.h3_2">2. Moving the Null Out of Critical Band vs. Soffit/Flush Mounting</h3>
+      <h3 data-i18n="sbir.g.h3_2">2. How Different Boundaries Affect Monitor Response</h3>
       <p data-i18n="sbir.g.p_2">
-        Moving a monitor closer to a front wall pushes the first cancellation null higher in frequency where broadband absorption can tame it more easily, whereas pulling it out moves the null lower into a region harder to absorb with thin panels. Flush or soffit mounting eliminates the front-wall gap delay altogether, removing that boundary's comb-filtering dip.
+        A front wall behind the monitors typically produces prominent low and low-mid SBIR dips depending on speaker-to-wall spacing. Side walls introduce lateral reflections and imaging/comb-filtering effects, while a mixing console, meter bridge, or desktop creates short-path early reflections that often affect lower-midrange to midrange clarity. Floor and ceiling reflections interact vertically with listener and speaker heights.
+      </p>
+
+      <h3 data-i18n="sbir.g.h3_3">3. Practical Ways to Reduce SBIR in a Studio</h3>
+      <p data-i18n="sbir.g.p_3">
+        Equalization alone rarely fixes a deep phase-cancellation null cleanly because boosting a cancelled frequency also pushes speaker excursion and room excitation. Instead, experiment with moving the monitor closer to or further from the boundary to shift the null frequency, consider flush/soffit mounting to remove the front-wall gap delay, and combine thick broadband absorption or bass traps with room measurements to verify changes at the mix position.
       </p>
     </article>
 
@@ -186,14 +191,20 @@
         "sbir.th.note": "Acoustic Effect",
         "sbir.eff.null": "Phase cancellation dip & sum peak",
         "sbir.path.label": "Extra Path (2d)",
+        "sbir.chart.title": "Relative Comb-Filtering Response (dB)",
+        "sbir.chart.null1": "f₁ dip",
+        "sbir.chart.null2": "f₂ dip",
+        "sbir.chart.boost1": "1st boost",
         "sbir.advice.close": "Short boundary spacing pushes the first null higher in frequency; thick broadband absorption on the boundary helps attenuate the reflection.",
         "sbir.advice.mid": "Mid-range boundary spacing places early nulls in the low-mid/low band; test moving the speaker closer or further from the boundary before relying only on EQ.",
         "sbir.advice.far": "Larger boundary distance shifts the primary dip lower into deep bass where placement changes and low-frequency traps have the strongest impact.",
-        "sbir.g.h2": "SBIR Physics: Path Difference, Comb Filtering & Placement Strategy",
-        "sbir.g.h3_1": "1. Why Boundary Reflections Create Dips and Peaks",
-        "sbir.g.p_1": "Sound radiating toward the listening position also travels to a nearby boundary, reflects back, and sums with the direct wave. When the extra path length equals half a wavelength (ΔL = λ/2), the reflected wave arrives inverted in phase and carves a cancellation dip; when ΔL equals a full wavelength (ΔL = λ), both waves reinforce each other.",
-        "sbir.g.h3_2": "2. Moving the Null Out of Critical Band vs. Soffit/Flush Mounting",
-        "sbir.g.p_2": "Moving a monitor closer to a front wall pushes the first cancellation null higher in frequency where broadband absorption can tame it more easily, whereas pulling it out moves the null lower into a region harder to absorb with thin panels. Flush or soffit mounting eliminates the front-wall gap delay altogether, removing that boundary's comb-filtering dip."
+        "sbir.g.h2": "SBIR Physics: Path Difference, Boundary Types & Placement Strategy",
+        "sbir.g.h3_1": "1. Path Difference, Phase Cancellation and Comb Filtering",
+        "sbir.g.p_1": "When a loudspeaker plays in a room, acoustic energy reaches the listening position directly and also travels to nearby boundaries before reflecting back. Because the reflected wave travels an extra path length (approximately ΔL = 2d for a perpendicular boundary at distance d), it arrives delayed by Δt = 2d / c. Where that delay corresponds to a half-wavelength phase opposition (f = (2n - 1)c / 4d), destructive interference carves cancellation dips; where it aligns in phase (f = nc / 2d), constructive summation creates boosts.",
+        "sbir.g.h3_2": "2. How Different Boundaries Affect Monitor Response",
+        "sbir.g.p_2": "A front wall behind the monitors typically produces prominent low and low-mid SBIR dips depending on speaker-to-wall spacing. Side walls introduce lateral reflections and imaging/comb-filtering effects, while a mixing console, meter bridge, or desktop creates short-path early reflections that often affect lower-midrange to midrange clarity. Floor and ceiling reflections interact vertically with listener and speaker heights.",
+        "sbir.g.h3_3": "3. Practical Ways to Reduce SBIR in a Studio",
+        "sbir.g.p_3": "Equalization alone rarely fixes a deep phase-cancellation null cleanly because boosting a cancelled frequency also pushes speaker excursion and room excitation. Instead, experiment with moving the monitor closer to or further from the boundary to shift the null frequency, consider flush/soffit mounting to remove the front-wall gap delay, and combine thick broadband absorption or bass traps with room measurements to verify changes at the mix position."
       },
       es: {
         "sbir.title": "Calculadora SBIR — Respuesta por Interferencia de Frontera",
@@ -218,14 +229,20 @@
         "sbir.th.note": "Efecto acústico",
         "sbir.eff.null": "Valle por cancelación y pico por suma",
         "sbir.path.label": "Camino extra (2d)",
+        "sbir.chart.title": "Respuesta Relativa de Peine / SBIR (dB)",
+        "sbir.chart.null1": "nulo f₁",
+        "sbir.chart.null2": "nulo f₂",
+        "sbir.chart.boost1": "1.er pico",
         "sbir.advice.close": "Una distancia corta sube la primera cancelación en frecuencia; agregar absorción de banda ancha sobre la superficie ayuda a atenuar el rebote.",
         "sbir.advice.mid": "Esta distancia ubica los primeros nulos en graves/medios graves; probá acercar o alejar el monitor antes de compensar solo con EQ.",
         "sbir.advice.far": "Una distancia mayor lleva el primer valle más abajo hacia los graves profundos, donde la ubicación y el tratamiento de graves son clave.",
-        "sbir.g.h2": "Física de SBIR: Diferencia de Camino, Peine y Ubicación",
-        "sbir.g.h3_1": "1. Por qué aparecen valles y picos por frontera",
-        "sbir.g.p_1": "La onda que va hacia la frontera rebota y se suma con la onda directa. Cuando la diferencia de camino equivale a media longitud de onda (ΔL = λ/2), genera una cancelación; cuando equivale a una longitud de onda completa (ΔL = λ), suma en fase.",
-        "sbir.g.h3_2": "2. Mover el nulo o montar al ras (flush / soffit)",
-        "sbir.g.p_2": "Acercar el monitor a la pared frontal sube la frecuencia del primer nulo hacia zonas más fáciles de absorber; montarlo al ras elimina el espacio de reflexión directa contra esa frontera."
+        "sbir.g.h2": "Física de SBIR: Diferencia de Camino, Fronteras y Ubicación",
+        "sbir.g.h3_1": "1. Diferencia de camino, cancelación de fase y efecto peine",
+        "sbir.g.p_1": "Cuando un monitor suena en la sala, la onda llega directo al punto de escucha y también rebota en las superficies cercanas. Ese recorrido extra (aproximadamente ΔL = 2d para una frontera a distancia d) genera un retardo Δt = 2d / c: cuando equivale a media longitud de onda en oposición de fase (f = (2n - 1)c / 4d) produce valles de cancelación, y cuando suma en fase (f = nc / 2d) genera picos de refuerzo.",
+        "sbir.g.h3_2": "2. Cómo influye cada tipo de frontera",
+        "sbir.g.p_2": "La pared frontal detrás de los monitores suele generar cancelaciones marcadas en graves y medios graves según la separación. Las paredes laterales aportan rebotes laterales que afectan imagen y respuesta en peine; una consola, meter bridge o escritorio produce reflexiones tempranas de camino corto en medios graves y medios; y el piso o techo interactúan en el plano vertical.",
+        "sbir.g.h3_3": "3. Estrategias prácticas para reducir el SBIR en el estudio",
+        "sbir.g.p_3": "Subir frecuencias con EQ rara vez limpia bien un valle profundo por cancelación de fase, ya que exige más excursión del parlante y excita más modos de sala. Conviene probar acercar o alejar el monitor para correr la frecuencia del nulo, evaluar montaje al ras (flush/soffit) si corresponde y combinar absorción de banda ancha o trampas de graves verificando con mediciones en el punto de mezcla."
       },
       pt: {
         "sbir.title": "Calculadora SBIR — Resposta de Interferência de Fronteira",
@@ -250,14 +267,20 @@
         "sbir.th.note": "Efeito acústico",
         "sbir.eff.null": "Vale de cancelamento e pico de soma",
         "sbir.path.label": "Percurso extra (2d)",
+        "sbir.chart.title": "Resposta Relativa de Comb Filtering / SBIR (dB)",
+        "sbir.chart.null1": "nulo f₁",
+        "sbir.chart.null2": "nulo f₂",
+        "sbir.chart.boost1": "1.º pico",
         "sbir.advice.close": "Distância curta eleva o primeiro nulo em frequência; absorção de banda larga na superfície ajuda a reduzir a reflexão.",
         "sbir.advice.mid": "Essa distância posiciona os primeiros nulos nos graves/médios-graves; teste ajustar a distância antes de recorrer apenas a EQ.",
         "sbir.advice.far": "Distância maior desloca o primeiro cancelamento para regiões mais graves.",
-        "sbir.g.h2": "Física do SBIR: Diferença de Caminho e Posicionamento",
-        "sbir.g.h3_1": "1. Origem dos cancelamentos e reforços",
-        "sbir.g.p_1": "A reflexão na fronteira soma-se ao som direto com atraso; meia onda gera cancelamento e onda inteira gera reforço.",
-        "sbir.g.h3_2": "2. Ajuste de distância ou montagem embutida",
-        "sbir.g.p_2": "Aproximar o monitor da parede frontal desloca o primeiro nulo para cima; montagem embutida (flush) reduz o atraso entre fonte e fronteira."
+        "sbir.g.h2": "Física do SBIR: Diferença de Percurso, Fronteiras e Posicionamento",
+        "sbir.g.h3_1": "1. Diferença de percurso, cancelamento e comb filtering",
+        "sbir.g.p_1": "A onda refletida percorre um caminho extra (ΔL ≈ 2d) com atraso Δt = 2d / c em relação ao som direto: meia onda em oposição gera cancelamentos e onda inteira em fase gera reforços.",
+        "sbir.g.h3_2": "2. Efeito de cada tipo de fronteira",
+        "sbir.g.p_2": "A parede frontal afeta graves e médios-graves conforme a distância; paredes laterais influenciam imagem e reflexões laterais; bancadas/consoles criam reflexões iniciais curtas; piso e teto atuam no eixo vertical.",
+        "sbir.g.h3_3": "3. Como mitigar o SBIR na prática",
+        "sbir.g.p_3": "Compensar um vale profundo apenas com EQ costuma ser ineficiente. Ajustar a distância do monitor, considerar montagem embutida (flush) e usar absorção de banda larga ou bass traps com medição no ponto de escuta traz resultados mais consistentes."
       },
       it: {
         "sbir.title": "Calcolatore SBIR — Risposta d'Interferenza di Frontiera",
@@ -282,14 +305,20 @@
         "sbir.th.note": "Effetto acustico",
         "sbir.eff.null": "Cancellazione di fase e somma costruttiva",
         "sbir.path.label": "Percorso extra (2d)",
+        "sbir.chart.title": "Risposta Relativa Comb Filtering / SBIR (dB)",
+        "sbir.chart.null1": "nullo f₁",
+        "sbir.chart.null2": "nullo f₂",
+        "sbir.chart.boost1": "1.º picco",
         "sbir.advice.close": "Una distanza ridotta sposta il primo nullo più in alto in frequenza; l'assorbimento a banda larga aiuta a contenere la riflessione.",
         "sbir.advice.mid": "Questa distanza colloca i primi nulli sulle basse/medio-basse; prova a variare la distanza prima di intervenire con EQ.",
         "sbir.advice.far": "Una distanza maggiore porta la prima cancellazione verso le frequenze più basse.",
-        "sbir.g.h2": "Fisica SBIR: Differenza di Percorso e Posizionamento",
-        "sbir.g.h3_1": "1. Perché si formano cancellazioni e picchi",
-        "sbir.g.p_1": "L'onda riflessa si somma a quella diretta con un ritardo: mezza lunghezza d'onda crea cancellazione, una lunghezza d'onda intera crea rinforzo.",
-        "sbir.g.h3_2": "2. Spostamento del nullo o montaggio a filo",
-        "sbir.g.p_2": "Avvicinare il diffusore alla parete frontale alza la frequenza del primo nullo; il montaggio a filo riduce il ritardo di riflessione."
+        "sbir.g.h2": "Fisica SBIR: Differenza di Percorso, Frontiere e Posizionamento",
+        "sbir.g.h3_1": "1. Differenza di percorso, cancellazione e comb filtering",
+        "sbir.g.p_1": "L'onda riflessa compie un percorso extra (ΔL ≈ 2d) con ritardo Δt = 2d / c rispetto al suono diretto: mezza lunghezza d'onda crea cancellazioni, una lunghezza d'onda intera crea rinforzi.",
+        "sbir.g.h3_2": "2. Impatto delle diverse superfici",
+        "sbir.g.p_2": "La parete frontale incide su basse e medio-basse in base alla distanza; le pareti laterali creano riflessioni laterali; console o scrivania generano riflessioni precoci ravvicinate; pavimento e soffitto agiscono in verticale.",
+        "sbir.g.h3_3": "3. Strategie pratiche per ridurre l'SBIR",
+        "sbir.g.p_3": "Intervenire solo con EQ su un nullo profondo è spesso poco efficace. Variare la distanza del monitor, valutare il montaggio a filo (flush) e abbinare assorbimento a banda larga o bass trap con misure all'ascolto è l'approccio più solido."
       },
       ja: {
         "sbir.title": "SBIR計算機 — 境界反射干渉応答",
@@ -314,14 +343,20 @@
         "sbir.th.note": "音響効果",
         "sbir.eff.null": "位相キャンセルと加算ピーク",
         "sbir.path.label": "追加経路長 (2d)",
+        "sbir.chart.title": "相対コムフィルタ／SBIR応答 (dB)",
+        "sbir.chart.null1": "ディップ f₁",
+        "sbir.chart.null2": "ディップ f₂",
+        "sbir.chart.boost1": "第1ピーク",
         "sbir.advice.close": "境界距離が短いと第1ディップは高域側へ移動し、広帯域吸音材での制御がしやすくなります。",
         "sbir.advice.mid": "この距離では低〜中低域に初期ディップが生じます。EQ補正の前にスピーカー位置の調整を検討してください。",
         "sbir.advice.far": "境界距離が大きいと第1ディップはより低い低音域へシフトします。",
-        "sbir.g.h2": "SBIRの物理：経路差・コムフィルタ・設置戦略",
-        "sbir.g.h3_1": "1. 反射によるディップとピークの仕組み",
-        "sbir.g.p_1": "境界で反射した音が直接音と合成される際、経路差が半波長（λ/2）で打ち消し合い、1波長（λ）で強め合います。",
-        "sbir.g.h3_2": "2. ディップ周波数の移動とフラッシュマウント",
-        "sbir.g.p_2": "フロントウォールに近づけると第1ディップは上方に移動し、フラッシュマウント（壁面埋め込み）では境界反射ギャップをなくせます。"
+        "sbir.g.h2": "SBIRの物理：経路差・境界種別・設置戦略",
+        "sbir.g.h3_1": "1. 経路差・位相キャンセルとコムフィルタ",
+        "sbir.g.p_1": "境界反射音は直接音より経路長（ΔL ≈ 2d）だけ長く進み、遅延 Δt = 2d / c を生じます。半波長の位相差で打ち消し合い（ディップ）、1波長の位相差で強め合います（ブースト）。",
+        "sbir.g.h3_2": "2. 各境界がモニター特性に与える影響",
+        "sbir.g.p_2": "フロントウォールは低〜中低域のディップ、側壁は初期反射と音像への影響、デスクやコンソールは近接反射による中低〜中域の変化、床・天井は上下方向の干渉に関わります。",
+        "sbir.g.h3_3": "3. スタジオでの実践的なSBIR対策",
+        "sbir.g.p_3": "深いディップをEQだけで無理に持ち上げるのは得策ではありません。モニター位置の前後調整やフラッシュマウント、広帯域吸音・ベーストラップの導入をリスニング位置での測定と組み合わせて調整します。"
       }
     });
 
@@ -341,32 +376,34 @@
     const sbirCanvas = document.getElementById("sbirCanvas");
     const sbirCtx = sbirCanvas.getContext("2d");
 
-    function drawResponse(distM, rCoeff) {
+    function drawResponse(distM, rCoeff, fNull1, fNull2, fBoost1) {
       const w = sbirCanvas.width;
       const h = sbirCanvas.height;
       sbirCtx.clearRect(0, 0, w, h);
 
-      const padL = 48, padR = 24, padT = 24, padB = 36;
+      const padL = 52, padR = 24, padT = 30, padB = 38;
       const plotW = w - padL - padR;
       const plotH = h - padT - padB;
 
-      // Eje logarítmico de 20 Hz a 1000 Hz
       const fMin = 20, fMax = 1000;
       const logMin = Math.log10(fMin), logMax = Math.log10(fMax);
       const xForF = f => padL + ((Math.log10(f) - logMin) / (logMax - logMin)) * plotW;
 
-      // Magnitud relativa en dB: 20 * log10(|1 - R * exp(-j * 2 * pi * f * tau)|)
-      // Usamos signo menos para reflexión invertida/desfasada por frontera rígida
       const tau = (2 * distM) / SPEED_OF_SOUND;
-      const dbMin = -18, dbMax = 8;
+      const dbMin = -18, dbMax = 6;
       const yForDb = db => padT + ((dbMax - Math.max(dbMin, Math.min(dbMax, db))) / (dbMax - dbMin)) * plotH;
 
-      sbirCtx.strokeStyle = "rgba(148, 163, 184, 0.16)";
-      sbirCtx.fillStyle = "#94a3b8";
-      sbirCtx.font = "11px system-ui, sans-serif";
+      // Título superior del gráfico
+      sbirCtx.fillStyle = "#cbd5e1";
+      sbirCtx.font = "12px system-ui, sans-serif";
+      sbirCtx.fillText(WavingI18N.t("sbir.chart.title"), padL, 16);
 
+      // Grilla dB
+      sbirCtx.font = "11px system-ui, sans-serif";
       [6, 0, -6, -12, -18].forEach(db => {
         const y = yForDb(db);
+        sbirCtx.strokeStyle = db === 0 ? "rgba(148, 163, 184, 0.34)" : "rgba(148, 163, 184, 0.14)";
+        sbirCtx.fillStyle = "#94a3b8";
         sbirCtx.beginPath();
         sbirCtx.moveTo(padL, y);
         sbirCtx.lineTo(padL + plotW, y);
@@ -374,8 +411,11 @@
         sbirCtx.fillText(`${db > 0 ? "+" : ""}${db} dB`, 4, y + 4);
       });
 
+      // Grilla de frecuencia
       [20, 50, 100, 200, 500, 1000].forEach(f => {
         const x = xForF(f);
+        sbirCtx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+        sbirCtx.fillStyle = "#94a3b8";
         sbirCtx.beginPath();
         sbirCtx.moveTo(x, padT);
         sbirCtx.lineTo(x, padT + plotH);
@@ -383,15 +423,43 @@
         sbirCtx.fillText(`${f}Hz`, x - 14, padT + plotH + 20);
       });
 
+      // Marcadores verticales de f1, f2 y primer pico dentro del rango [20, 1000] Hz
+      const markers = [
+        { f: fNull1, color: "#f87171", label: `${WavingI18N.t("sbir.chart.null1")} (${Math.round(fNull1)}Hz)` },
+        { f: fNull2, color: "#fb923c", label: `${WavingI18N.t("sbir.chart.null2")} (${Math.round(fNull2)}Hz)` },
+        { f: fBoost1, color: "#34d399", label: `${WavingI18N.t("sbir.chart.boost1")} (${Math.round(fBoost1)}Hz)` }
+      ];
+
+      markers.forEach((m, idx) => {
+        if (m.f >= fMin && m.f <= fMax) {
+          const x = xForF(m.f);
+          sbirCtx.save();
+          sbirCtx.strokeStyle = m.color;
+          sbirCtx.setLineDash([4, 4]);
+          sbirCtx.lineWidth = 1.2;
+          sbirCtx.beginPath();
+          sbirCtx.moveTo(x, padT);
+          sbirCtx.lineTo(x, padT + plotH);
+          sbirCtx.stroke();
+
+          sbirCtx.setLineDash([]);
+          sbirCtx.fillStyle = m.color;
+          sbirCtx.font = "10.5px system-ui, sans-serif";
+          const yLabel = padT + 14 + idx * 13;
+          sbirCtx.fillText(m.label, Math.min(x + 4, padL + plotW - 95), yLabel);
+          sbirCtx.restore();
+        }
+      });
+
+      // Curva de respuesta
       sbirCtx.strokeStyle = "#38bdf8";
       sbirCtx.lineWidth = 2.5;
       sbirCtx.beginPath();
-      const steps = 240;
+      const steps = 280;
       for (let i = 0; i <= steps; i++) {
         const ratio = i / steps;
         const f = Math.pow(10, logMin + ratio * (logMax - logMin));
         const phase = 2 * Math.PI * f * tau;
-        // Suma directa + reflejada con desfase: |1 - R * e^(-j*phase)|
         const re = 1 - rCoeff * Math.cos(phase);
         const im = rCoeff * Math.sin(phase);
         const mag = Math.max(0.02, Math.hypot(re, im));
@@ -444,7 +512,7 @@
         sbirAdviceText.textContent = WavingI18N.t("sbir.advice.far");
       }
 
-      drawResponse(dM, rCoeff);
+      drawResponse(dM, rCoeff, fNull1, fNull2, fBoost1);
     }
 
     WavingApp.onUnitChange((nextUnit, prevUnit) => {
