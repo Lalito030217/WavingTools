@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RT60 Reverberation Time Calculator — WavingTools</title>
+  <meta name="description" content="Calculate RT60 reverberation time using Sabine and Eyring equations, room absorption, critical distance, and Schroeder frequency." />
+  <link rel="stylesheet" href="../assets/styles.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="../index.html">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round">
+            <path d="M2 12h3l2-6 4 12 4-9 2 3h5"/>
+          </svg>
+        </span>
+        <span>WAVINGTOOLS</span>
+        <span class="brand-badge">RT60</span>
+      </a>
+
+      <div class="nav-right">
+        <a class="back-link" href="../index.html" data-i18n="nav.allTools">← All Tools</a>
+
+        <div class="lang-switcher" role="group" aria-label="Language selector">
+          <button class="lang-btn active" type="button" data-lang="en" title="English" aria-label="English">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#1e3a8a"/>
+              <path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#ffffff" stroke-width="1.3"/>
+              <rect width="11" height="9" fill="#1e3a8a"/>
+              <circle cx="3.5" cy="3" r="0.8" fill="#ffffff"/>
+              <circle cx="7.5" cy="3" r="0.8" fill="#ffffff"/>
+              <circle cx="5.5" cy="6" r="0.8" fill="#ffffff"/>
+            </svg>
+          </button>
+          <button class="lang-btn" type="button" data-lang="es" title="Español" aria-label="Español">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="4" y="0" fill="#dc2626"/>
+              <rect width="24" height="8" y="4" fill="#facc15"/>
+              <rect width="24" height="4" y="12" fill="#dc2626"/>
+            </svg>
+          </button>
+          <button class="lang-btn" type="button" data-lang="pt" title="Português" aria-label="Português">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#16a34a"/>
+              <polygon points="12,2 21,8 12,14 3,8" fill="#facc15"/>
+              <circle cx="12" cy="8" r="3.4" fill="#1d4ed8"/>
+            </svg>
+          </button>
+          <button class="lang-btn" type="button" data-lang="it" title="Italiano" aria-label="Italiano">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="8" height="16" x="0" fill="#16a34a"/>
+              <rect width="8" height="16" x="8" fill="#ffffff"/>
+              <rect width="8" height="16" x="16" fill="#dc2626"/>
+            </svg>
+          </button>
+          <button class="lang-btn" type="button" data-lang="ja" title="日本語" aria-label="日本語">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#ffffff"/>
+              <circle cx="12" cy="8" r="4.2" fill="#dc2626"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="unit-toggle" role="group" aria-label="Unit system">
+          <button id="btnMetric" class="active" type="button" data-i18n="unit.metric">Metric (m)</button>
+          <button id="btnImperial" type="button" data-i18n="unit.imperial">Imperial (ft)</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1 data-i18n="rt.title">RT60 Reverberation Time Calculator</h1>
+      <p data-i18n="rt.subtitle">Estimate decay time (RT60) for a 60 dB drop using Sabine and Eyring formulas, average absorption, critical distance, and Schroeder frequency.</p>
+    </section>
+
+    <section class="card">
+      <div class="grid-inputs">
+        <label>
+          <span><span data-i18n="rt.length">Room Length</span> (<span class="u-len">m</span>)</span>
+          <input id="lenInput" type="number" step="0.05" min="1" max="80" value="5.20" />
+        </label>
+        <label>
+          <span><span data-i18n="rt.width">Room Width</span> (<span class="u-len">m</span>)</span>
+          <input id="widInput" type="number" step="0.05" min="1" max="80" value="4.00" />
+        </label>
+        <label>
+          <span><span data-i18n="rt.height">Ceiling Height</span> (<span class="u-len">m</span>)</span>
+          <input id="heiInput" type="number" step="0.05" min="1" max="30" value="2.80" />
+        </label>
+        <label>
+          <span data-i18n="rt.avgAlpha">Average Absorption (ᾱ)</span>
+          <input id="alphaInput" type="number" step="0.02" min="0.02" max="0.95" value="0.22" />
+        </label>
+        <label>
+          <span data-i18n="rt.preset">Room Use Target</span>
+          <select id="presetSelect">
+            <option value="control" selected data-i18n="rt.preset.control">Control / Mixing Room (~0.25–0.40 s)</option>
+            <option value="vocal" data-i18n="rt.preset.vocal">Vocal / Tracking Booth (~0.15–0.30 s)</option>
+            <option value="live" data-i18n="rt.preset.live">Live / Ensemble Room (~0.50–0.90 s)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="summary-strip">
+        <div class="stat">
+          <div class="k" data-i18n="rt.stat.sabine">RT60 (Sabine)</div>
+          <div class="v" id="sabineStat">-</div>
+        </div>
+        <div class="stat">
+          <div class="k" data-i18n="rt.stat.eyring">RT60 (Eyring)</div>
+          <div class="v" id="eyringStat">-</div>
+        </div>
+        <div class="stat">
+          <div class="k" data-i18n="rt.stat.dc">Critical Distance (dc, Q=2)</div>
+          <div class="v" id="dcStat">-</div>
+        </div>
+        <div class="stat">
+          <div class="k" data-i18n="rt.stat.schroeder">Schroeder Frequency</div>
+          <div class="v" id="schroederStat">-</div>
+        </div>
+      </div>
+
+      <canvas id="rtCanvas" width="940" height="250"></canvas>
+
+      <table>
+        <thead>
+          <tr>
+            <th data-i18n="rt.th.metric">Acoustic Parameter</th>
+            <th data-i18n="rt.th.value">Calculated Value</th>
+            <th data-i18n="rt.th.interp">Engineering Interpretation</th>
+          </tr>
+        </thead>
+        <tbody id="rtTableBody"></tbody>
+      </table>
+
+      <div id="rtAdviceBox" class="cta-box">
+        <div id="rtAdviceText"></div>
+        <span class="cta-btn" id="rtTargetBadge"></span>
+      </div>
+    </section>
+
+    <article class="card guide">
+      <h2 data-i18n="rt.g.h2">Reverberation Physics: Sabine, Eyring, Critical Distance & Schroeder Frequency</h2>
+
+      <h3 data-i18n="rt.g.h3_1">1. What RT60 Measures</h3>
+      <p data-i18n="rt.g.p_1">
+        RT60 is the time in seconds required for sound pressure level in a room to decay by 60 dB after an excitation source stops. Because measuring a full 60 dB drop in noisy studios is often impractical, acoustic measurements commonly extrapolate from a 20 dB (T20) or 30 dB (T30) decay range.
+      </p>
+
+      <h3 data-i18n="rt.g.h3_2">2. Sabine vs. Eyring Equations</h3>
+      <p data-i18n="rt.g.p_2">
+        Sabine's classic formula estimates RT60 ≈ (0.161 · V) / (S · ᾱ) in metric units (or (0.049 · V) / (S · ᾱ) with V in ft³ and S in ft²), assuming relatively low average absorption and diffuse sound fields. Eyring's equation refines this for higher average absorption by using -S · ln(1 - ᾱ) as equivalent absorption area, preventing Sabine from overestimating reverberation when surfaces become heavily absorptive.
+      </p>
+
+      <h3 data-i18n="rt.g.h3_3">3. Critical Distance and Schroeder Crossover Frequency</h3>
+      <p data-i18n="rt.g.p_3">
+        Critical distance (dc) marks where direct sound from a source equals the reverberant field energy in level; sitting inside dc increases direct-to-reverberant clarity for mixing and critical listening. The Schroeder frequency—approximated by f_s ≈ 2000 · √(RT60 / V) with V in m³—separates the modal low-frequency region below f_s from the higher-frequency statistical wave regime above it.
+      </p>
+    </article>
+
+    <footer>
+      <span data-i18n="footer.tagline">100% Client-Side · Acoustic & Studio Engineering Utilities</span>
+      <a class="back-link" href="../index.html" data-i18n="nav.backHome">Back to Home</a>
+    </footer>
+  </div>
+
+  <script src="../assets/app.js"></script>
+  <script src="../assets/i18n.js"></script>
+  <script>
+    WavingI18N.extend({
+      en: {
+        "rt.title": "RT60 Reverberation Time Calculator",
+        "rt.subtitle": "Estimate decay time (RT60) for a 60 dB drop using Sabine and Eyring formulas, average absorption, critical distance, and Schroeder frequency.",
+        "rt.length": "Room Length",
+        "rt.width": "Room Width",
+        "rt.height": "Ceiling Height",
+        "rt.avgAlpha": "Average Absorption (ᾱ)",
+        "rt.preset": "Room Use Target",
+        "rt.preset.control": "Control / Mixing Room (~0.25–0.40 s)",
+        "rt.preset.vocal": "Vocal / Tracking Booth (~0.15–0.30 s)",
+        "rt.preset.live": "Live / Ensemble Room (~0.50–0.90 s)",
+        "rt.stat.sabine": "RT60 (Sabine)",
+        "rt.stat.eyring": "RT60 (Eyring)",
+        "rt.stat.dc": "Critical Distance (dc, Q=2)",
+        "rt.stat.schroeder": "Schroeder Frequency",
+        "rt.th.metric": "Acoustic Parameter",
+        "rt.th.value": "Calculated Value",
+        "rt.th.interp": "Engineering Interpretation",
+        "rt.row.vol": "Total Room Volume (V)",
+        "rt.row.area": "Total Boundary Surface (S)",
+        "rt.row.aSabine": "Equivalent Absorption (Sabine A)",
+        "rt.row.aEyring": "Equivalent Absorption (Eyring Ae)",
+        "rt.row.t20": "Equivalent T20 (20 dB decay)",
+        "rt.interp.vol": "Drives modal spacing and baseline decay time",
+        "rt.interp.area": "Sum of floor, ceiling, and four walls",
+        "rt.interp.abs": "Effective sound energy lost per reflection cycle",
+        "rt.interp.t20": "Time for a 20 dB level drop (RT60 / 3)",
+        "rt.target.label": "Target",
+        "rt.advice.dry": "Decay is shorter than the selected target range: room may feel overly dead or lose natural tail.",
+        "rt.advice.live": "Decay is longer than the selected target range: adding broadband porous absorption or bass traps will tighten reflections.",
+        "rt.advice.ok": "Current RT60 aligns well with the selected target range for this room use.",
+        "rt.g.h2": "Reverberation Physics: Sabine, Eyring, Critical Distance & Schroeder Frequency",
+        "rt.g.h3_1": "1. What RT60 Measures",
+        "rt.g.p_1": "RT60 is the time in seconds required for sound pressure level in a room to decay by 60 dB after an excitation source stops. Because measuring a full 60 dB drop in noisy studios is often impractical, acoustic measurements commonly extrapolate from a 20 dB (T20) or 30 dB (T30) decay range.",
+        "rt.g.h3_2": "2. Sabine vs. Eyring Equations",
+        "rt.g.p_2": "Sabine's classic formula estimates RT60 ≈ (0.161 · V) / (S · ᾱ) in metric units (or (0.049 · V) / (S · ᾱ) with V in ft³ and S in ft²), assuming relatively low average absorption and diffuse sound fields. Eyring's equation refines this for higher average absorption by using -S · ln(1 - ᾱ) as equivalent absorption area, preventing Sabine from overestimating reverberation when surfaces become heavily absorptive.",
+        "rt.g.h3_3": "3. Critical Distance and Schroeder Crossover Frequency",
+        "rt.g.p_3": "Critical distance (dc) marks where direct sound from a source equals the reverberant field energy in level; sitting inside dc increases direct-to-reverberant clarity for mixing and critical listening. The Schroeder frequency—approximated by f_s ≈ 2000 · √(RT60 / V) with V in m³—separates the modal low-frequency region below f_s from the higher-frequency statistical wave regime above it."
+      },
+      es: {
+        "rt.title": "Calculadora de Tiempo de Reverberación RT60",
+        "rt.subtitle": "Estimá el tiempo de caída de 60 dB (RT60) con las fórmulas de Sabine y Eyring, absorción promedio, distancia crítica y frecuencia de Schroeder.",
+        "rt.length": "Largo de sala",
+        "rt.width": "Ancho de sala",
+        "rt.height": "Altura de techo",
+        "rt.avgAlpha": "Absorción promedio (ᾱ)",
+        "rt.preset": "Objetivo de uso de la sala",
+        "rt.preset.control": "Sala de control / mezcla (~0.25–0.40 s)",
+        "rt.preset.vocal": "Cabina vocal / toma (~0.15–0.30 s)",
+        "rt.preset.live": "Sala en vivo / ensamble (~0.50–0.90 s)",
+        "rt.stat.sabine": "RT60 (Sabine)",
+        "rt.stat.eyring": "RT60 (Eyring)",
+        "rt.stat.dc": "Distancia crítica (dc, Q=2)",
+        "rt.stat.schroeder": "Frecuencia de Schroeder",
+        "rt.th.metric": "Parámetro acústico",
+        "rt.th.value": "Valor calculado",
+        "rt.th.interp": "Interpretación técnica",
+        "rt.row.vol": "Volumen total de sala (V)",
+        "rt.row.area": "Superficie total envolvente (S)",
+        "rt.row.aSabine": "Absorción equivalente (Sabine A)",
+        "rt.row.aEyring": "Absorción equivalente (Eyring Ae)",
+        "rt.row.t20": "T20 equivalente (caída de 20 dB)",
+        "rt.interp.vol": "Determina el espaciado modal y el decaimiento base",
+        "rt.interp.area": "Suma de piso, techo y cuatro paredes",
+        "rt.interp.abs": "Área absorbente equivalente por ciclo de reflexión",
+        "rt.interp.t20": "Tiempo para caer 20 dB (RT60 / 3)",
+        "rt.target.label": "Objetivo",
+        "rt.advice.dry": "El decaimiento está por debajo del rango objetivo: la sala puede sentirse demasiado seca o sin cola natural.",
+        "rt.advice.live": "El decaimiento supera el rango objetivo: sumar absorción de banda ancha o trampas de graves ayudará a controlarlo.",
+        "rt.advice.ok": "El RT60 actual se ubica dentro del rango objetivo para el uso elegido.",
+        "rt.g.h2": "Física de la Reverberación: Sabine, Eyring, Distancia Crítica y Schroeder",
+        "rt.g.h3_1": "1. Qué mide el RT60",
+        "rt.g.p_1": "El RT60 es el tiempo en segundos que tarda el nivel de presión sonora en caer 60 dB tras detener la fuente. Como medir 60 dB completos en estudios con ruido de fondo suele ser difícil, en la práctica se extrapola desde mediciones de 20 dB (T20) o 30 dB (T30).",
+        "rt.g.h3_2": "2. Ecuaciones de Sabine y Eyring",
+        "rt.g.p_2": "La fórmula clásica de Sabine estima RT60 ≈ (0.161 · V) / (S · ᾱ) en unidades métricas (o (0.049 · V) / (S · ᾱ) con V en ft³ y S en ft²), suponiendo absorción baja y campo difuso. Eyring ajusta el cálculo para absorciones mayores usando -S · ln(1 - ᾱ), evitando que Sabine sobreestime el tiempo de reverberación en salas muy tratadas.",
+        "rt.g.h3_3": "3. Distancia crítica y frecuencia de Schroeder",
+        "rt.g.p_3": "La distancia crítica (dc) indica dónde el sonido directo iguala al campo reverberante; escuchar dentro de dc mejora la claridad directa para mezcla. La frecuencia de Schroeder—aproximada por f_s ≈ 2000 · √(RT60 / V) con V en m³—marca la transición entre el régimen modal de bajas frecuencias y el régimen difuso/estadístico superior."
+      },
+      pt: {
+        "rt.title": "Calculadora de Tempo de Reverberação RT60",
+        "rt.subtitle": "Estime o tempo de decaimento de 60 dB (RT60) com fórmulas de Sabine e Eyring, absorção média, distância crítica e frequência de Schroeder.",
+        "rt.length": "Comprimento da sala",
+        "rt.width": "Largura da sala",
+        "rt.height": "Altura do teto",
+        "rt.avgAlpha": "Absorção média (ᾱ)",
+        "rt.preset": "Uso pretendido da sala",
+        "rt.preset.control": "Sala de controle / mixagem (~0.25–0.40 s)",
+        "rt.preset.vocal": "Cabine de voz / gravação (~0.15–0.30 s)",
+        "rt.preset.live": "Sala ao vivo / conjunto (~0.50–0.90 s)",
+        "rt.stat.sabine": "RT60 (Sabine)",
+        "rt.stat.eyring": "RT60 (Eyring)",
+        "rt.stat.dc": "Distância crítica (dc, Q=2)",
+        "rt.stat.schroeder": "Frequência de Schroeder",
+        "rt.th.metric": "Parâmetro acústico",
+        "rt.th.value": "Valor calculado",
+        "rt.th.interp": "Interpretação técnica",
+        "rt.row.vol": "Volume total da sala (V)",
+        "rt.row.area": "Área superficial total (S)",
+        "rt.row.aSabine": "Absorção equivalente (Sabine A)",
+        "rt.row.aEyring": "Absorção equivalente (Eyring Ae)",
+        "rt.row.t20": "T20 equivalente (queda de 20 dB)",
+        "rt.interp.vol": "Influencia o espaçamento modal e o decaimento base",
+        "rt.interp.area": "Soma de piso, teto e quatro paredes",
+        "rt.interp.abs": "Área absortiva equivalente por ciclo de reflexão",
+        "rt.interp.t20": "Tempo para queda de 20 dB (RT60 / 3)",
+        "rt.target.label": "Alvo",
+        "rt.advice.dry": "Decaimento abaixo da faixa alvo: a sala pode soar excessivamente seca.",
+        "rt.advice.live": "Decaimento acima da faixa alvo: absorção de banda larga e bass traps ajudam a controlar.",
+        "rt.advice.ok": "O RT60 atual está alinhado com a faixa alvo para este uso.",
+        "rt.g.h2": "Física da Reverberação: Sabine, Eyring, Distância Crítica e Schroeder",
+        "rt.g.h3_1": "1. O que o RT60 mede",
+        "rt.g.p_1": "RT60 é o tempo em segundos para o nível sonoro cair 60 dB após o corte da fonte, frequentemente extrapolado a partir de T20 ou T30.",
+        "rt.g.h3_2": "2. Equações de Sabine e Eyring",
+        "rt.g.p_2": "Sabine calcula RT60 ≈ (0.161 · V) / (S · ᾱ) no sistema métrico; Eyring usa -S · ln(1 - ᾱ) para maior precisão em salas com absorção mais elevada.",
+        "rt.g.h3_3": "3. Distância crítica e frequência de Schroeder",
+        "rt.g.p_3": "A distância crítica (dc) marca o equilíbrio entre som direto e campo reverberante; a frequência de Schroeder f_s ≈ 2000 · √(RT60 / V) separa a região modal da região difusa."
+      },
+      it: {
+        "rt.title": "Calcolatore Tempo di Riverbero RT60",
+        "rt.subtitle": "Stima il decadimento di 60 dB (RT60) con formule di Sabine e Eyring, assorbimento medio, distanza critica e frequenza di Schroeder.",
+        "rt.length": "Lunghezza stanza",
+        "rt.width": "Larghezza stanza",
+        "rt.height": "Altezza soffitto",
+        "rt.avgAlpha": "Assorbimento medio (ᾱ)",
+        "rt.preset": "Destinazione d'uso",
+        "rt.preset.control": "Regia / mixing (~0.25–0.40 s)",
+        "rt.preset.vocal": "Cabina voce / ripresa (~0.15–0.30 s)",
+        "rt.preset.live": "Sala live / ensemble (~0.50–0.90 s)",
+        "rt.stat.sabine": "RT60 (Sabine)",
+        "rt.stat.eyring": "RT60 (Eyring)",
+        "rt.stat.dc": "Distanza critica (dc, Q=2)",
+        "rt.stat.schroeder": "Frequenza di Schroeder",
+        "rt.th.metric": "Parametro acustico",
+        "rt.th.value": "Valore calcolato",
+        "rt.th.interp": "Interpretazione tecnica",
+        "rt.row.vol": "Volume totale stanza (V)",
+        "rt.row.area": "Superficie totale (S)",
+        "rt.row.aSabine": "Assorbimento equivalente (Sabine A)",
+        "rt.row.aEyring": "Assorbimento equivalente (Eyring Ae)",
+        "rt.row.t20": "T20 equivalente (calo di 20 dB)",
+        "rt.interp.vol": "Incide su spaziatura modale e decadimento base",
+        "rt.interp.area": "Somma di pavimento, soffitto e quattro pareti",
+        "rt.interp.abs": "Area assorbente equivalente per ciclo di riflessione",
+        "rt.interp.t20": "Tempo per un calo di 20 dB (RT60 / 3)",
+        "rt.target.label": "Target",
+        "rt.advice.dry": "Decadimento sotto il target: l'ambiente può risultare troppo asciutto.",
+        "rt.advice.live": "Decadimento sopra il target: assorbimento a banda larga e bass trap aiutano a controllarlo.",
+        "rt.advice.ok": "L'RT60 attuale rientra nel range target per l'uso selezionato.",
+        "rt.g.h2": "Fisica del Riverbero: Sabine, Eyring, Distanza Critica e Schroeder",
+        "rt.g.h3_1": "1. Cosa misura l'RT60",
+        "rt.g.p_1": "L'RT60 è il tempo in secondi necessario affinché il livello sonoro cali di 60 dB dopo l'interruzione della sorgente, spesso stimato da T20 o T30.",
+        "rt.g.h3_2": "2. Formule di Sabine ed Eyring",
+        "rt.g.p_2": "Sabine stima RT60 ≈ (0.161 · V) / (S · ᾱ) in unità metriche; Eyring impiega -S · ln(1 - ᾱ) per migliorare la stima con assorbimento più elevato.",
+        "rt.g.h3_3": "3. Distanza critica e frequenza di Schroeder",
+        "rt.g.p_3": "La distanza critica (dc) indica dove suono diretto e campo riverberante si equivalgono; la frequenza di Schroeder f_s ≈ 2000 · √(RT60 / V) separa il regime modale da quello diffuso."
+      },
+      ja: {
+        "rt.title": "RT60 残響時間計算機",
+        "rt.subtitle": "サビニ式・アイリング式、平均吸音率、臨界距離、シュレーダー周波数から60 dB減衰時間（RT60）を算出します。",
+        "rt.length": "部屋の奥行き (Length)",
+        "rt.width": "部屋の幅 (Width)",
+        "rt.height": "天井高 (Height)",
+        "rt.avgAlpha": "平均吸音率 (ᾱ)",
+        "rt.preset": "用途ターゲット",
+        "rt.preset.control": "コントロール・ミックスルーム (~0.25–0.40 s)",
+        "rt.preset.vocal": "ボーカル・収録ブース (~0.15–0.30 s)",
+        "rt.preset.live": "ライブ・アンサンブル室 (~0.50–0.90 s)",
+        "rt.stat.sabine": "RT60 (サビニ式)",
+        "rt.stat.eyring": "RT60 (アイリング式)",
+        "rt.stat.dc": "臨界距離 (dc, Q=2)",
+        "rt.stat.schroeder": "シュレーダー周波数",
+        "rt.th.metric": "音響パラメータ",
+        "rt.th.value": "計算値",
+        "rt.th.interp": "技術的解釈",
+        "rt.row.vol": "部屋容積 (V)",
+        "rt.row.area": "総表面積 (S)",
+        "rt.row.aSabine": "等価吸音力 (Sabine A)",
+        "rt.row.aEyring": "等価吸音力 (Eyring Ae)",
+        "rt.row.t20": "等価 T20（20 dB減衰）",
+        "rt.interp.vol": "モード間隔と基本残響時間を決定",
+        "rt.interp.area": "床・天井・4壁面の合計面積",
+        "rt.interp.abs": "反射サイクルごとの実効吸音面積",
+        "rt.interp.t20": "20 dB減衰までの時間（RT60 / 3）",
+        "rt.target.label": "目標値",
+        "rt.advice.dry": "残響時間が目標範囲より短めです。デッドになりすぎる可能性があります。",
+        "rt.advice.live": "残響時間が目標範囲より長めです。広帯域吸音やベーストラップで調整できます。",
+        "rt.advice.ok": "現在のRT60は選択した用途の目標範囲に適合しています。",
+        "rt.g.h2": "残響の物理：サビニ式・アイリング式・臨界距離・シュレーダー周波数",
+        "rt.g.h3_1": "1. RT60とは",
+        "rt.g.p_1": "RT60は音源停止後に音圧レベルが60 dB減衰するまでの時間（秒）で、実測ではT20やT30から換算することも一般的です。",
+        "rt.g.h3_2": "2. サビニ式とアイリング式",
+        "rt.g.p_2": "サビニ式はメートル法で RT60 ≈ (0.161 · V) / (S · ᾱ) を与えます。吸音率が高い場合はアイリング式 -S · ln(1 - ᾱ) により過大評価を抑えます。",
+        "rt.g.h3_3": "3. 臨界距離とシュレーダー周波数",
+        "rt.g.p_3": "臨界距離（dc）は直接音と残響音が等しくなる距離で、シュレーダー周波数 f_s ≈ 2000 · √(RT60 / V) はモード領域と拡散音場領域の境界を示します。"
+      }
+    });
+
+    const lenInput = document.getElementById("lenInput");
+    const widInput = document.getElementById("widInput");
+    const heiInput = document.getElementById("heiInput");
+    const alphaInput = document.getElementById("alphaInput");
+    const presetSelect = document.getElementById("presetSelect");
+
+    const sabineStat = document.getElementById("sabineStat");
+    const eyringStat = document.getElementById("eyringStat");
+    const dcStat = document.getElementById("dcStat");
+    const schroederStat = document.getElementById("schroederStat");
+    const rtTableBody = document.getElementById("rtTableBody");
+    const rtAdviceText = document.getElementById("rtAdviceText");
+    const rtTargetBadge = document.getElementById("rtTargetBadge");
+
+    const rtCanvas = document.getElementById("rtCanvas");
+    const rtCtx = rtCanvas.getContext("2d");
+
+    const PRESETS = {
+      control: { min: 0.25, max: 0.40, label: "0.25–0.40 s" },
+      vocal:   { min: 0.15, max: 0.30, label: "0.15–0.30 s" },
+      live:    { min: 0.50, max: 0.90, label: "0.50–0.90 s" }
+    };
+
+    function drawDecayCurve(rtSabine, rtEyring, maxTime) {
+      const w = rtCanvas.width;
+      const h = rtCanvas.height;
+      rtCtx.clearRect(0, 0, w, h);
+
+      const padL = 48, padR = 24, padT = 24, padB = 36;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const tMax = Math.max(1.0, maxTime);
+
+      const xForT = t => padL + (Math.min(t, tMax) / tMax) * plotW;
+      // 0 dB arriba (padT), -60 dB abajo (padT + plotH)
+      const yForDb = db => padT + (Math.abs(db) / 60) * plotH;
+
+      // Grilla dB
+      rtCtx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+      rtCtx.fillStyle = "#94a3b8";
+      rtCtx.font = "11px system-ui, sans-serif";
+      [0, -20, -40, -60].forEach(db => {
+        const y = yForDb(db);
+        rtCtx.beginPath();
+        rtCtx.moveTo(padL, y);
+        rtCtx.lineTo(padL + plotW, y);
+        rtCtx.stroke();
+        rtCtx.fillText(`${db} dB`, 6, y + 4);
+      });
+
+      // Eje temporal
+      const steps = 4;
+      for (let i = 0; i <= steps; i++) {
+        const t = (tMax * i) / steps;
+        const x = xForT(t);
+        rtCtx.beginPath();
+        rtCtx.moveTo(x, padT);
+        rtCtx.lineTo(x, padT + plotH);
+        rtCtx.stroke();
+        rtCtx.fillText(`${t.toFixed(2)}s`, x - 12, padT + plotH + 20);
+      }
+
+      function plotSeries(rtVal, color, dashed) {
+        if (!isFinite(rtVal) || rtVal <= 0) return;
+        const slopeDbPerSec = -60 / rtVal;
+        rtCtx.save();
+        rtCtx.strokeStyle = color;
+        rtCtx.lineWidth = 2.5;
+        if (dashed) rtCtx.setLineDash([6, 4]);
+        rtCtx.beginPath();
+        const samples = 80;
+        for (let i = 0; i <= samples; i++) {
+          const t = (tMax * i) / samples;
+          const db = Math.max(-60, slopeDbPerSec * t);
+          const x = xForT(t);
+          const y = yForDb(db);
+          if (i === 0) rtCtx.moveTo(x, y);
+          else rtCtx.lineTo(x, y);
+        }
+        rtCtx.stroke();
+        rtCtx.restore();
+      }
+
+      plotSeries(rtSabine, "#38bdf8", false);
+      plotSeries(rtEyring, "#34d399", true);
+
+      // Leyenda
+      rtCtx.fillStyle = "#38bdf8";
+      rtCtx.fillText(`Sabine (${rtSabine.toFixed(2)} s)`, padL + 10, padT + 14);
+      rtCtx.fillStyle = "#34d399";
+      rtCtx.fillText(`Eyring (${rtEyring.toFixed(2)} s)`, padL + 135, padT + 14);
+    }
+
+    function update() {
+      const L = Math.max(0.5, WavingApp.toMeters(parseFloat(lenInput.value) || 5.2));
+      const W = Math.max(0.5, WavingApp.toMeters(parseFloat(widInput.value) || 4.0));
+      const H = Math.max(0.5, WavingApp.toMeters(parseFloat(heiInput.value) || 2.8));
+      const alpha = Math.min(0.95, Math.max(0.02, parseFloat(alphaInput.value) || 0.22));
+
+      const volM3 = L * W * H;
+      const areaM2 = 2 * (L * W + L * H + W * H);
+      const aSabineM2 = areaM2 * alpha;
+      const aEyringM2 = -areaM2 * Math.log(1 - alpha);
+
+      const rtSabine = (0.161 * volM3) / Math.max(0.01, aSabineM2);
+      const rtEyring = (0.161 * volM3) / Math.max(0.01, aEyringM2);
+
+      // Distancia crítica aproximada: dc ≈ 0.057 * sqrt(V / RT60) con Q = 2 (en metros)
+      const dcM = 0.057 * Math.sqrt(volM3 / Math.max(0.05, rtEyring));
+      // Frecuencia de Schroeder aproximada: fs ≈ 2000 * sqrt(RT60 / V)
+      const schroederHz = 2000 * Math.sqrt(rtEyring / Math.max(0.1, volM3));
+
+      sabineStat.textContent = `${rtSabine.toFixed(2)} s`;
+      eyringStat.textContent = `${rtEyring.toFixed(2)} s`;
+      dcStat.textContent = `${WavingApp.fromMeters(dcM).toFixed(2)} ${WavingApp.unitLabel()}`;
+      schroederStat.textContent = `${Math.round(schroederHz)} Hz`;
+
+      const isMetric = WavingApp.getUnit() === "metric";
+      const volDisp = isMetric
+        ? `${volM3.toFixed(1)} m³`
+        : `${(volM3 * Math.pow(WavingApp.M_TO_FT, 3)).toFixed(0)} ft³`;
+      const areaDisp = isMetric
+        ? `${areaM2.toFixed(1)} m²`
+        : `${(areaM2 * Math.pow(WavingApp.M_TO_FT, 2)).toFixed(0)} ft²`;
+      const aSabineDisp = isMetric
+        ? `${aSabineM2.toFixed(2)} m² sabin`
+        : `${(aSabineM2 * Math.pow(WavingApp.M_TO_FT, 2)).toFixed(1)} sabin`;
+      const aEyringDisp = isMetric
+        ? `${aEyringM2.toFixed(2)} m² sabin`
+        : `${(aEyringM2 * Math.pow(WavingApp.M_TO_FT, 2)).toFixed(1)} sabin`;
+
+      rtTableBody.innerHTML = `
+        <tr>
+          <td><strong>${WavingI18N.t("rt.row.vol")}</strong></td>
+          <td>${volDisp}</td>
+          <td>${WavingI18N.t("rt.interp.vol")}</td>
+        </tr>
+        <tr>
+          <td><strong>${WavingI18N.t("rt.row.area")}</strong></td>
+          <td>${areaDisp}</td>
+          <td>${WavingI18N.t("rt.interp.area")}</td>
+        </tr>
+        <tr>
+          <td><strong>${WavingI18N.t("rt.row.aSabine")}</strong></td>
+          <td>${aSabineDisp}</td>
+          <td>${WavingI18N.t("rt.interp.abs")}</td>
+        </tr>
+        <tr>
+          <td><strong>${WavingI18N.t("rt.row.aEyring")}</strong></td>
+          <td>${aEyringDisp}</td>
+          <td>${WavingI18N.t("rt.interp.abs")}</td>
+        </tr>
+        <tr>
+          <td><strong>${WavingI18N.t("rt.row.t20")}</strong></td>
+          <td>${(rtEyring / 3).toFixed(2)} s</td>
+          <td>${WavingI18N.t("rt.interp.t20")}</td>
+        </tr>
+      `;
+
+      const preset = PRESETS[presetSelect.value] || PRESETS.control;
+      rtTargetBadge.textContent = `${WavingI18N.t("rt.target.label")}: ${preset.label}`;
+      if (rtEyring < preset.min) {
+        rtAdviceText.textContent = WavingI18N.t("rt.advice.dry");
+      } else if (rtEyring > preset.max) {
+        rtAdviceText.textContent = WavingI18N.t("rt.advice.live");
+      } else {
+        rtAdviceText.textContent = WavingI18N.t("rt.advice.ok");
+      }
+
+      const maxPlotTime = Math.max(1.2, Math.ceil(Math.max(rtSabine, rtEyring) * 1.25 * 10) / 10);
+      drawDecayCurve(rtSabine, rtEyring, maxPlotTime);
+    }
+
+    WavingApp.onUnitChange((nextUnit, prevUnit) => {
+      const toM = v => prevUnit === "metric" ? v : v / WavingApp.M_TO_FT;
+      lenInput.value = WavingApp.fromMeters(toM(parseFloat(lenInput.value) || 5.2)).toFixed(2);
+      widInput.value = WavingApp.fromMeters(toM(parseFloat(widInput.value) || 4.0)).toFixed(2);
+      heiInput.value = WavingApp.fromMeters(toM(parseFloat(heiInput.value) || 2.8)).toFixed(2);
+      update();
+    });
+
+    window.addEventListener("waving:langchange", update);
+
+    document.addEventListener("DOMContentLoaded", () => {
+      if (WavingApp.getUnit() === "imperial") {
+        lenInput.value = WavingApp.fromMeters(5.2).toFixed(2);
+        widInput.value = WavingApp.fromMeters(4.0).toFixed(2);
+        heiInput.value = WavingApp.fromMeters(2.8).toFixed(2);
+      }
+      [lenInput, widInput, heiInput, alphaInput, presetSelect].forEach(el => el.addEventListener("input", update));
+      update();
+    });
+  </script>
+</body>
+</html>
