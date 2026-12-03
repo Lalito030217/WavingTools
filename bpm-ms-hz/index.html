@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BPM to ms & Hz Calculator — WavingTools</title>
+  <meta name="description" content="Convert tempo (BPM) into note durations in milliseconds (ms), tempo frequencies in Hz, triplets, dotted notes, and wavelengths." />
+  <link rel="stylesheet" href="../assets/styles.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="../index.html">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round">
+            <path d="M2 12h3l2-6 4 12 4-9 2 3h5"/>
+          </svg>
+        </span>
+        <span>WAVINGTOOLS</span>
+        <span class="brand-badge">BPM / MS</span>
+      </a>
+
+      <div class="nav-right">
+        <a class="back-link" href="../index.html" data-i18n="nav.allTools">← All Tools</a>
+
+        <div class="lang-switcher" role="group" aria-label="Language selector">
+          <button class="lang-btn active" type="button" data-lang="en" title="English" aria-label="English">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#1e3a8a"/>
+              <path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#ffffff" stroke-width="1.3"/>
+              <rect width="11" height="9" fill="#1e3a8a"/>
+              <circle cx="3.5" cy="3" r="0.8" fill="#ffffff"/>
+              <circle cx="7.5" cy="3" r="0.8" fill="#ffffff"/>
+              <circle cx="5.5" cy="6" r="0.8" fill="#ffffff"/>
+            </svg>
+          </button>
+          <button class="lang-btn" type="button" data-lang="es" title="Español" aria-label="Español">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="4" y="0" fill="#dc2626"/>
+              <rect width="24" height="8" y="4" fill="#facc15"/>
+              <rect width="24" height="4" y="12" fill="#dc2626"/>
+            </svg>
+          </button>
+          <button class="lang-btn" type="button" data-lang="pt" title="Português" aria-label="Português">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#16a34a"/>
+              <polygon points="12,2 21,8 12,14 3,8" fill="#facc15"/>
+              <circle cx="12" cy="8" r="3.4" fill="#1d4ed8"/>
+            </svg>
+          </button>
+          <button class="lang-btn" type="button" data-lang="it" title="Italiano" aria-label="Italiano">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="8" height="16" x="0" fill="#16a34a"/>
+              <rect width="8" height="16" x="8" fill="#ffffff"/>
+              <rect width="8" height="16" x="16" fill="#dc2626"/>
+            </svg>
+          </button>
+          <button class="lang-btn" type="button" data-lang="ja" title="日本語" aria-label="日本語">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#ffffff"/>
+              <circle cx="12" cy="8" r="4.2" fill="#dc2626"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="unit-toggle" role="group" aria-label="Unit system">
+          <button id="btnMetric" class="active" type="button" data-i18n="unit.metric">Metric (m)</button>
+          <button id="btnImperial" type="button" data-i18n="unit.imperial">Imperial (ft)</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1 data-i18n="bpm.title">BPM to Milliseconds (ms) & Hertz (Hz) Calculator</h1>
+      <p data-i18n="bpm.subtitle">Compute note durations in milliseconds, rhythmic frequencies in Hz, dotted and triplet subdivisions, and acoustic wavelengths for studio timing and modulation.</p>
+    </section>
+
+    <section class="card">
+      <div class="grid-inputs">
+        <label>
+          <span data-i18n="bpm.tempo">Tempo (BPM)</span>
+          <input id="bpmInput" type="number" step="0.5" min="20" max="400" value="120" />
+        </label>
+        <label>
+          <span data-i18n="bpm.feel">Subdivision Variant</span>
+          <select id="feelSelect">
+            <option value="straight" selected data-i18n="bpm.feel.straight">Straight Notes (1/1, 1/2, 1/4, 1/8, 1/16, 1/32)</option>
+            <option value="dotted" data-i18n="bpm.feel.dotted">Dotted Notes (× 1.5)</option>
+            <option value="triplet" data-i18n="bpm.feel.triplet">Triplet Notes (× 2/3)</option>
+          </select>
+        </label>
+        <label>
+          <span data-i18n="bpm.highlight">Featured Division</span>
+          <select id="divSelect">
+            <option value="0.25" selected data-i18n="bpm.div.quarter">1/4 (Quarter Note)</option>
+            <option value="0.125" data-i18n="bpm.div.eighth">1/8 (Eighth Note)</option>
+            <option value="0.0625" data-i18n="bpm.div.sixteenth">1/16 (Sixteenth Note)</option>
+            <option value="0.5" data-i18n="bpm.div.half">1/2 (Half Note)</option>
+            <option value="1" data-i18n="bpm.div.whole">1/1 (Whole Note / Bar)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="summary-strip">
+        <div class="stat">
+          <div class="k" data-i18n="bpm.stat.quarterMs">Quarter Note (1/4)</div>
+          <div class="v" id="quarterMsStat">-</div>
+        </div>
+        <div class="stat">
+          <div class="k" data-i18n="bpm.stat.beatHz">Beat Frequency (1/4)</div>
+          <div class="v" id="beatHzStat">-</div>
+        </div>
+        <div class="stat">
+          <div class="k" data-i18n="bpm.stat.selMs">Selected Time (ms)</div>
+          <div class="v" id="selMsStat">-</div>
+        </div>
+        <div class="stat">
+          <div class="k" data-i18n="bpm.stat.selHz">Selected Rate (Hz)</div>
+          <div class="v" id="selHzStat">-</div>
+        </div>
+      </div>
+
+      <canvas id="bpmCanvas" width="940" height="240"></canvas>
+
+      <table>
+        <thead>
+          <tr>
+            <th data-i18n="bpm.th.sub">Subdivision</th>
+            <th data-i18n="bpm.th.ms">Duration (ms)</th>
+            <th data-i18n="bpm.th.hz">Frequency (Hz)</th>
+            <th data-i18n="bpm.th.wave">Wavelength (λ)</th>
+          </tr>
+        </thead>
+        <tbody id="bpmTableBody"></tbody>
+      </table>
+
+      <div class="cta-box">
+        <div id="bpmAdviceText"></div>
+        <span class="cta-btn" id="bpmBarBadge"></span>
+      </div>
+    </section>
+
+    <article class="card guide">
+      <h2 data-i18n="bpm.g.h2">Tempo Math in Mixing & Sound Design: ms, Hz, Subdivisions and Wavelengths</h2>
+
+      <h3 data-i18n="bpm.g.h3_1">1. Converting BPM to Milliseconds and Hertz</h3>
+      <p data-i18n="bpm.g.p_1">
+        In standard 4/4 time, one quarter-note beat lasts 60,000 / BPM milliseconds. Any note subdivision—expressed as a fraction f of a whole note (where a quarter note is 0.25 and a bar is 1.0)—has a duration t_ms = (240,000 · f) / BPM, and a corresponding rhythmic rate in Hertz given by f_Hz = 1000 / t_ms. Dotted notes multiply duration by 1.5 (and divide frequency by 1.5), while triplets multiply duration by 2/3 (and multiply frequency by 1.5).
+      </p>
+
+      <h3 data-i18n="bpm.g.h3_2">2. Delay Times, Pre-Delay, LFOs and Sidechain Pumping</h3>
+      <p data-i18n="bpm.g.p_2">
+        Using millisecond values from the table lets you dial tempo-locked echo delays, slapback repeats, or reverb pre-delays so reflections breathe cleanly between vocal or drum hits without muddying transients. Using the Hz column helps sync synthesizer LFO rate, filter sweeps, tremolo, or envelope release times to the groove.
+      </p>
+
+      <h3 data-i18n="bpm.g.h3_3">3. Acoustic Wavelength Equivalents (λ = c / f)</h3>
+      <p data-i18n="bpm.g.p_3">
+        While low rhythmic frequencies (a few Hertz) correspond to very long acoustic wavelengths, showing λ = c / f (with c ≈ 343 m/s) bridges rhythmic timing and physical wave dimensions—helpful when comparing low-frequency modulation periods against room dimensions or phase relationships.
+      </p>
+    </article>
+
+    <footer>
+      <span data-i18n="footer.tagline">100% Client-Side · Acoustic & Studio Engineering Utilities</span>
+      <a class="back-link" href="../index.html" data-i18n="nav.backHome">Back to Home</a>
+    </footer>
+  </div>
+
+  <script src="../assets/app.js"></script>
+  <script src="../assets/i18n.js"></script>
+  <script>
+    WavingI18N.extend({
+      en: {
+        "bpm.title": "BPM to Milliseconds (ms) & Hertz (Hz) Calculator",
+        "bpm.subtitle": "Compute note durations in milliseconds, rhythmic frequencies in Hz, dotted and triplet subdivisions, and acoustic wavelengths for studio timing and modulation.",
+        "bpm.tempo": "Tempo (BPM)",
+        "bpm.feel": "Subdivision Variant",
+        "bpm.feel.straight": "Straight Notes (1/1, 1/2, 1/4, 1/8, 1/16, 1/32)",
+        "bpm.feel.dotted": "Dotted Notes (× 1.5)",
+        "bpm.feel.triplet": "Triplet Notes (× 2/3)",
+        "bpm.highlight": "Featured Division",
+        "bpm.div.quarter": "1/4 (Quarter Note)",
+        "bpm.div.eighth": "1/8 (Eighth Note)",
+        "bpm.div.sixteenth": "1/16 (Sixteenth Note)",
+        "bpm.div.half": "1/2 (Half Note)",
+        "bpm.div.whole": "1/1 (Whole Note / Bar)",
+        "bpm.stat.quarterMs": "Quarter Note (1/4)",
+        "bpm.stat.beatHz": "Beat Frequency (1/4)",
+        "bpm.stat.selMs": "Selected Time (ms)",
+        "bpm.stat.selHz": "Selected Rate (Hz)",
+        "bpm.th.sub": "Subdivision",
+        "bpm.th.ms": "Duration (ms)",
+        "bpm.th.hz": "Frequency (Hz)",
+        "bpm.th.wave": "Wavelength (λ)",
+        "bpm.bar.label": "4/4 Bar Length",
+        "bpm.chart.title": "Relative Duration Comparison Across Subdivisions (ms)",
+        "bpm.advice.slow": "Slow tempo: longer note intervals give wide room for lush tails, long delays, and slow LFO automation.",
+        "bpm.advice.mid": "Mid-range tempo: 1/8 and 1/16 durations sit in a classic sweet spot for rhythmic delays, groove pumping, and reverb pre-delays.",
+        "bpm.advice.fast": "Fast tempo: short note durations mean tight delay/release windows—watch out for feedback or tail buildup between rapid hits.",
+        "bpm.g.h2": "Tempo Math in Mixing & Sound Design: ms, Hz, Subdivisions and Wavelengths",
+        "bpm.g.h3_1": "1. Converting BPM to Milliseconds and Hertz",
+        "bpm.g.p_1": "In standard 4/4 time, one quarter-note beat lasts 60,000 / BPM milliseconds. Any note subdivision—expressed as a fraction f of a whole note (where a quarter note is 0.25 and a bar is 1.0)—has a duration t_ms = (240,000 · f) / BPM, and a corresponding rhythmic rate in Hertz given by f_Hz = 1000 / t_ms. Dotted notes multiply duration by 1.5 (and divide frequency by 1.5), while triplets multiply duration by 2/3 (and multiply frequency by 1.5).",
+        "bpm.g.h3_2": "2. Delay Times, Pre-Delay, LFOs and Sidechain Pumping",
+        "bpm.g.p_2": "Using millisecond values from the table lets you dial tempo-locked echo delays, slapback repeats, or reverb pre-delays so reflections breathe cleanly between vocal or drum hits without muddying transients. Using the Hz column helps sync synthesizer LFO rate, filter sweeps, tremolo, or envelope release times to the groove.",
+        "bpm.g.h3_3": "3. Acoustic Wavelength Equivalents (λ = c / f)",
+        "bpm.g.p_3": "While low rhythmic frequencies (a few Hertz) correspond to very long acoustic wavelengths, showing λ = c / f (with c ≈ 343 m/s) bridges rhythmic timing and physical wave dimensions—helpful when comparing low-frequency modulation periods against room dimensions or phase relationships."
+      },
+      es: {
+        "bpm.title": "Calculadora de BPM a Milisegundos (ms) y Hertz (Hz)",
+        "bpm.subtitle": "Calculá duraciones de figuras en milisegundos, frecuencias rítmicas en Hz, puntillos y tresillos, y longitudes de onda para mezcla y síntesis.",
+        "bpm.tempo": "Tempo (BPM)",
+        "bpm.feel": "Variante de subdivisión",
+        "bpm.feel.straight": "Notas rectas (1/1, 1/2, 1/4, 1/8, 1/16, 1/32)",
+        "bpm.feel.dotted": "Notas con puntillo (× 1.5)",
+        "bpm.feel.triplet": "Tresillos (× 2/3)",
+        "bpm.highlight": "Figura destacada",
+        "bpm.div.quarter": "1/4 (Negra)",
+        "bpm.div.eighth": "1/8 (Corchea)",
+        "bpm.div.sixteenth": "1/16 (Semicorchea)",
+        "bpm.div.half": "1/2 (Blanca)",
+        "bpm.div.whole": "1/1 (Redonda / Compás)",
+        "bpm.stat.quarterMs": "Negra (1/4)",
+        "bpm.stat.beatHz": "Frecuencia de pulso (1/4)",
+        "bpm.stat.selMs": "Tiempo elegido (ms)",
+        "bpm.stat.selHz": "Frecuencia elegida (Hz)",
+        "bpm.th.sub": "Subdivisión",
+        "bpm.th.ms": "Duración (ms)",
+        "bpm.th.hz": "Frecuencia (Hz)",
+        "bpm.th.wave": "Longitud de onda (λ)",
+        "bpm.bar.label": "Compás 4/4",
+        "bpm.chart.title": "Comparación de Duración entre Subdivisiones (ms)",
+        "bpm.advice.slow": "Tempo lento: intervalos amplios ideales para colas largas, ecos espaciados y modulaciones lentas.",
+        "bpm.advice.mid": "Tempo intermedio: corcheas y semicorcheas ofrecen un rango muy cómodo para delays rítmicos, pre-delay de reverb y bombeo.",
+        "bpm.advice.fast": "Tempo rápido: tiempos breves en ms; cuidá el feedback de delays y el release de compresores para no empastar golpes seguidos.",
+        "bpm.g.h2": "Matemática del Tempo en Mezcla y Diseño Sonoro: ms, Hz y Longitud de Onda",
+        "bpm.g.h3_1": "1. Paso de BPM a milisegundos y Hertz",
+        "bpm.g.p_1": "En compás de 4/4, una negra dura 60.000 / BPM milisegundos. Para cualquier fracción f de una redonda (donde la negra es 0,25 y el compás entero es 1,0), la duración es t_ms = (240.000 · f) / BPM y su frecuencia rítmica es f_Hz = 1000 / t_ms. Con puntillo se multiplica la duración por 1,5 y en tresillo por 2/3.",
+        "bpm.g.h3_2": "2. Delays, pre-delay, LFOs y envolventes",
+        "bpm.g.p_2": "Los valores en ms permiten sincronizar delays, slapbacks o pre-delays de reverb para que las repeticiones respiren sin tapar transitorios. La columna en Hz resulta práctica para ajustar velocidad de LFOs, filtros modulados, trémolos o tiempos de release.",
+        "bpm.g.h3_3": "3. Equivalencia en longitud de onda (λ = c / f)",
+        "bpm.g.p_3": "Incluir λ = c / f (con c ≈ 343 m/s) conecta el dominio temporal del ritmo con la escala espacial de las ondas acústicas en metros o pies."
+      },
+      pt: {
+        "bpm.title": "Calculadora de BPM para Milissegundos (ms) e Hertz (Hz)",
+        "bpm.subtitle": "Calcule durações em milissegundos, frequências rítmicas em Hz, figuras pontuadas e tercinas, e comprimentos de onda.",
+        "bpm.tempo": "Andamento (BPM)",
+        "bpm.feel": "Variante de subdivisão",
+        "bpm.feel.straight": "Notas retas (1/1, 1/2, 1/4, 1/8, 1/16, 1/32)",
+        "bpm.feel.dotted": "Notas pontuadas (× 1.5)",
+        "bpm.feel.triplet": "Ter Pinchas / Tercinas (× 2/3)",
+        "bpm.highlight": "Figura em destaque",
+        "bpm.div.quarter": "1/4 (Semínima)",
+        "bpm.div.eighth": "1/8 (Colcheia)",
+        "bpm.div.sixteenth": "1/16 (Semicolcheia)",
+        "bpm.div.half": "1/2 (Mínima)",
+        "bpm.div.whole": "1/1 (Semibreve / Compasso)",
+        "bpm.stat.quarterMs": "Semínima (1/4)",
+        "bpm.stat.beatHz": "Frequência do pulso (1/4)",
+        "bpm.stat.selMs": "Tempo selecionado (ms)",
+        "bpm.stat.selHz": "Frequência selecionada (Hz)",
+        "bpm.th.sub": "Subdivisão",
+        "bpm.th.ms": "Duração (ms)",
+        "bpm.th.hz": "Frequência (Hz)",
+        "bpm.th.wave": "Comprimento de onda (λ)",
+        "bpm.bar.label": "Compasso 4/4",
+        "bpm.chart.title": "Comparação de Duração entre Subdivisões (ms)",
+        "bpm.advice.slow": "Andamento lento: intervalos maiores favorecem delays longos, caudas amplas e LFOs lentos.",
+        "bpm.advice.mid": "Andamento médio: colcheias e semicolcheias funcionam muito bem para delays rítmicos e pre-delays.",
+        "bpm.advice.fast": "Andamento rápido: durações curtas exigem atenção ao feedback e ao release para evitar embolamento.",
+        "bpm.g.h2": "Matemática do Andamento na Mixagem: ms, Hz e Comprimento de Onda",
+        "bpm.g.h3_1": "1. Conversão de BPM para ms e Hz",
+        "bpm.g.p_1": "Em 4/4, uma semínima equivale a 60.000 / BPM ms; para fração f da semibreve, t_ms = (240.000 · f) / BPM e f_Hz = 1000 / t_ms.",
+        "bpm.g.h3_2": "2. Delays, pre-delay e LFOs",
+        "bpm.g.p_2": "Use ms para delays e pre-delays sincronizados ao groove, e Hz para taxas de LFO, modulação de filtro e envelopes.",
+        "bpm.g.h3_3": "3. Comprimento de onda acústica (λ = c / f)",
+        "bpm.g.p_3": "Mostra a escala espacial correspondente a cada frequência em metros ou pés (c ≈ 343 m/s)."
+      },
+      it: {
+        "bpm.title": "Calcolatore BPM in Millisecondi (ms) e Hertz (Hz)",
+        "bpm.subtitle": "Calcola durate in millisecondi, frequenze ritmiche in Hz, note puntate e terzine, e lunghezze d'onda.",
+        "bpm.tempo": "Tempo (BPM)",
+        "bpm.feel": "Variante suddivisione",
+        "bpm.feel.straight": "Note regolari (1/1, 1/2, 1/4, 1/8, 1/16, 1/32)",
+        "bpm.feel.dotted": "Note puntate (× 1.5)",
+        "bpm.feel.triplet": "Terzine (× 2/3)",
+        "bpm.highlight": "Figura evidenziata",
+        "bpm.div.quarter": "1/4 (Semiminima / Quarto)",
+        "bpm.div.eighth": "1/8 (Croma / Ottavo)",
+        "bpm.div.sixteenth": "1/16 (Semicroma / Sedicesimo)",
+        "bpm.div.half": "1/2 (Minima / Metà)",
+        "bpm.div.whole": "1/1 (Semibreve / Battuta)",
+        "bpm.stat.quarterMs": "Quarto (1/4)",
+        "bpm.stat.beatHz": "Frequenza del battito (1/4)",
+        "bpm.stat.selMs": "Tempo selezionato (ms)",
+        "bpm.stat.selHz": "Frequenza selezionata (Hz)",
+        "bpm.th.sub": "Suddivisione",
+        "bpm.th.ms": "Durata (ms)",
+        "bpm.th.hz": "Frequenza (Hz)",
+        "bpm.th.wave": "Lunghezza d'onda (λ)",
+        "bpm.bar.label": "Battuta 4/4",
+        "bpm.chart.title": "Confronto Durate tra Suddivisioni (ms)",
+        "bpm.advice.slow": "Tempo lento: intervalli ampi adatti a delay lunghi, code ampie e LFO lenti.",
+        "bpm.advice.mid": "Tempo medio: ottavi e sedicesimi sono ideali per delay ritmici, pre-delay e pumping.",
+        "bpm.advice.fast": "Tempo veloce: tempi brevi in ms; occhio a feedback e release per evitare accumuli.",
+        "bpm.g.h2": "Matematica del Tempo nel Mix: ms, Hz e Lunghezza d'Onda",
+        "bpm.g.h3_1": "1. Da BPM a millisecondi e Hertz",
+        "bpm.g.p_1": "In 4/4 un quarto dura 60.000 / BPM ms; per frazione f dell'intero, t_ms = (240.000 · f) / BPM e f_Hz = 1000 / t_ms.",
+        "bpm.g.h3_2": "2. Delay, pre-delay e LFO",
+        "bpm.g.p_2": "I ms aiutano a sincronizzare delay e pre-delay, mentre gli Hz servono per LFO, filtri e tempi di rilascio.",
+        "bpm.g.h3_3": "3. Lunghezza d'onda acustica (λ = c / f)",
+        "bpm.g.p_3": "Collega la frequenza ritmica alla dimensione d'onda in metri o piedi (c ≈ 343 m/s)."
+      },
+      ja: {
+        "bpm.title": "BPM → ミリ秒 (ms) ・ ヘルツ (Hz) 計算機",
+        "bpm.subtitle": "テンポ（BPM）から音符の長さ（ms）、周期周波数（Hz）、付点・三連符、音響波長を算出します。",
+        "bpm.tempo": "テンポ (BPM)",
+        "bpm.feel": "音符バリエーション",
+        "bpm.feel.straight": "通常音符 (1/1, 1/2, 1/4, 1/8, 1/16, 1/32)",
+        "bpm.feel.dotted": "付点音符 (× 1.5)",
+        "bpm.feel.triplet": "三連符 (× 2/3)",
+        "bpm.highlight": "注目する音価",
+        "bpm.div.quarter": "1/4（4分音符）",
+        "bpm.div.eighth": "1/8（8分音符）",
+        "bpm.div.sixteenth": "1/16（16分音符）",
+        "bpm.div.half": "1/2（2分音符）",
+        "bpm.div.whole": "1/1（全音符／1小節）",
+        "bpm.stat.quarterMs": "4分音符 (1/4)",
+        "bpm.stat.beatHz": "ビート周波数 (1/4)",
+        "bpm.stat.selMs": "選択音価の時間 (ms)",
+        "bpm.stat.selHz": "選択音価の周波数 (Hz)",
+        "bpm.th.sub": "音価・細分化",
+        "bpm.th.ms": "時間 (ms)",
+        "bpm.th.hz": "周波数 (Hz)",
+        "bpm.th.wave": "波長 (λ)",
+        "bpm.bar.label": "4/4拍子 1小節",
+        "bpm.chart.title": "各音価のディレイ時間比較 (ms)",
+        "bpm.advice.slow": "スローテンポ：間隔が長く、ロングディレイやゆったりしたLFOに適しています。",
+        "bpm.advice.mid": "ミドルテンポ：8分・16分音符帯はリズミックなディレイやプリディレイ調整に扱いやすい領域です。",
+        "bpm.advice.fast": "ファストテンポ：時間が短くなるため、ディレイのフィードバックやコンプのリリース設定に注意が必要です。",
+        "bpm.g.h2": "ミックスとサウンドデザインにおけるテンポ計算：ms・Hz・波長",
+        "bpm.g.h3_1": "1. BPMからmsとHzへの変換",
+        "bpm.g.p_1": "4/4拍子で4分音符は 60,000 / BPM ms です。全音符に対する比率 f に対して t_ms = (240,000 · f) / BPM、周波数は f_Hz = 1000 / t_ms となります。",
+        "bpm.g.h3_2": "2. ディレイ・プリディレイ・LFO同期",
+        "bpm.g.p_2": "ms値はディレイやリバーブのプリディレイ設定に、Hz値はLFO周期やフィルター変調・エンベロープ同期に活用できます。",
+        "bpm.g.h3_3": "3. 音響波長換算 (λ = c / f)",
+        "bpm.g.p_3": "音速 c ≈ 343 m/s として周波数に対応する波長（m / ft）を表示します。"
+      }
+    });
+
+    const SPEED_OF_SOUND = 343.0;
+    const SUBDIVISIONS = [
+      { label: "1/1",  frac: 1.0 },
+      { label: "1/2",  frac: 0.5 },
+      { label: "1/4",  frac: 0.25 },
+      { label: "1/8",  frac: 0.125 },
+      { label: "1/16", frac: 0.0625 },
+      { label: "1/32", frac: 0.03125 }
+    ];
+
+    const bpmInput = document.getElementById("bpmInput");
+    const feelSelect = document.getElementById("feelSelect");
+    const divSelect = document.getElementById("divSelect");
+
+    const quarterMsStat = document.getElementById("quarterMsStat");
+    const beatHzStat = document.getElementById("beatHzStat");
+    const selMsStat = document.getElementById("selMsStat");
+    const selHzStat = document.getElementById("selHzStat");
+    const bpmTableBody = document.getElementById("bpmTableBody");
+    const bpmAdviceText = document.getElementById("bpmAdviceText");
+    const bpmBarBadge = document.getElementById("bpmBarBadge");
+
+    const bpmCanvas = document.getElementById("bpmCanvas");
+    const bpmCtx = bpmCanvas.getContext("2d");
+
+    function getFactor() {
+      if (feelSelect.value === "dotted") return 1.5;
+      if (feelSelect.value === "triplet") return 2 / 3;
+      return 1.0;
+    }
+
+    function drawBars(rows, maxMs) {
+      const w = bpmCanvas.width;
+      const h = bpmCanvas.height;
+      bpmCtx.clearRect(0, 0, w, h);
+
+      const padL = 64, padR = 24, padT = 32, padB = 24;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      bpmCtx.fillStyle = "#cbd5e1";
+      bpmCtx.font = "12px system-ui, sans-serif";
+      bpmCtx.fillText(WavingI18N.t("bpm.chart.title"), padL, 18);
+
+      const count = rows.length;
+      const slotH = plotH / count;
+      const barH = Math.max(12, slotH * 0.56);
+
+      rows.forEach((r, idx) => {
+        const ySlot = padT + idx * slotH;
+        const yBar = ySlot + (slotH - barH) / 2;
+        const ratio = maxMs > 0 ? Math.min(1, r.ms / maxMs) : 0;
+        const barW = Math.max(4, ratio * plotW);
+
+        bpmCtx.fillStyle = "#94a3b8";
+        bpmCtx.font = "11px system-ui, sans-serif";
+        bpmCtx.fillText(r.label, 12, yBar + barH * 0.72);
+
+        bpmCtx.fillStyle = r.isSelected ? "#38bdf8" : "rgba(56, 189, 248, 0.35)";
+        bpmCtx.fillRect(padL, yBar, barW, barH);
+
+        bpmCtx.fillStyle = "#e2e8f0";
+        bpmCtx.fillText(`${r.ms.toFixed(1)} ms`, Math.min(padL + barW + 8, w - 95), yBar + barH * 0.72);
+      });
+    }
+
+    function update() {
+      const bpm = Math.min(400, Math.max(20, parseFloat(bpmInput.value) || 120));
+      const mult = getFactor();
+      const selFrac = parseFloat(divSelect.value) || 0.25;
+
+      const quarterMs = (60000 / bpm) * mult;
+      const beatHz = 1000 / quarterMs;
+
+      const selMs = (240000 * selFrac * mult) / bpm;
+      const selHz = 1000 / selMs;
+
+      quarterMsStat.textContent = `${quarterMs.toFixed(1)} ms`;
+      beatHzStat.textContent = `${beatHz.toFixed(2)} Hz`;
+      selMsStat.textContent = `${selMs.toFixed(1)} ms`;
+      selHzStat.textContent = `${selHz.toFixed(2)} Hz`;
+
+      const barMs = (240000 / bpm) * mult;
+      bpmBarBadge.textContent = `${WavingI18N.t("bpm.bar.label")}: ${barMs.toFixed(0)} ms`;
+
+      const suffix = feelSelect.value === "dotted" ? " ." : feelSelect.value === "triplet" ? " T" : "";
+      const rows = SUBDIVISIONS.map(s => {
+        const ms = (240000 * s.frac * mult) / bpm;
+        const hz = 1000 / ms;
+        const lambdaM = SPEED_OF_SOUND / Math.max(0.01, hz);
+        return {
+          label: `${s.label}${suffix}`,
+          ms,
+          hz,
+          lambdaM,
+          isSelected: Math.abs(s.frac - selFrac) < 1e-6
+        };
+      });
+
+      const uLabel = WavingApp.unitLabel();
+      bpmTableBody.innerHTML = rows.map(r => {
+        const waveDisp = WavingApp.fromMeters(r.lambdaM);
+        const waveStr = waveDisp >= 1000
+          ? `${(waveDisp / 1000).toFixed(2)}k ${uLabel}`
+          : `${waveDisp.toFixed(1)} ${uLabel}`;
+        return `
+          <tr>
+            <td><strong>${r.label}</strong></td>
+            <td>${r.ms.toFixed(2)} ms</td>
+            <td>${r.hz.toFixed(2)} Hz</td>
+            <td>${waveStr}</td>
+          </tr>
+        `;
+      }).join("");
+
+      if (bpm < 90) {
+        bpmAdviceText.textContent = WavingI18N.t("bpm.advice.slow");
+      } else if (bpm <= 135) {
+        bpmAdviceText.textContent = WavingI18N.t("bpm.advice.mid");
+      } else {
+        bpmAdviceText.textContent = WavingI18N.t("bpm.advice.fast");
+      }
+
+      const maxMs = Math.max(...rows.map(r => r.ms));
+      drawBars(rows, maxMs);
+    }
+
+    WavingApp.onUnitChange(() => update());
+    window.addEventListener("waving:langchange", update);
+
+    document.addEventListener("DOMContentLoaded", () => {
+      [bpmInput, feelSelect, divSelect].forEach(el => el.addEventListener("input", update));
+      update();
+    });
+  </script>
+</body>
+</html>
