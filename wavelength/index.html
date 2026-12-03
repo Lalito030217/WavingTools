@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acoustic Wavelength Calculator (λ) — WavingTools</title>
+  <meta name="description" content="Calculate acoustic wavelength (λ), half-wavelength (λ/2), and quarter-wavelength (λ/4) from frequency in Hz, with metric/imperial units and wave visualization." />
+  <link rel="stylesheet" href="../assets/styles.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="../index.html">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round">
+            <path d="M2 12h3l2-6 4 12 4-9 2 3h5"/>
+          </svg>
+        </span>
+        <span>WAVINGTOOLS</span>
+        <span class="brand-badge">WAVELENGTH</span>
+      </a>
+
+      <div class="nav-right">
+        <a class="back-link" href="../index.html" data-i18n="nav.allTools">← All Tools</a>
+
+        <div class="lang-switcher" role="group" aria-label="Language selector">
+          <button class="lang-btn active" type="button" data-lang="en" title="English" aria-label="English">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#1e3a8a"/>
+              <path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#ffffff" stroke-width="1.3"/>
+              <rect width="11" height="9" fill="#1e3a8a"/>
+              <circle cx="3.5" cy="3" r="0.8" fill="#ffffff"/>
+              <circle cx="7.5" cy="3" r="0.8" fill="#ffffff"/>
+              <circle cx="5.5" cy="6" r="0.8" fill="#ffffff"/>
+            </svg>
+          </button>
+          <button class="lang-btn" type="button" data-lang="es" title="Español" aria-label="Español">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="4" y="0" fill="#dc2626"/>
+              <rect width="24" height="8" y="4" fill="#facc15"/>
+              <rect width="24" height="4" y="12" fill="#dc2626"/>
+            </svg>
+          </button>
+          <button class="lang-btn" type="button" data-lang="pt" title="Português" aria-label="Português">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#16a34a"/>
+              <polygon points="12,2 21,8 12,14 3,8" fill="#facc15"/>
+              <circle cx="12" cy="8" r="3.4" fill="#1d4ed8"/>
+            </svg>
+          </button>
+          <button class="lang-btn" type="button" data-lang="it" title="Italiano" aria-label="Italiano">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="8" height="16" x="0" fill="#16a34a"/>
+              <rect width="8" height="16" x="8" fill="#ffffff"/>
+              <rect width="8" height="16" x="16" fill="#dc2626"/>
+            </svg>
+          </button>
+          <button class="lang-btn" type="button" data-lang="ja" title="日本語" aria-label="日本語">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#ffffff"/>
+              <circle cx="12" cy="8" r="4.2" fill="#dc2626"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="unit-toggle" role="group" aria-label="Unit system">
+          <button id="btnMetric" class="active" type="button" data-i18n="unit.metric">Metric (m)</button>
+          <button id="btnImperial" type="button" data-i18n="unit.imperial">Imperial (ft)</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1 data-i18n="wl.title">Acoustic Wavelength Calculator (λ = c / f)</h1>
+      <p data-i18n="wl.subtitle">Calculate full wavelength (λ), half wavelength (λ/2), quarter wavelength (λ/4), and spatial fractions for bass trapping, phase alignment, and room acoustics.</p>
+    </section>
+
+    <section class="card">
+      <div class="grid-inputs">
+        <label>
+          <span data-i18n="wl.freq">Frequency (Hz)</span>
+          <input id="freqInput" type="number" step="1" min="10" max="20000" value="100" />
+        </label>
+        <label>
+          <span data-i18n="wl.ref">Quick Acoustic Reference</span>
+          <select id="refSelect">
+            <option value="custom" selected data-i18n="wl.ref.custom">Custom Hz Input</option>
+            <option value="55">55 Hz (A1 — Deep Bass / Sub)</option>
+            <option value="110">110 Hz (A2 — Low Mid / Fundamental)</option>
+            <option value="220">220 Hz (A3 — Low Midrange)</option>
+            <option value="440">440 Hz (A4 — Concert Pitch)</option>
+            <option value="1000">1000 Hz (1 kHz — Midrange Reference)</option>
+            <option value="5000">5000 Hz (5 kHz — Presence / Treble)</option>
+          </select>
+        </label>
+        <label>
+          <span data-i18n="wl.speed">Speed of Sound (c)</span>
+          <select id="speedSelect">
+            <option value="343.0" selected data-i18n="wl.sp.20c">~20 °C / 68 °F Air (343 m/s)</option>
+            <option value="346.0" data-i18n="wl.sp.25c">~25 °C / 77 °F Air (346 m/s)</option>
+            <option value="331.5" data-i18n="wl.sp.0c">0 °C / 32 °F Air (331.5 m/s)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="summary-strip">
+        <div class="stat">
+          <div class="k" data-i18n="wl.stat.full">Full Wavelength (λ)</div>
+          <div class="v" id="fullWaveStat">-</div>
+        </div>
+        <div class="stat">
+          <div class="k" data-i18n="wl.stat.half">Half Wavelength (λ / 2)</div>
+          <div class="v" id="halfWaveStat">-</div>
+        </div>
+        <div class="stat">
+          <div class="k" data-i18n="wl.stat.quarter">Quarter Wavelength (λ / 4)</div>
+          <div class="v" id="quarterWaveStat">-</div>
+        </div>
+        <div class="stat">
+          <div class="k" data-i18n="wl.stat.period">Wave Period (T = 1/f)</div>
+          <div class="v" id="periodStat">-</div>
+        </div>
+      </div>
+
+      <canvas id="waveCanvas" width="940" height="250"></canvas>
+
+      <table>
+        <thead>
+          <tr>
+            <th data-i18n="wl.th.frac">Wavelength Fraction</th>
+            <th data-i18n="wl.th.dim">Physical Dimension</th>
+            <th data-i18n="wl.th.use">Typical Acoustic & Studio Context</th>
+          </tr>
+        </thead>
+        <tbody id="waveTableBody"></tbody>
+      </table>
+
+      <div class="cta-box">
+        <div id="waveAdviceText"></div>
+        <span class="cta-btn" id="waveBandBadge"></span>
+      </div>
+    </section>
+
+    <article class="card guide">
+      <h2 data-i18n="wl.g.h2">Wave Acoustics: Wavelength (λ), Half-Wave, Quarter-Wave & Spatial Scale</h2>
+
+      <h3 data-i18n="wl.g.h3_1">1. Relationship Between Frequency, Speed of Sound and Wavelength</h3>
+      <p data-i18n="wl.g.p_1">
+        Wavelength (λ) represents the physical spatial distance traveled by a periodic acoustic wave during one complete oscillation cycle, linked to temporal frequency (f) and the speed of sound (c) by the fundamental wave relation λ = c / f. In dry air around typical indoor room temperature (approximately 20 °C or 68 °F), sound propagates at roughly 343 m/s (about 1,125 ft/s). Because wavelength is inversely proportional to frequency, doubling the frequency cuts the spatial wavelength in half—an octave step corresponds to halving λ. At the bottom of the audible spectrum, low frequencies span several meters or feet: a 50 Hz wave stretches roughly 6.86 meters (about 22.5 feet), and a 30 Hz sub-bass wave extends past 11.4 meters (over 37 feet). Moving upward through the low midrange and midrange, wavelengths shrink rapidly to around 3.12 meters at 110 Hz, 0.78 meters at 440 Hz, and 0.343 meters (34.3 cm) at 1 kHz. At high frequencies such as 5 kHz or 10 kHz, a single full cycle occupies only about 6.86 cm or 3.43 cm. Understanding this spatial scale is essential in studio design and audio engineering because acoustic waves interact most strongly with physical boundaries, obstacles, diffusers, and microphone spacing whose dimensions are comparable to or larger than their wavelength.
+      </p>
+
+      <h3 data-i18n="wl.g.h3_2">2. Why λ/2 and λ/4 Matter in Room Acoustics, Absorption and Phase</h3>
+      <p data-i18n="wl.g.p_2">
+        In studio acoustics, speaker alignment, and wave interference analysis, specific fractions of a wavelength—especially half-wavelength (λ/2) and quarter-wavelength (λ/4), as well as eighth-wavelength (λ/8)—serve as practical benchmarks. A half-wavelength (λ/2) corresponds to a 180° phase shift over a one-way path difference: when a direct wave and a delayed or reflected wave differ in path length by λ/2, they arrive out of phase and can cancel each other destructively, while axial standing-wave resonances in a rectangular room occur at integer multiples of λ/2 along each main dimension (length, width, and height). A quarter-wavelength (λ/4) is frequently referenced when analyzing pressure nodes versus particle-velocity antinodes near a rigid boundary: right at a hard wall, air particle velocity is zero and sound pressure peaks, whereas a distance of λ/4 out from the boundary places a maximum of particle velocity where porous absorbers work efficiently on the wave motion. When placing loudspeakers, subwoofers, microphones, or acoustic treatments, comparing physical spacing against λ, λ/2, and λ/4 helps predict whether two sources or reflections will reinforce, comb-filter, or cancel in a given frequency band, and clarifies why low frequencies demand substantially deeper and more carefully placed treatment than midrange or treble.
+      </p>
+
+      <h3 data-i18n="wl.g.h3_3">3. Temperature Effects on Speed of Sound and Measurement Accuracy</h3>
+      <p data-i18n="wl.g.p_3">
+        Although 343 m/s is a standard reference value for air near 20 °C, the speed of sound in air is not strictly constant; it increases with temperature according to approximately c ≈ 331.3 + 0.606 · T_C (in meters per second, where T_C is air temperature in degrees Celsius). In a cool room at 0 °C, c drops to roughly 331.5 m/s, whereas in a warm room or outdoor stage environment at 25 °C to 30 °C, c rises toward 346.5–349.5 m/s. While a few degrees of temperature shift change wavelength and frequency-to-distance conversions by only a small percentage, those differences can still matter during tight time-of-flight or phase alignment between mains, fills, and subwoofers, or when cross-checking calculated modal and boundary dimensions against acoustic measurements. Using this calculator together with room measurements, listening-position checks, and flexible acoustic treatment provides a clear physical baseline across both metric and imperial studio workflows.
+      </p>
+    </article>
+
+    <footer>
+      <span data-i18n="footer.tagline">100% Client-Side · Acoustic & Studio Engineering Utilities</span>
+      <a class="back-link" href="../index.html" data-i18n="nav.backHome">Back to Home</a>
+    </footer>
+  </div>
+
+  <script src="../assets/app.js"></script>
+  <script src="../assets/i18n.js"></script>
+  <script>
+    WavingI18N.extend({
+      en: {
+        "wl.title": "Acoustic Wavelength Calculator (λ = c / f)",
+        "wl.subtitle": "Calculate full wavelength (λ), half wavelength (λ/2), quarter wavelength (λ/4), and spatial fractions for bass trapping, phase alignment, and room acoustics.",
+        "wl.freq": "Frequency (Hz)",
+        "wl.ref": "Quick Acoustic Reference",
+        "wl.ref.custom": "Custom Hz Input",
+        "wl.speed": "Speed of Sound (c)",
+        "wl.sp.20c": "~20 °C / 68 °F Air (343 m/s)",
+        "wl.sp.25c": "~25 °C / 77 °F Air (346 m/s)",
+        "wl.sp.0c": "0 °C / 32 °F Air (331.5 m/s)",
+        "wl.stat.full": "Full Wavelength (λ)",
+        "wl.stat.half": "Half Wavelength (λ / 2)",
+        "wl.stat.quarter": "Quarter Wavelength (λ / 4)",
+        "wl.stat.period": "Wave Period (T = 1/f)",
+        "wl.th.frac": "Wavelength Fraction",
+        "wl.th.dim": "Physical Dimension",
+        "wl.th.use": "Typical Acoustic & Studio Context",
+        "wl.row.full": "1.00 λ (Full Cycle)",
+        "wl.row.half": "0.50 λ (Half Wavelength)",
+        "wl.row.quarter": "0.25 λ (Quarter Wavelength)",
+        "wl.row.eighth": "0.125 λ (Eighth Wavelength)",
+        "wl.use.full": "Full spatial period; compares directly with room length/width/height",
+        "wl.use.half": "Fundamental axial standing-wave half-period & phase inversion reference",
+        "wl.use.quarter": "Particle-velocity maximum offset from a rigid boundary",
+        "wl.use.eighth": "Fine spatial offset & early-reflection path comparison",
+        "wl.band.low": "Low / Sub-Bass Regime",
+        "wl.band.mid": "Midrange Regime",
+        "wl.band.high": "High-Frequency Regime",
+        "wl.chart.title": "Spatial Wave Cycle Across 1 Full Wavelength (λ) — Markers at λ/4, λ/2, 3λ/4, λ",
+        "wl.advice.low": "Long wavelength: low frequencies span several meters/feet, interacting strongly with room boundaries and standing waves.",
+        "wl.advice.mid": "Moderate wavelength: mid-band waves interact noticeably with desk/console surfaces, early reflections, and microphone spacing.",
+        "wl.advice.high": "Short wavelength: high frequencies span centimeters/inches and are easily shaped by localized absorption and diffusion.",
+        "wl.g.h2": "Wave Acoustics: Wavelength (λ), Half-Wave, Quarter-Wave & Spatial Scale",
+        "wl.g.h3_1": "1. Relationship Between Frequency, Speed of Sound and Wavelength",
+        "wl.g.p_1": "Wavelength (λ) represents the physical spatial distance traveled by a periodic acoustic wave during one complete oscillation cycle, linked to temporal frequency (f) and the speed of sound (c) by the fundamental wave relation λ = c / f. In dry air around typical indoor room temperature (approximately 20 °C or 68 °F), sound propagates at roughly 343 m/s (about 1,125 ft/s). Because wavelength is inversely proportional to frequency, doubling the frequency cuts the spatial wavelength in half—an octave step corresponds to halving λ. At the bottom of the audible spectrum, low frequencies span several meters or feet: a 50 Hz wave stretches roughly 6.86 meters (about 22.5 feet), and a 30 Hz sub-bass wave extends past 11.4 meters (over 37 feet). Moving upward through the low midrange and midrange, wavelengths shrink rapidly to around 3.12 meters at 110 Hz, 0.78 meters at 440 Hz, and 0.343 meters (34.3 cm) at 1 kHz. At high frequencies such as 5 kHz or 10 kHz, a single full cycle occupies only about 6.86 cm or 3.43 cm. Understanding this spatial scale is essential in studio design and audio engineering because acoustic waves interact most strongly with physical boundaries, obstacles, diffusers, and microphone spacing whose dimensions are comparable to or larger than their wavelength.",
+        "wl.g.h3_2": "2. Why λ/2 and λ/4 Matter in Room Acoustics, Absorption and Phase",
+        "wl.g.p_2": "In studio acoustics, speaker alignment, and wave interference analysis, specific fractions of a wavelength—especially half-wavelength (λ/2) and quarter-wavelength (λ/4), as well as eighth-wavelength (λ/8)—serve as practical benchmarks. A half-wavelength (λ/2) corresponds to a 180° phase shift over a one-way path difference: when a direct wave and a delayed or reflected wave differ in path length by λ/2, they arrive out of phase and can cancel each other destructively, while axial standing-wave resonances in a rectangular room occur at integer multiples of λ/2 along each main dimension (length, width, and height). A quarter-wavelength (λ/4) is frequently referenced when analyzing pressure nodes versus particle-velocity antinodes near a rigid boundary: right at a hard wall, air particle velocity is zero and sound pressure peaks, whereas a distance of λ/4 out from the boundary places a maximum of particle velocity where porous absorbers work efficiently on the wave motion. When placing loudspeakers, subwoofers, microphones, or acoustic treatments, comparing physical spacing against λ, λ/2, and λ/4 helps predict whether two sources or reflections will reinforce, comb-filter, or cancel in a given frequency band, and clarifies why low frequencies demand substantially deeper and more carefully placed treatment than midrange or treble.",
+        "wl.g.h3_3": "3. Temperature Effects on Speed of Sound and Measurement Accuracy",
+        "wl.g.p_3": "Although 343 m/s is a standard reference value for air near 20 °C, the speed of sound in air is not strictly constant; it increases with temperature according to approximately c ≈ 331.3 + 0.606 · T_C (in meters per second, where T_C is air temperature in degrees Celsius). In a cool room at 0 °C, c drops to roughly 331.5 m/s, whereas in a warm room or outdoor stage environment at 25 °C to 30 °C, c rises toward 346.5–349.5 m/s. While a few degrees of temperature shift change wavelength and frequency-to-distance conversions by only a small percentage, those differences can still matter during tight time-of-flight or phase alignment between mains, fills, and subwoofers, or when cross-checking calculated modal and boundary dimensions against acoustic measurements. Using this calculator together with room measurements, listening-position checks, and flexible acoustic treatment provides a clear physical baseline across both metric and imperial studio workflows."
+      },
+      es: {
+        "wl.title": "Calculadora de Longitud de Onda Acústica (λ = c / f)",
+        "wl.subtitle": "Calculá la longitud de onda completa (λ), media onda (λ/2), cuarto de onda (λ/4) y fracciones espaciales en metros o pies.",
+        "wl.freq": "Frecuencia (Hz)",
+        "wl.ref": "Referencia rápida",
+        "wl.ref.custom": "Ingreso manual en Hz",
+        "wl.speed": "Velocidad del sonido (c)",
+        "wl.sp.20c": "Aire ~20 °C (343 m/s)",
+        "wl.sp.25c": "Aire ~25 °C (346 m/s)",
+        "wl.sp.0c": "Aire 0 °C (331,5 m/s)",
+        "wl.stat.full": "Longitud de onda (λ)",
+        "wl.stat.half": "Media onda (λ / 2)",
+        "wl.stat.quarter": "Cuarto de onda (λ / 4)",
+        "wl.stat.period": "Período (T = 1/f)",
+        "wl.th.frac": "Fracción de onda",
+        "wl.th.dim": "Dimensión física",
+        "wl.th.use": "Contexto acústico y de estudio",
+        "wl.row.full": "1,00 λ (Ciclo completo)",
+        "wl.row.half": "0,50 λ (Media onda)",
+        "wl.row.quarter": "0,25 λ (Cuarto de onda)",
+        "wl.row.eighth": "0,125 λ (Octavo de onda)",
+        "wl.use.full": "Ciclo espacial completo; comparable con largo, ancho o alto de sala",
+        "wl.use.half": "Referencia de modo axial fundamental y desfase de media onda",
+        "wl.use.quarter": "Zona de máxima velocidad de partícula respecto a una frontera rígida",
+        "wl.use.eighth": "Referencia fina para diferencias de camino y reflexiones tempranas",
+        "wl.band.low": "Régimen grave / subgrave",
+        "wl.band.mid": "Régimen medio",
+        "wl.band.high": "Régimen agudo",
+        "wl.chart.title": "Ciclo Espacial de 1 Longitud de Onda (λ) — Marcas en λ/4, λ/2, 3λ/4 y λ",
+        "wl.advice.low": "Longitud de onda larga: los graves abarcan varios metros o pies e interactúan fuertemente con las dimensiones de la sala.",
+        "wl.advice.mid": "Longitud de onda intermedia: estas frecuencias interactúan de forma marcada con escritorios, consolas, reflexiones tempranas y separación de micrófonos.",
+        "wl.advice.high": "Longitud de onda corta: los agudos miden centímetros o pulgadas y responden con facilidad a absorción localizada y difusión.",
+        "wl.g.h2": "Acústica Ondulatoria: Longitud de Onda (λ), Media Onda, Cuarto de Onda y Escala Espacial",
+        "wl.g.h3_1": "1. Relación entre frecuencia, velocidad del sonido y longitud de onda",
+        "wl.g.p_1": "La longitud de onda (λ) es la distancia física que recorre una onda acústica periódica durante un ciclo completo de oscilación, y se relaciona con la frecuencia temporal (f) y la velocidad de propagación (c) mediante la ecuación fundamental λ = c / f. En aire seco a una temperatura ambiente habitual cercana a los 20 °C, la velocidad del sonido es de aproximadamente 343 m/s (unos 1.125 ft/s). Como λ es inversamente proporcional a f, duplicar la frecuencia reduce la longitud de onda a la mitad; cada octava equivale a dividir λ por dos. En la zona grave del espectro audible las dimensiones son amplias: a 50 Hz una longitud de onda mide cerca de 6,86 metros (unos 22,5 pies), y a 30 Hz supera los 11,4 metros. A medida que subimos hacia los medios graves y los medios, el tamaño físico baja con rapidez a unos 3,12 metros a 110 Hz, 0,78 metros a 440 Hz y 0,343 metros (34,3 cm) a 1 kHz. En frecuencias agudas como 5 kHz o 10 kHz, un ciclo completo ocupa apenas unos 6,86 cm o 3,43 cm. Tener clara esta escala espacial es clave en el estudio porque las ondas interactúan con mayor fuerza con paredes, escritorios, difusores y distancias entre micrófonos cuyo tamaño es comparable o mayor que su longitud de onda.",
+        "wl.g.h3_2": "2. Por qué importan λ/2 y λ/4 en acústica de salas, absorción y fase",
+        "wl.g.p_2": "Al analizar acústica de recintos, alineación de parlantes o interferencias, fracciones específicas de la longitud de onda—en particular media onda (λ/2) y cuarto de onda (λ/4), además de un octavo de onda (λ/8)—funcionan como referencias muy prácticas. Una diferencia de recorrido de media onda (λ/2) implica un desfase de 180°: cuando una onda directa y una reflejada o retardada difieren en λ/2 pueden cancelarse en fase opuesta, y los modos estacionarios axiales de una sala rectangular aparecen en múltiplos enteros de λ/2 respecto de su largo, ancho o alto. El cuarto de onda (λ/4) se utiliza con frecuencia para ubicar zonas de máxima velocidad de partícula frente a una frontera rígida: justo sobre una pared dura la velocidad de partícula es nula y la presión acústica es máxima, mientras que a λ/4 de distancia aparece un máximo de velocidad de partícula donde los absorbentes porosos trabajan con mayor eficacia sobre el movimiento del aire. Comparar distancias físicas contra λ, λ/2 y λ/4 ayuda a anticipar sumas, cancelaciones o efecto peine y explica por qué los graves requieren soluciones más profundas y ubicaciones más cuidadas que los medios o agudos.",
+        "wl.g.h3_3": "3. Efecto de la temperatura en la velocidad del sonido y en las mediciones",
+        "wl.g.p_3": "Aunque 343 m/s a 20 °C es el valor de referencia más habitual, la velocidad del sonido en el aire cambia con la temperatura según la relación aproximada c ≈ 331,3 + 0,606 · T_C (en m/s, con T_C en grados Celsius). En un ambiente frío a 0 °C ronda los 331,5 m/s, mientras que en un recinto templado o caluroso de 25 °C a 30 °C sube hacia los 346,5–349,5 m/s. Aunque variaciones térmicas moderadas modifican la conversión entre frecuencia y longitud de onda en un porcentaje pequeño, ese margen puede ser relevante al ajustar retardos temporales o alineación de fase entre cajas principales, refuerzos y subwoofers, o al contrastar cálculos teóricos con mediciones acústicas reales. Combinar este cálculo con mediciones en el punto de escucha y tratamiento acústico bien planteado da una base sólida tanto en unidades métricas como imperiales."
+      },
+      pt: {
+        "wl.title": "Calculadora de Comprimento de Onda Acústica (λ = c / f)",
+        "wl.subtitle": "Calcule comprimento de onda completo (λ), meia onda (λ/2) e quarto de onda (λ/4) em metros ou pés.",
+        "wl.freq": "Frequência (Hz)",
+        "wl.ref": "Referência rápida",
+        "wl.ref.custom": "Entrada manual em Hz",
+        "wl.speed": "Velocidade do som (c)",
+        "wl.sp.20c": "Ar ~20 °C (343 m/s)",
+        "wl.sp.25c": "Ar ~25 °C (346 m/s)",
+        "wl.sp.0c": "Ar 0 °C (331,5 m/s)",
+        "wl.stat.full": "Comprimento de onda (λ)",
+        "wl.stat.half": "Meia onda (λ / 2)",
+        "wl.stat.quarter": "Quarto de onda (λ / 4)",
+        "wl.stat.period": "Período (T = 1/f)",
+        "wl.th.frac": "Fração da onda",
+        "wl.th.dim": "Dimensão física",
+        "wl.th.use": "Contexto acústico e de estúdio",
+        "wl.row.full": "1,00 λ (Ciclo completo)",
+        "wl.row.half": "0,50 λ (Meia onda)",
+        "wl.row.quarter": "0,25 λ (Quarto de onda)",
+        "wl.row.eighth": "0,125 λ (Oitavo de onda)",
+        "wl.use.full": "Ciclo espacial completo; comparável às dimensões da sala",
+        "wl.use.half": "Referência de modo axial e inversão de meia onda",
+        "wl.use.quarter": "Deslocamento de quarto de onda em relação à superfície rígida",
+        "wl.use.eighth": "Referência útil para diferenças de percurso e reflexões iniciais",
+        "wl.band.low": "Faixa grave / subgrave",
+        "wl.band.mid": "Faixa média",
+        "wl.band.high": "Faixa aguda",
+        "wl.chart.title": "Ciclo Espacial de 1 Comprimento de Onda (λ)",
+        "wl.advice.low": "Comprimento de onda longo: frequências graves interagem fortemente com as dimensões da sala.",
+        "wl.advice.mid": "Comprimento de onda intermediário: interage com bancadas, reflexões iniciais e posicionamento de microfones.",
+        "wl.advice.high": "Comprimento de onda curto: agudos têm dimensões reduzidas e são facilmente controlados por absorção e difusão.",
+        "wl.g.h2": "Acústica Ondulatória: Comprimento de Onda (λ), Meia Onda, Quarto de Onda e Escala Espacial",
+        "wl.g.h3_1": "1. Relação entre frequência, velocidade do som e comprimento de onda",
+        "wl.g.p_1": "O comprimento de onda (λ) corresponde à distância física percorrida por uma onda sonora periódica durante um ciclo completo, relacionada à frequência (f) e à velocidade do som (c) por λ = c / f. No ar por volta de 20 °C, a velocidade do som é de aproximadamente 343 m/s (cerca de 1.125 ft/s). Como a relação é inversa, dobrar a frequência reduz λ pela metade. Nos graves, as dimensões físicas são grandes: a 50 Hz, λ é de cerca de 6,86 metros, e a 30 Hz ultrapassa 11,4 metros. Nos médios e agudos, o comprimento diminui para cerca de 3,12 metros em 110 Hz, 0,78 metro em 440 Hz, 0,343 metro em 1 kHz e apenas alguns centímetros em 5 kHz ou 10 kHz. Compreender essa escala espacial ajuda a entender como as ondas interagem com paredes, bancadas, difusores e espaçamento entre microfones.",
+        "wl.g.h3_2": "2. Importância de λ/2 e λ/4 na acústica de salas e na fase",
+        "wl.g.p_2": "Frações como meia onda (λ/2), quarto de onda (λ/4) e um oitavo de onda (λ/8) são referências diretas para interferência, modos estacionários e posicionamento. Uma diferença de percurso de λ/2 representa inversão de fase de 180°, favorecendo cancelamentos, enquanto modos axiais em salas retangulares ocorrem em múltiplos de λ/2 nas dimensões da sala. Já λ/4 ajuda a analisar pontos de velocidade de partícula em relação a superfícies rígidas e a avaliar afastamentos ou espessuras de absorção. Comparar medidas físicas com λ, λ/2 e λ/4 torna mais claro por que os graves exigem tratamento mais robusto e atenção ao posicionamento.",
+        "wl.g.h3_3": "3. Influência da temperatura na velocidade do som e na precisão",
+        "wl.g.p_3": "A velocidade do som no ar varia com a temperatura segundo aproximadamente c ≈ 331,3 + 0,606 · T_C (em m/s). Ambientes mais frios reduzem levemente c, enquanto ambientes mais quentes elevam esse valor. Embora a variação percentual em faixas comuns de temperatura seja modesta, considerá-la é útil em alinhamentos de fase e tempo entre caixas ou medições acústicas em estúdio e ao ar livre, sempre combinando o cálculo teórico com medições no ponto de escuta."
+      },
+      it: {
+        "wl.title": "Calcolatore Lunghezza d'Onda Acustica (λ = c / f)",
+        "wl.subtitle": "Calcola lunghezza d'onda intera (λ), mezza onda (λ/2) e quarto d'onda (λ/4) in metri o piedi.",
+        "wl.freq": "Frequenza (Hz)",
+        "wl.ref": "Riferimento rapido",
+        "wl.ref.custom": "Inserimento manuale Hz",
+        "wl.speed": "Velocità del suono (c)",
+        "wl.sp.20c": "Aria ~20 °C (343 m/s)",
+        "wl.sp.25c": "Aria ~25 °C (346 m/s)",
+        "wl.sp.0c": "Aria 0 °C (331,5 m/s)",
+        "wl.stat.full": "Lunghezza d'onda (λ)",
+        "wl.stat.half": "Mezza onda (λ / 2)",
+        "wl.stat.quarter": "Quarto d'onda (λ / 4)",
+        "wl.stat.period": "Periodo (T = 1/f)",
+        "wl.th.frac": "Frazione d'onda",
+        "wl.th.dim": "Dimensione fisica",
+        "wl.th.use": "Contesto acustico e di studio",
+        "wl.row.full": "1,00 λ (Ciclo completo)",
+        "wl.row.half": "0,50 λ (Mezza onda)",
+        "wl.row.quarter": "0,25 λ (Quarto d'onda)",
+        "wl.row.eighth": "0,125 λ (Ottavo d'onda)",
+        "wl.use.full": "Ciclo spaziale completo; confrontabile con le misure della stanza",
+        "wl.use.half": "Riferimento per modi assiali e opposizione di fase",
+        "wl.use.quarter": "Distanza di quarto d'onda rispetto a una superficie rigida",
+        "wl.use.eighth": "Riferimento utile per differenze di percorso e prime riflessioni",
+        "wl.band.low": "Regime grave / sub",
+        "wl.band.mid": "Regime medio",
+        "wl.band.high": "Regime acuto",
+        "wl.chart.title": "Ciclo Spaziale di 1 Lunghezza d'Onda (λ)",
+        "wl.advice.low": "Lunghezza d'onda ampia: le basse frequenze interagiscono fortemente con la stanza.",
+        "wl.advice.mid": "Lunghezza d'onda media: interagisce con scrivanie, riflessioni precoci e posizionamento microfoni.",
+        "wl.advice.high": "Lunghezza d'onda corta: le alte frequenze sono facilmente gestibili con assorbimento mirato e diffusione.",
+        "wl.g.h2": "Acustica Ondulatoria: Lunghezza d'Onda (λ), Mezza Onda, Quarto d'Onda e Scala Spaziale",
+        "wl.g.h3_1": "1. Relazione tra frequenza, velocità del suono e lunghezza d'onda",
+        "wl.g.p_1": "La lunghezza d'onda (λ) è la distanza fisica percorsa da un'onda acustica durante un ciclo completo, legata alla frequenza (f) e alla velocità del suono (c) dalla formula λ = c / f. In aria intorno ai 20 °C la velocità del suono è circa 343 m/s (circa 1.125 ft/s). Poiché λ è inversamente proporzionale a f, raddoppiando la frequenza la lunghezza d'onda si dimezza. Sulle basse frequenze le dimensioni sono ampie: a 50 Hz si raggiungono circa 6,86 metri e a 30 Hz oltre 11,4 metri, mentre salendo verso medi e acuti si scende a circa 3,12 metri a 110 Hz, 0,78 metri a 440 Hz, 0,343 metri a 1 kHz e pochi centimetri a 5–10 kHz. Valutare questa scala spaziale aiuta a capire l'interazione con pareti, superfici di lavoro, diffusori e distanze tra microfoni.",
+        "wl.g.h3_2": "2. Ruolo di λ/2 e λ/4 in acustica ambientale e fase",
+        "wl.g.p_2": "Frazioni come mezza onda (λ/2), quarto d'onda (λ/4) e ottavo d'onda (λ/8) sono riferimenti fondamentali per interferenze, risonanze modali e posizionamento. Una differenza di percorso pari a λ/2 corrisponde a un'opposizione di fase di 180°, mentre i modi assiali di una stanza rettangolare si collocano su multipli di λ/2 lungo le dimensioni principali. Il riferimento a λ/4 è utile per considerare il comportamento della velocità delle particelle rispetto a una superficie rigida e per comprendere perché il controllo delle basse frequenze richieda maggiore profondità e attenzione rispetto alle frequenze medie e alte.",
+        "wl.g.h3_3": "3. Effetto della temperatura sulla velocità del suono",
+        "wl.g.p_3": "La velocità del suono nell'aria varia con la temperatura secondo circa c ≈ 331,3 + 0,606 · T_C (in m/s). Temperature più basse riducono leggermente c, mentre temperature più elevate lo aumentano. Sebbene lo scarto percentuale in condizioni normali sia contenuto, tenerne conto può essere utile nell'allineamento temporale e di fase tra diffusori e subwoofer o nel confronto con misure acustiche in ambiente."
+      },
+      ja: {
+        "wl.title": "音響波長計算機 (λ = c / f)",
+        "wl.subtitle": "周波数（Hz）から全波長（λ）、半波長（λ/2）、1/4波長（λ/4）などの物理寸法を算出します。",
+        "wl.freq": "周波数 (Hz)",
+        "wl.ref": "クイック参照",
+        "wl.ref.custom": "Hz手入力",
+        "wl.speed": "音速 (c)",
+        "wl.sp.20c": "気温約20 ℃ (343 m/s)",
+        "wl.sp.25c": "気温約25 ℃ (346 m/s)",
+        "wl.sp.0c": "気温0 ℃ (331.5 m/s)",
+        "wl.stat.full": "全波長 (λ)",
+        "wl.stat.half": "半波長 (λ / 2)",
+        "wl.stat.quarter": "1/4波長 (λ / 4)",
+        "wl.stat.period": "周期 (T = 1/f)",
+        "wl.th.frac": "波長比率",
+        "wl.th.dim": "物理寸法",
+        "wl.th.use": "音響・スタジオでの用途目安",
+        "wl.row.full": "1.00 λ（1周期）",
+        "wl.row.half": "0.50 λ（半波長）",
+        "wl.row.quarter": "0.25 λ（1/4波長）",
+        "wl.row.eighth": "0.125 λ（1/8波長）",
+        "wl.use.full": "1周期分の空間長。部屋の寸法と比較",
+        "wl.use.half": "軸モードや半波長位相反転の基準",
+        "wl.use.quarter": "剛体壁面からの1/4波長オフセット基準",
+        "wl.use.eighth": "経路差や初期反射の比較基準",
+        "wl.band.low": "低域・サブベース帯",
+        "wl.band.mid": "中域帯",
+        "wl.band.high": "高域帯",
+        "wl.chart.title": "1波長（λ）の空間波形サイクル（λ/4・λ/2・3λ/4・λ）",
+        "wl.advice.low": "長波長帯：低音域は数m/ft規模となり、部屋の寸法や定在波と強く関わります。",
+        "wl.advice.mid": "中波長帯：デスク反射や初期反射、マイク間距離の検討に役立ちます。",
+        "wl.advice.high": "短波長帯：高音域はcm/inch単位となり、局所的な吸音や拡散で制御しやすくなります。",
+        "wl.g.h2": "波動音響の解説：波長（λ）・半波長・1/4波長と空間スケール",
+        "wl.g.h3_1": "1. 周波数・音速・波長の関係",
+        "wl.g.p_1": "波長（λ）は音波が1周期進む間の空間距離であり、周波数（f）と音速（c）に対して λ = c / f で表されます。気温約20 ℃の空気中では音速は約343 m/s（約1,125 ft/s）です。周波数が2倍になると波長は半分になり、50 Hzでは約6.86 m、30 Hzでは11.4 mを超えます。一方、110 Hzで約3.12 m、440 Hzで約0.78 m、1 kHzで約0.343 m、5 kHzや10 kHzでは数cm程度まで短くなります。この空間スケールを把握することで、壁面やデスク、拡散材、マイク間隔との相互作用を見通しやすくなります。",
+        "wl.g.h3_2": "2. 室内音響・吸音・位相における λ/2 と λ/4 の意味",
+        "wl.g.p_2": "半波長（λ/2）、1/4波長（λ/4）、1/8波長（λ/8）といった比率は、干渉や定在波、配置検討の実用的な目安になります。経路差がλ/2になると180°の位相差となり、矩形室の軸モードは各寸法のλ/2の整数倍に現れます。また剛体壁面付近の粒子速度と音圧の関係や吸音材の配置を考える際にも波長比率が役立ち、低音域ほど大きな空間スケールと深い対策が必要になる理由を直感的に理解できます。",
+        "wl.g.h3_3": "3. 気温による音速変化と測定への影響",
+        "wl.g.p_3": "空気中の音速は気温によって変化し、おおよそ c ≈ 331.3 + 0.606 · T_C（m/s、T_Cは摂氏温度）で表されます。低温環境ではやや遅くなり、高温環境では速くなります。通常環境での変化率は小さいものの、スピーカー間のタイムアライメントや位相確認、実測データとの照合では意識しておくと有効です。計算値とリスニング位置での測定を組み合わせて調整するのが確実です。"
+      }
+    });
+
+    const freqInput = document.getElementById("freqInput");
+    const refSelect = document.getElementById("refSelect");
+    const speedSelect = document.getElementById("speedSelect");
+
+    const fullWaveStat = document.getElementById("fullWaveStat");
+    const halfWaveStat = document.getElementById("halfWaveStat");
+    const quarterWaveStat = document.getElementById("quarterWaveStat");
+    const periodStat = document.getElementById("periodStat");
+    const waveTableBody = document.getElementById("waveTableBody");
+    const waveAdviceText = document.getElementById("waveAdviceText");
+    const waveBandBadge = document.getElementById("waveBandBadge");
+
+    const waveCanvas = document.getElementById("waveCanvas");
+    const waveCtx = waveCanvas.getContext("2d");
+
+    function formatLength(meters) {
+      const val = WavingApp.fromMeters(meters);
+      const unit = WavingApp.unitLabel();
+      if (val < 0.1) return `${val.toFixed(3)} ${unit}`;
+      if (val < 10) return `${val.toFixed(2)} ${unit}`;
+      return `${val.toFixed(1)} ${unit}`;
+    }
+
+    function drawWaveCycle(lambdaM, freqHz) {
+      const w = waveCanvas.width;
+      const h = waveCanvas.height;
+      waveCtx.clearRect(0, 0, w, h);
+
+      const padL = 44, padR = 24, padT = 32, padB = 36;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const midY = padT + plotH / 2;
+      const amp = plotH * 0.4;
+
+      waveCtx.fillStyle = "#cbd5e1";
+      waveCtx.font = "12px system-ui, sans-serif";
+      waveCtx.fillText(`${WavingI18N.t("wl.chart.title")} — ${freqHz.toFixed(1)} Hz`, padL, 16);
+
+      waveCtx.font = "11px system-ui, sans-serif";
+      waveCtx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+      waveCtx.beginPath();
+      waveCtx.moveTo(padL, midY);
+      waveCtx.lineTo(padL + plotW, midY);
+      waveCtx.stroke();
+
+      const marks = [
+        { frac: 0,    lbl: "0" },
+        { frac: 0.25, lbl: `λ/4 (${formatLength(lambdaM * 0.25)})` },
+        { frac: 0.5,  lbl: `λ/2 (${formatLength(lambdaM * 0.5)})` },
+        { frac: 0.75, lbl: `3λ/4 (${formatLength(lambdaM * 0.75)})` },
+        { frac: 1,    lbl: `λ (${formatLength(lambdaM)})` }
+      ];
+
+      marks.forEach(m => {
+        const x = padL + m.frac * plotW;
+        waveCtx.strokeStyle = "rgba(148, 163, 184, 0.15)";
+        waveCtx.beginPath();
+        waveCtx.moveTo(x, padT);
+        waveCtx.lineTo(x, padT + plotH);
+        waveCtx.stroke();
+
+        waveCtx.fillStyle = "#94a3b8";
+        const xTxt = m.frac === 1 ? x - 48 : (m.frac === 0 ? x : x - 26);
+        waveCtx.fillText(m.lbl, Math.max(4, xTxt), padT + plotH + 20);
+      });
+
+      waveCtx.strokeStyle = "#38bdf8";
+      waveCtx.lineWidth = 2.5;
+      waveCtx.beginPath();
+      const samples = 240;
+      for (let i = 0; i <= samples; i++) {
+        const t = i / samples;
+        const x = padL + t * plotW;
+        const y = midY - Math.sin(2 * Math.PI * t) * amp;
+        if (i === 0) waveCtx.moveTo(x, y);
+        else waveCtx.lineTo(x, y);
+      }
+      waveCtx.stroke();
+    }
+
+    function update() {
+      const freqHz = Math.min(20000, Math.max(10, parseFloat(freqInput.value) || 100));
+      const speedMps = parseFloat(speedSelect.value) || 343.0;
+
+      const lambdaM = speedMps / freqHz;
+      const halfM = lambdaM / 2;
+      const quarterM = lambdaM / 4;
+      const eighthM = lambdaM / 8;
+      const periodMs = (1 / freqHz) * 1000;
+
+      fullWaveStat.textContent = formatLength(lambdaM);
+      halfWaveStat.textContent = formatLength(halfM);
+      quarterWaveStat.textContent = formatLength(quarterM);
+      periodStat.textContent = periodMs >= 10 ? `${periodMs.toFixed(1)} ms` : `${periodMs.toFixed(2)} ms`;
+
+      waveTableBody.innerHTML = `
+        <tr>
+          <td><strong>${WavingI18N.t("wl.row.full")}</strong></td>
+          <td>${formatLength(lambdaM)}</td>
+          <td>${WavingI18N.t("wl.use.full")}</td>
+        </tr>
+        <tr>
+          <td><strong>${WavingI18N.t("wl.row.half")}</strong></td>
+          <td>${formatLength(halfM)}</td>
+          <td>${WavingI18N.t("wl.use.half")}</td>
+        </tr>
+        <tr>
+          <td><strong>${WavingI18N.t("wl.row.quarter")}</strong></td>
+          <td>${formatLength(quarterM)}</td>
+          <td>${WavingI18N.t("wl.use.quarter")}</td>
+        </tr>
+        <tr>
+          <td><strong>${WavingI18N.t("wl.row.eighth")}</strong></td>
+          <td>${formatLength(eighthM)}</td>
+          <td>${WavingI18N.t("wl.use.eighth")}</td>
+        </tr>
+      `;
+
+      if (freqHz < 200) {
+        waveBandBadge.textContent = WavingI18N.t("wl.band.low");
+        waveAdviceText.textContent = WavingI18N.t("wl.advice.low");
+      } else if (freqHz <= 2000) {
+        waveBandBadge.textContent = WavingI18N.t("wl.band.mid");
+        waveAdviceText.textContent = WavingI18N.t("wl.advice.mid");
+      } else {
+        waveBandBadge.textContent = WavingI18N.t("wl.band.high");
+        waveAdviceText.textContent = WavingI18N.t("wl.advice.high");
+      }
+
+      drawWaveCycle(lambdaM, freqHz);
+    }
+
+    refSelect.addEventListener("change", () => {
+      if (refSelect.value !== "custom") {
+        freqInput.value = refSelect.value;
+        update();
+      }
+    });
+
+    freqInput.addEventListener("input", () => {
+      refSelect.value = "custom";
+      update();
+    });
+
+    speedSelect.addEventListener("input", update);
+    WavingApp.onUnitChange(() => update());
+    window.addEventListener("waving:langchange", update);
+
+    document.addEventListener("DOMContentLoaded", update);
+  </script>
+</body>
+</html>
