@@ -1,0 +1,173 @@
+/* assets/i18n.js - Internationalization for WavingTools (Default: EN) */
+window.WavingI18N = (() => {
+  const LANG_KEY = "waving_lang";
+  const DEFAULT_LANG = "en";
+  const SUPPORTED = ["en", "es", "pt", "it", "ja"];
+
+  const DICT = {
+    en: {
+      "nav.allTools": "← All Tools",
+      "nav.backHome": "Back to Home",
+      "unit.metric": "Metric (m)",
+      "unit.imperial": "Imperial (ft)",
+      "card.available": "Available",
+      "card.open": "Open Calculator →",
+      "footer.tagline": "100% Client-Side · Acoustic & Studio Engineering Utilities",
+
+      "home.heroTitle": "Acoustic Engineering & Studio Calculators",
+      "home.heroSub": "Fast, client-side tools to analyze room acoustics, monitor placement, tempo timing, cabling, and wave physics—in metric or imperial units.",
+      "home.t1.title": "1. Room Mode & Standing Wave",
+      "home.t1.desc": "Axial room modes, low-frequency pressure nodes, and suggested listening position from length, width, and height.",
+      "home.t2.title": "2. RT60 Reverberation Time",
+      "home.t2.desc": "Estimate reverberation decay time (Sabine) by combining wall, floor, ceiling materials, and acoustic panels.",
+      "home.t3.title": "3. SBIR & Monitor Placement",
+      "home.t3.desc": "Calculate boundary interference cancellations and peaks based on monitor or subwoofer distance to walls.",
+      "home.t4.title": "4. BPM to ms & Hz",
+      "home.t4.desc": "Convert project tempo into milliseconds and hertz for delays, reverb pre-delay, LFOs, and sidechain timing.",
+      "home.t5.title": "5. Speaker Cable Gauge (AWG)",
+      "home.t5.desc": "Determine recommended wire gauge and signal/power loss based on cable run length, RMS power, and impedance.",
+      "home.t6.title": "6. Wavelength & Frequency",
+      "home.t6.desc": "Visualize the physical size of a sound wave (λ = c/f) and its fractions (λ/2, λ/4) at real scale."
+    },
+    es: {
+      "nav.allTools": "← Todas las herramientas",
+      "nav.backHome": "Volver al inicio",
+      "unit.metric": "Métrico (m)",
+      "unit.imperial": "Imperial (ft)",
+      "card.available": "Disponible",
+      "card.open": "Abrir calculadora →",
+      "footer.tagline": "100% Client-Side · Utilidades de Acústica e Ingeniería de Estudio",
+
+      "home.heroTitle": "Calculadoras de Acústica e Ingeniería de Estudio",
+      "home.heroSub": "Herramientas rápidas 100% en tu navegador para analizar modos de sala, ubicación de monitores, tiempos de mezcla, cableado y ondas sonoras.",
+      "home.t1.title": "1. Room Mode & Standing Wave",
+      "home.t1.desc": "Frecuencias modales axiales, nodos de presión en graves y posición sugerida de escucha según largo, ancho y alto.",
+      "home.t2.title": "2. RT60 Reverberation Time",
+      "home.t2.desc": "Estima el tiempo de reverberación (Sabine) combinando materiales de paredes, piso, techo y paneles absorbentes.",
+      "home.t3.title": "3. SBIR & Monitor Placement",
+      "home.t3.desc": "Calcula cancelaciones por reflexión en pared frontal según la distancia de tus monitores o subwoofer.",
+      "home.t4.title": "4. BPM to ms & Hz",
+      "home.t4.desc": "Convierte el tempo de tu proyecto en milisegundos y hercios para configurar delays, pre-delays de reverb y sidechain.",
+      "home.t5.title": "5. Speaker Cable Gauge (AWG)",
+      "home.t5.desc": "Determina el calibre de cable recomendado y pérdida de potencia según distancia, potencia RMS e impedancia.",
+      "home.t6.title": "6. Wavelength & Frequency",
+      "home.t6.desc": "Visualiza el tamaño físico real de una onda sonora (λ = c/f) y sus fracciones (λ/2, λ/4) a escala real."
+    },
+    pt: {
+      "nav.allTools": "← Todas as ferramentas",
+      "nav.backHome": "Voltar ao início",
+      "unit.metric": "Métrico (m)",
+      "unit.imperial": "Imperial (ft)",
+      "card.available": "Disponível",
+      "card.open": "Abrir calculadora →",
+      "footer.tagline": "100% Client-Side · Utilitários de Acústica e Engenharia de Estúdio",
+
+      "home.heroTitle": "Calculadoras de Acústica e Engenharia de Estúdio",
+      "home.heroSub": "Ferramentas rápidas no navegador para analisar modos de sala, posicionamento de monitores, tempos de mixagem, cabos e ondas sonoras.",
+      "home.t1.title": "1. Room Mode & Standing Wave",
+      "home.t1.desc": "Modos axiais da sala, nós de pressão em graves e posição ideal de audição conforme comprimento, largura e altura.",
+      "home.t2.title": "2. RT60 Reverberation Time",
+      "home.t2.desc": "Estime o tempo de reverberação (Sabine) combinando materiais de paredes, piso, teto e painéis acústicos.",
+      "home.t3.title": "3. SBIR & Monitor Placement",
+      "home.t3.desc": "Calcule cancelamentos por reflexão na parede frontal conforme a distância dos monitores ou subwoofer.",
+      "home.t4.title": "4. BPM to ms & Hz",
+      "home.t4.desc": "Converta o andamento do projeto em milissegundos e hertz para delays, pré-delay de reverb e sidechain.",
+      "home.t5.title": "5. Speaker Cable Gauge (AWG)",
+      "home.t5.desc": "Determine a bitola de cabo recomendada e a perda de potência conforme distância, potência RMS e impedância.",
+      "home.t6.title": "6. Wavelength & Frequency",
+      "home.t6.desc": "Visualize o tamanho físico real de uma onda sonora (λ = c/f) e suas frações (λ/2, λ/4) em escala."
+    },
+    it: {
+      "nav.allTools": "← Tutti gli strumenti",
+      "nav.backHome": "Torna alla home",
+      "unit.metric": "Metrico (m)",
+      "unit.imperial": "Imperiale (ft)",
+      "card.available": "Disponibile",
+      "card.open": "Apri calcolatore →",
+      "footer.tagline": "100% Client-Side · Strumenti di Acustica e Ingegneria da Studio",
+
+      "home.heroTitle": "Calcolatori di Acustica e Ingegneria da Studio",
+      "home.heroSub": "Strumenti veloci nel browser per analizzare modi della stanza, posizionamento monitor, tempi di mix, cavi e onde sonore.",
+      "home.t1.title": "1. Room Mode & Standing Wave",
+      "home.t1.desc": "Frequenze modali assiali, nodi di pressione sulle basse e posizione d'ascolto consigliata per lunghezza, larghezza e altezza.",
+      "home.t2.title": "2. RT60 Reverberation Time",
+      "home.t2.desc": "Stima il tempo di riverberazione (Sabine) combinando materiali di pareti, pavimento, soffitto e pannelli fonoassorbenti.",
+      "home.t3.title": "3. SBIR & Monitor Placement",
+      "home.t3.desc": "Calcola le cancellazioni da riflessione sulla parete frontale in base alla distanza di monitor o subwoofer.",
+      "home.t4.title": "4. BPM to ms & Hz",
+      "home.t4.desc": "Converti il tempo del brano in millisecondi e hertz per configurare delay, pre-delay del riverbero e sidechain.",
+      "home.t5.title": "5. Speaker Cable Gauge (AWG)",
+      "home.t5.desc": "Determina la sezione cavo consigliata e la perdita di potenza in base a distanza, potenza RMS e impedenza.",
+      "home.t6.title": "6. Wavelength & Frequency",
+      "home.t6.desc": "Visualizza la dimensione fisica reale di un'onda sonora (λ = c/f) e le sue frazioni (λ/2, λ/4)."
+    },
+    ja: {
+      "nav.allTools": "← ツール一覧へ",
+      "nav.backHome": "ホームへ戻る",
+      "unit.metric": "メートル (m)",
+      "unit.imperial": "フィート (ft)",
+      "card.available": "利用可能",
+      "card.open": "計算機を開く →",
+      "footer.tagline": "100% クライアントサイド · 音響エンジニアリング＆スタジオ計算ツール",
+
+      "home.heroTitle": "音響エンジニアリング＆スタジオ計算ツール",
+      "home.heroSub": "ルームモード、モニター配置、BPM時間換算、スピーカーケーブル規格、波長計算をブラウザ上で即座に解析します。",
+      "home.t1.title": "1. Room Mode & Standing Wave",
+      "home.t1.desc": "部屋の縦・横・高さから軸モード周波数、定在波の節、推奨リスニング位置を計算します。",
+      "home.t2.title": "2. RT60 Reverberation Time",
+      "home.t2.desc": "壁・床・天井の素材と吸音パネルを組み合わせて残響時間（サビーヌの式）を算出します。",
+      "home.t3.title": "3. SBIR & Monitor Placement",
+      "home.t3.desc": "モニターやサブウーファーと壁との距離から境界干渉によるディップとピークを計算します。",
+      "home.t4.title": "4. BPM to ms & Hz",
+      "home.t4.desc": "楽曲のBPMをミリ秒（ms）とヘルツ（Hz）に変換し、ディレイやリバーブ設定に活用できます。",
+      "home.t5.title": "5. Speaker Cable Gauge (AWG)",
+      "home.t5.desc": "ケーブル長、RMS出力、インピーダンスから最適なAWG規格と電力損失を算出します。",
+      "home.t6.title": "6. Wavelength & Frequency",
+      "home.t6.desc": "周波数に応じた音波の物理的な長さ（λ = c/f）と λ/2・λ/4 を視覚化します。"
+    }
+  };
+
+  function getLang() {
+    const saved = localStorage.getItem(LANG_KEY);
+    return SUPPORTED.includes(saved) ? saved : DEFAULT_LANG;
+  }
+
+  function t(key, lang = getLang()) {
+    return (DICT[lang] && DICT[lang][key]) || DICT.en[key] || key;
+  }
+
+  function apply(lang = getLang()) {
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const key = el.getAttribute("data-i18n");
+      el.textContent = t(key, lang);
+    });
+    document.querySelectorAll(".lang-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.lang === lang);
+    });
+  }
+
+  function setLang(lang) {
+    if (!SUPPORTED.includes(lang)) return;
+    localStorage.setItem(LANG_KEY, lang);
+    apply(lang);
+    window.dispatchEvent(new CustomEvent("waving:langchange", { detail: { lang } }));
+  }
+
+  function extend(extraByLang) {
+    Object.keys(extraByLang).forEach(lang => {
+      if (!DICT[lang]) DICT[lang] = {};
+      Object.assign(DICT[lang], extraByLang[lang]);
+    });
+    apply();
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(".lang-btn").forEach(btn => {
+      btn.addEventListener("click", () => setLang(btn.dataset.lang));
+    });
+    apply();
+  });
+
+  return { getLang, setLang, t, extend, apply };
+})();
