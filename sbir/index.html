@@ -460,8 +460,8 @@
         const ratio = i / steps;
         const f = Math.pow(10, logMin + ratio * (logMax - logMin));
         const phase = 2 * Math.PI * f * tau;
-        const re = 1 - rCoeff * Math.cos(phase);
-        const im = rCoeff * Math.sin(phase);
+        const re = 1 + rCoeff * Math.cos(phase);
+        const im = -rCoeff * Math.sin(phase);
         const mag = Math.max(0.02, Math.hypot(re, im));
         const db = 20 * Math.log10(mag);
         const x = xForF(f);
