@@ -4,8 +4,126 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Speaker Cable Gauge Calculator — WavingTools</title>
-  <meta name="description" content="Calculate speaker cable gauge (AWG and mm²), voltage drop, power loss in dB, and damping impact from cable length, load impedance, and amplifier power." />
+  <meta name="description" content="Calculate speaker cable gauge (AWG & IEC/IRAM mm²), loop resistance, voltage drop, power loss in dB and Watts, max recommended length, and effective damping factor." />
   <link rel="stylesheet" href="../assets/styles.css" />
+  <style>
+    .eq-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 14px 0;
+      padding: 14px 18px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 1.08rem;
+      color: #f8fafc;
+      overflow-x: auto;
+    }
+    .eq-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.15;
+    }
+    .eq-frac > span:first-child {
+      padding: 0 6px 2px;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    .eq-frac > span:last-child {
+      padding: 2px 6px 0;
+    }
+    .sub-heading {
+      margin-top: 22px;
+      margin-bottom: 10px;
+      font-size: 1.04rem;
+      color: #e2e8f0;
+    }
+    .helper-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+    .tool-chip {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.75);
+      color: #cbd5e1;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .tool-chip:hover,
+    .tool-chip.active {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.18);
+      color: #f8fafc;
+      font-weight: 600;
+    }
+    .ref-note {
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+    .cca-alert {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+      color: #fde68a;
+      font-size: 0.86rem;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table th,
+    table td {
+      white-space: nowrap;
+      font-size: 0.84rem;
+    }
+    .affiliate-slot {
+      margin: 18px 0;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px dashed rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.4);
+      text-align: center;
+    }
+    .affiliate-label {
+      display: block;
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+    .affiliate-inner {
+      min-height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #64748b;
+      font-size: 0.85rem;
+    }
+  </style>
 </head>
 <body>
   <div class="wrap">
@@ -17,7 +135,7 @@
           </svg>
         </span>
         <span>WAVINGTOOLS</span>
-        <span class="brand-badge">CABLE AWG</span>
+        <span class="brand-badge">AWG / mm²</span>
       </a>
 
       <div class="nav-right">
@@ -71,104 +189,165 @@
     </header>
 
     <section class="hero">
-      <h1 data-i18n="cab.title">Speaker Cable Gauge Calculator (AWG / mm²)</h1>
-      <p data-i18n="cab.subtitle">Evaluate speaker wire resistance, round-trip voltage drop, power loss in dB, and recommended gauge from cable run length, load impedance, and power.</p>
+      <h1 data-i18n="sc.title">Speaker Cable Gauge Calculator</h1>
+      <p data-i18n="sc.subtitle">Evaluate speaker wire resistance, loss in dB and Watts, effective damping factor, and max run length across AWG and IEC/IRAM gauges.</p>
     </section>
 
     <section class="card">
       <div class="grid-inputs">
         <label>
-          <span><span data-i18n="cab.length">One-Way Cable Length</span> (<span class="u-len">m</span>)</span>
-          <input id="lenInput" type="number" step="0.5" min="0.5" max="150" value="10.0" />
+          <span data-i18n="sc.len">One-Way Cable Length</span>
+          <input id="lenInput" type="number" step="0.5" min="0.5" max="500" value="15" />
         </label>
         <label>
-          <span data-i18n="cab.imp">Speaker Nominal Impedance (Ω)</span>
+          <span data-i18n="sc.imp">Speaker Nominal Impedance (Ω)</span>
           <select id="impSelect">
+            <option value="2">2 Ω (PA / Parallel Subwoofers)</option>
+            <option value="2.67">2.67 Ω (3× 8 Ω Parallel)</option>
             <option value="4">4 Ω</option>
-            <option value="6">6 Ω</option>
             <option value="8" selected>8 Ω</option>
             <option value="16">16 Ω</option>
           </select>
         </label>
         <label>
-          <span data-i18n="cab.power">RMS Amplifier Power (W)</span>
-          <input id="powerInput" type="number" step="5" min="1" max="5000" value="150" />
-        </label>
-        <label>
-          <span data-i18n="cab.gauge">Selected Conductor Gauge</span>
+          <span data-i18n="sc.gauge">Selected Cable Gauge</span>
           <select id="gaugeSelect">
-            <option value="18">18 AWG (~0.82 mm²)</option>
-            <option value="16">16 AWG (~1.31 mm²)</option>
-            <option value="14" selected>14 AWG (~2.08 mm²)</option>
-            <option value="12">12 AWG (~3.31 mm²)</option>
-            <option value="10">10 AWG (~5.26 mm²)</option>
+            <option value="0.75">0.75 mm² (IEC / IRAM)</option>
+            <option value="0.82">18 AWG (0.82 mm²)</option>
+            <option value="1.31">16 AWG (1.31 mm²)</option>
+            <option value="1.5">1.5 mm² (IEC / IRAM)</option>
+            <option value="2.08">14 AWG (2.08 mm²)</option>
+            <option value="2.5" selected>2.5 mm² (IEC / IRAM)</option>
+            <option value="3.31">12 AWG (3.31 mm²)</option>
+            <option value="4.0">4.0 mm² (IEC / IRAM)</option>
+            <option value="5.26">10 AWG (5.26 mm²)</option>
+            <option value="6.0">6.0 mm² (IEC / IRAM)</option>
           </select>
         </label>
         <label>
-          <span data-i18n="cab.maxLoss">Target Max Loss Limit</span>
-          <select id="lossSelect">
-            <option value="0.25" selected data-i18n="cab.loss.strict">Strict Studio / Hi-Fi (≤ 0.25 dB)</option>
-            <option value="0.50" data-i18n="cab.loss.std">Standard PA / Live (≤ 0.50 dB)</option>
-            <option value="1.00" data-i18n="cab.loss.tol">High Tolerance (≤ 1.00 dB)</option>
+          <span data-i18n="sc.material">Conductor Material</span>
+          <select id="materialSelect">
+            <option value="ofc" selected data-i18n="sc.mat.ofc">Pure Copper (OFC)</option>
+            <option value="cca" data-i18n="sc.mat.cca">Copper-Clad Aluminum (CCA)</option>
           </select>
         </label>
+        <label>
+          <span data-i18n="sc.power">RMS Amplifier Power (W)</span>
+          <input id="powerInput" type="number" step="5" min="1" max="10000" value="250" />
+        </label>
+        <label>
+          <span data-i18n="sc.df">Amplifier Damping Factor (DF)</span>
+          <input id="dfInput" type="number" step="10" min="10" max="5000" value="200" />
+        </label>
+      </div>
+
+      <div class="helper-bar">
+        <div class="btn-row">
+          <button type="button" class="tool-chip" data-par-imp="4" data-i18n="sc.par.8to4">2× 8 Ω → 4 Ω</button>
+          <button type="button" class="tool-chip" data-par-imp="2" data-i18n="sc.par.4to2">2× 4 Ω → 2 Ω</button>
+          <button type="button" class="tool-chip" data-par-imp="2.67" data-i18n="sc.par.8to267">3× 8 Ω → 2.67 Ω</button>
+        </div>
+        <span class="ref-note" data-i18n="sc.temp.ref">Reference temperature: 20 °C (Pure Cu ρ ≈ 0.0172 Ω·mm²/m)</span>
+      </div>
+
+      <div id="ccaNotice" class="cca-alert" style="display:none;" data-i18n="sc.cca.alert">
+        CCA (Copper-Clad Aluminum) has roughly 57% higher resistivity than pure OFC copper (~0.0270 vs. 0.0172 Ω·mm²/m at 20 °C). Consider stepping up 1–2 gauges for low-impedance or bass loads.
       </div>
 
       <div class="summary-strip">
         <div class="stat">
-          <div class="k" data-i18n="cab.stat.rec">Recommended Gauge</div>
-          <div class="v" id="recGaugeStat">-</div>
-        </div>
-        <div class="stat">
-          <div class="k" data-i18n="cab.stat.dbLoss">Power Loss (Selected)</div>
-          <div class="v" id="dbLossStat">-</div>
-        </div>
-        <div class="stat">
-          <div class="k" data-i18n="cab.stat.vDrop">Voltage Drop (Selected)</div>
-          <div class="v" id="vDropStat">-</div>
-        </div>
-        <div class="stat">
-          <div class="k" data-i18n="cab.stat.rLoop">Round-Trip Resistance</div>
+          <div class="k" data-i18n="sc.stat.r">Loop Resistance (2×L)</div>
           <div class="v" id="rLoopStat">-</div>
+        </div>
+        <div class="stat">
+          <div class="k" data-i18n="sc.stat.loss">Power Loss (dB & %)</div>
+          <div class="v" id="lossStat">-</div>
+        </div>
+        <div class="stat">
+          <div class="k" data-i18n="sc.stat.watts">Lost Power in Cable</div>
+          <div class="v" id="wattsStat">-</div>
+        </div>
+        <div class="stat">
+          <div class="k" data-i18n="sc.stat.vdrop">Voltage Drop</div>
+          <div class="v" id="vdropStat">-</div>
+        </div>
+        <div class="stat">
+          <div class="k" data-i18n="sc.stat.df">Effective Damping Factor</div>
+          <div class="v" id="dfEffStat">-</div>
+        </div>
+        <div class="stat">
+          <div class="k" data-i18n="sc.stat.maxlen">Max Recommended Run</div>
+          <div class="v" id="maxLenStat">-</div>
         </div>
       </div>
 
-      <canvas id="cableCanvas" width="940" height="250"></canvas>
+      <h3 class="sub-heading" data-i18n="sc.chart.heading">Power Loss vs. Cable Length Across Gauges</h3>
+      <canvas id="scCanvas" width="940" height="240"></canvas>
 
-      <table>
-        <thead>
-          <tr>
-            <th data-i18n="cab.th.gauge">Gauge (AWG / mm²)</th>
-            <th data-i18n="cab.th.rLoop">Loop Resistance (Ω)</th>
-            <th data-i18n="cab.th.lossDb">Loss (dB / %)</th>
-            <th data-i18n="cab.th.status">Status vs. Target</th>
-          </tr>
-        </thead>
-        <tbody id="cableTableBody"></tbody>
-      </table>
+      <h3 class="sub-heading" data-i18n="sc.table.heading">Gauge Comparison Table (AWG & IEC/IRAM mm²)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="sc.th.gauge">Gauge</th>
+              <th data-i18n="sc.th.area">Area (mm²)</th>
+              <th data-i18n="sc.th.rloop">R Loop (Ω)</th>
+              <th data-i18n="sc.th.db">Loss (dB)</th>
+              <th data-i18n="sc.th.wloss">Heat Loss (W)</th>
+              <th data-i18n="sc.th.dfeff">Eff. DF</th>
+              <th data-i18n="sc.th.maxlen">Max Rec. Run</th>
+            </tr>
+          </thead>
+          <tbody id="scTableBody"></tbody>
+        </table>
+      </div>
 
       <div class="cta-box">
-        <div id="cableAdviceText"></div>
-        <span class="cta-btn" id="cableRoundTripBadge"></span>
+        <div id="scSummaryText"></div>
+        <span class="cta-btn" id="scBadge"></span>
       </div>
     </section>
 
+    <!-- AMAZON ASSOCIATES AD SLOT -->
+    <aside class="affiliate-slot" aria-label="Amazon Associates Recommended Gear">
+      <span class="affiliate-label" data-i18n="sc.ad.label">Amazon Associates · Speaker Cable, Speakon Connectors & Power Amps</span>
+      <div class="affiliate-inner" id="amazonBannerSlot">
+        <!-- PASTE YOUR AMAZON ASSOCIATES BANNER / WIDGET CODE HERE -->
+        <span data-i18n="sc.ad.placeholder">Amazon Associates Banner Space (728×90 / Responsive)</span>
+      </div>
+    </aside>
+
     <article class="card guide">
-      <h2 data-i18n="cab.g.h2">Speaker Cable Physics: Loop Resistance, Voltage Drop, dB Loss & Damping</h2>
+      <h2 data-i18n="sc.g.h2">Physics of Speaker Cables: Resistance, Damping Factor, Heat &amp; Conductor Alloy</h2>
 
-      <h3 data-i18n="cab.g.h3_1">1. Round-Trip Path and Copper Conductor Resistance</h3>
-      <p data-i18n="cab.g.p_1">
-        A speaker cable carries signal current both out to the loudspeaker and back to the amplifier ground return, so the effective copper path length is twice the one-way distance (2 · L). Thinner conductors (higher AWG numbers) have smaller cross-sectional areas in mm² and higher resistance per meter or foot, which increases resistive losses especially when driving lower-impedance loads such as 4 Ω speakers.
+      <h3 data-i18n="sc.g.h3_1">1. Series Resistance, Voltage Divider &amp; Power Dissipation</h3>
+      <div class="eq-box" role="math" aria-label="Cable loop resistance, voltage drop, power loss in decibels, and heat dissipation equations">
+        <span><i>R</i><sub>loop</sub> = 2 &middot;</span>
+        <span class="eq-frac"><span>&rho; &middot; <i>L</i></span><span><i>A</i></span></span>
+        <span>&nbsp;&nbsp;|&nbsp;&nbsp; &Delta;<i>V</i> = <i>V</i><sub>s</sub> &middot;</span>
+        <span class="eq-frac"><span><i>R</i><sub>loop</sub></span><span><i>R</i><sub>loop</sub> + <i>Z</i><sub>load</sub></span></span>
+        <span>&nbsp;&nbsp;|&nbsp;&nbsp; Loss<sub>dB</sub> = 10 &middot; log<sub>10</sub></span>
+        <span class="eq-frac"><span>(<i>R</i><sub>loop</sub> + <i>Z</i><sub>load</sub>)<sup>2</sup></span><span><i>Z</i><sub>load</sub><sup>2</sup></span></span>
+        <span>&nbsp;&nbsp;|&nbsp;&nbsp; <i>P</i><sub>cable</sub> = <i>I</i><sup>2</sup> &middot; <i>R</i><sub>loop</sub></span>
+      </div>
+      <p data-i18n="sc.g.p_1">
+        Current travels from the amplifier to the speaker and returns through the second conductor, so the effective cable path is twice the one-way length (2L). Together with the nominal load impedance Z_load, the loop resistance R_loop forms a voltage divider that reduces delivered voltage, drops acoustic output by Loss_dB, and converts electrical power P_cable = I^2 * R_loop into heat inside the jacket.
       </p>
 
-      <h3 data-i18n="cab.g.h3_2">2. Voltage Divider, Power Loss (dB) and Impedance Swings</h3>
-      <p data-i18n="cab.g.p_2">
-        Cable resistance R_cable forms a voltage divider with the speaker load Z_load: power delivered to the load drops by roughly 10 · log10((Z_load + R_cable) / Z_load)² in dB under a resistive approximation. Because real loudspeakers have an impedance curve that rises around resonance and crossovers and dips lower elsewhere, excessive series resistance can also slightly alter tonal balance in addition to reducing overall level.
+      <h3 data-i18n="sc.g.h3_2">2. Effective Damping Factor &amp; Low-Frequency Cone Control</h3>
+      <div class="eq-box" role="math" aria-label="Amplifier output impedance and effective damping factor equations">
+        <span><i>Z</i><sub>out,amp</sub> =</span>
+        <span class="eq-frac"><span><i>Z</i><sub>load</sub></span><span><i>DF</i><sub>amp</sub></span></span>
+        <span>&nbsp;&nbsp;|&nbsp;&nbsp; <i>DF</i><sub>eff</sub> =</span>
+        <span class="eq-frac"><span><i>Z</i><sub>load</sub></span><span><i>Z</i><sub>out,amp</sub> + <i>R</i><sub>loop</sub></span></span>
+      </div>
+      <p data-i18n="sc.g.p_2">
+        An amplifier's damping factor reflects its ability to present a low source impedance and damp unwanted cone excursion near the speaker's mechanical resonance. Once you insert a long or thin cable, R_loop sits directly in series with Z_out,amp and dominates the denominator. For low-impedance loads (such as 4 Ω, 2.67 Ω, or 2 Ω parallel subwoofer banks), even tenths of an ohm in the cable cap DF_eff at low values, affecting transient bass tightness.
       </p>
 
-      <h3 data-i18n="cab.g.h3_3">3. Practical Gauge Selection for Studios and Stages</h3>
-      <p data-i18n="cab.g.p_3">
-        Short runs in nearfield or desktop setups rarely need overly thick cable unless distances grow long or loads are 4 Ω. For longer runs or higher-current PA/studio amplifiers, stepping down to a thicker gauge (such as 14 AWG or 12 AWG) keeps resistive loss low without unnecessary bulk or cost.
+      <h3 data-i18n="sc.g.h3_3">3. Pure Copper (OFC) vs. CCA, IEC/IRAM Gauges &amp; Reference Conditions</h3>
+      <p data-i18n="sc.g.p_3">
+        All resistance figures here use a 20 °C reference with pure copper resistivity around 0.0172 Ω·mm²/m. Copper-Clad Aluminum (CCA) uses an aluminum core coated in copper and has roughly 55% to 60% higher resistivity (~0.0270 Ω·mm²/m), meaning a thin CCA run behaves like a smaller gauge and wastes more power as heat. Pairing exact AWG sizes with standard metric IEC/IRAM sections (0.75, 1.5, 2.5, 4.0, and 6.0 mm²) and checking parallel load combinations (such as 8 Ω in parallel dropping to 4 Ω, or 4 Ω dropping to 2 Ω) prevents both under-sized runs and accidental amp overload.
       </p>
     </article>
 
@@ -183,322 +362,276 @@
   <script>
     WavingI18N.extend({
       en: {
-        "cab.title": "Speaker Cable Gauge Calculator (AWG / mm²)",
-        "cab.subtitle": "Evaluate speaker wire resistance, round-trip voltage drop, power loss in dB, and recommended gauge from cable run length, load impedance, and power.",
-        "cab.length": "One-Way Cable Length",
-        "cab.imp": "Speaker Nominal Impedance (Ω)",
-        "cab.power": "RMS Amplifier Power (W)",
-        "cab.gauge": "Selected Conductor Gauge",
-        "cab.maxLoss": "Target Max Loss Limit",
-        "cab.loss.strict": "Strict Studio / Hi-Fi (≤ 0.25 dB)",
-        "cab.loss.std": "Standard PA / Live (≤ 0.50 dB)",
-        "cab.loss.tol": "High Tolerance (≤ 1.00 dB)",
-        "cab.stat.rec": "Recommended Gauge",
-        "cab.stat.dbLoss": "Power Loss (Selected)",
-        "cab.stat.vDrop": "Voltage Drop (Selected)",
-        "cab.stat.rLoop": "Round-Trip Resistance",
-        "cab.th.gauge": "Gauge (AWG / mm²)",
-        "cab.th.rLoop": "Loop Resistance (Ω)",
-        "cab.th.lossDb": "Loss (dB / %)",
-        "cab.th.status": "Status vs. Target",
-        "cab.st.ok": "Within target limit",
-        "cab.st.high": "Exceeds target limit",
-        "cab.rt.label": "Round-Trip Copper (2×L)",
-        "cab.chart.title": "Power Loss (dB) by Conductor Gauge vs. Target Threshold",
-        "cab.advice.ok": "The selected cable gauge meets your target loss limit for this run length and speaker impedance.",
-        "cab.advice.warn": "The selected gauge exceeds your target loss limit: moving to a thicker gauge (lower AWG number) reduces voltage and power loss.",
-        "cab.g.h2": "Speaker Cable Physics: Loop Resistance, Voltage Drop, dB Loss & Damping",
-        "cab.g.h3_1": "1. Round-Trip Path and Copper Conductor Resistance",
-        "cab.g.p_1": "A speaker cable carries signal current both out to the loudspeaker and back to the amplifier ground return, so the effective copper path length is twice the one-way distance (2 · L). Thinner conductors (higher AWG numbers) have smaller cross-sectional areas in mm² and higher resistance per meter or foot, which increases resistive losses especially when driving lower-impedance loads such as 4 Ω speakers.",
-        "cab.g.h3_2": "2. Voltage Divider, Power Loss (dB) and Impedance Swings",
-        "cab.g.p_2": "Cable resistance R_cable forms a voltage divider with the speaker load Z_load: power delivered to the load drops by roughly 10 · log10((Z_load + R_cable) / Z_load)² in dB under a resistive approximation. Because real loudspeakers have an impedance curve that rises around resonance and crossovers and dips lower elsewhere, excessive series resistance can also slightly alter tonal balance in addition to reducing overall level.",
-        "cab.g.h3_3": "3. Practical Gauge Selection for Studios and Stages",
-        "cab.g.p_3": "Short runs in nearfield or desktop setups rarely need overly thick cable unless distances grow long or loads are 4 Ω. For longer runs or higher-current PA/studio amplifiers, stepping down to a thicker gauge (such as 14 AWG or 12 AWG) keeps resistive loss low without unnecessary bulk or cost."
+        "sc.title": "Speaker Cable Gauge Calculator",
+        "sc.subtitle": "Evaluate speaker wire resistance, loss in dB and Watts, effective damping factor, and max run length across AWG and IEC/IRAM gauges.",
+        "sc.len": "One-Way Cable Length",
+        "sc.imp": "Speaker Nominal Impedance (Ω)",
+        "sc.gauge": "Selected Cable Gauge",
+        "sc.material": "Conductor Material",
+        "sc.mat.ofc": "Pure Copper (OFC)",
+        "sc.mat.cca": "Copper-Clad Aluminum (CCA)",
+        "sc.power": "RMS Amplifier Power (W)",
+        "sc.df": "Amplifier Damping Factor (DF)",
+        "sc.par.8to4": "2× 8 Ω → 4 Ω",
+        "sc.par.4to2": "2× 4 Ω → 2 Ω",
+        "sc.par.8to267": "3× 8 Ω → 2.67 Ω",
+        "sc.temp.ref": "Reference temperature: 20 °C (Pure Cu ρ ≈ 0.0172 Ω·mm²/m)",
+        "sc.cca.alert": "CCA (Copper-Clad Aluminum) has roughly 57% higher resistivity than pure OFC copper (~0.0270 vs. 0.0172 Ω·mm²/m at 20 °C). Consider stepping up 1–2 gauges for low-impedance or bass loads.",
+        "sc.stat.r": "Loop Resistance (2×L)",
+        "sc.stat.loss": "Power Loss (dB & %)",
+        "sc.stat.watts": "Lost Power in Cable",
+        "sc.stat.vdrop": "Voltage Drop",
+        "sc.stat.df": "Effective Damping Factor",
+        "sc.stat.maxlen": "Max Recommended Run",
+        "sc.chart.heading": "Power Loss vs. Cable Length Across Gauges",
+        "sc.chart.title": "Insertion Loss (dB) vs. One-Way Length",
+        "sc.table.heading": "Gauge Comparison Table (AWG & IEC/IRAM mm²)",
+        "sc.th.gauge": "Gauge",
+        "sc.th.area": "Area (mm²)",
+        "sc.th.rloop": "R Loop (Ω)",
+        "sc.th.db": "Loss (dB)",
+        "sc.th.wloss": "Heat Loss (W)",
+        "sc.th.dfeff": "Eff. DF",
+        "sc.th.maxlen": "Max Rec. Run",
+        "sc.g.h2": "Physics of Speaker Cables: Resistance, Damping Factor, Heat & Conductor Alloy",
+        "sc.g.h3_1": "1. Series Resistance, Voltage Divider & Power Dissipation",
+        "sc.g.p_1": "Current travels from the amplifier to the speaker and returns through the second conductor, so the effective cable path is twice the one-way length (2L). Together with the nominal load impedance Z_load, the loop resistance R_loop forms a voltage divider that reduces delivered voltage, drops acoustic output by Loss_dB, and converts electrical power P_cable = I^2 * R_loop into heat inside the jacket.",
+        "sc.g.h3_2": "2. Effective Damping Factor & Low-Frequency Cone Control",
+        "sc.g.p_2": "An amplifier's damping factor reflects its ability to present a low source impedance and damp unwanted cone excursion near the speaker's mechanical resonance. Once you insert a long or thin cable, R_loop sits directly in series with Z_out,amp and dominates the denominator. For low-impedance loads (such as 4 Ω, 2.67 Ω, or 2 Ω parallel subwoofer banks), even tenths of an ohm in the cable cap DF_eff at low values, affecting transient bass tightness.",
+        "sc.g.h3_3": "3. Pure Copper (OFC) vs. CCA, IEC/IRAM Gauges & Reference Conditions",
+        "sc.g.p_3": "All resistance figures here use a 20 °C reference with pure copper resistivity around 0.0172 Ω·mm²/m. Copper-Clad Aluminum (CCA) uses an aluminum core coated in copper and has roughly 55% to 60% higher resistivity (~0.0270 Ω·mm²/m), meaning a thin CCA run behaves like a smaller gauge and wastes more power as heat. Pairing exact AWG sizes with standard metric IEC/IRAM sections (0.75, 1.5, 2.5, 4.0, and 6.0 mm²) and checking parallel load combinations (such as 8 Ω in parallel dropping to 4 Ω, or 4 Ω dropping to 2 Ω) prevents both under-sized runs and accidental amp overload."
       },
       es: {
-        "cab.title": "Calculadora de Calibre de Cable de Parlante (AWG / mm²)",
-        "cab.subtitle": "Calculá la resistencia de ida y vuelta, caída de tensión, pérdida en dB y calibre recomendado según distancia, impedancia y potencia.",
-        "cab.length": "Largo de cable (ida simple)",
-        "cab.imp": "Impedancia nominal del parlante (Ω)",
-        "cab.power": "Potencia RMS del amplificador (W)",
-        "cab.gauge": "Calibre elegido para analizar",
-        "cab.maxLoss": "Límite máximo de pérdida objetivo",
-        "cab.loss.strict": "Estudio / Hi-Fi estricto (≤ 0.25 dB)",
-        "cab.loss.std": "PA / Vivo estándar (≤ 0.50 dB)",
-        "cab.loss.tol": "Tolerancia amplia (≤ 1.00 dB)",
-        "cab.stat.rec": "Calibre recomendado",
-        "cab.stat.dbLoss": "Pérdida (elegido)",
-        "cab.stat.vDrop": "Caída de tensión",
-        "cab.stat.rLoop": "Resistencia ida/vuelta",
-        "cab.th.gauge": "Calibre (AWG / mm²)",
-        "cab.th.rLoop": "Resistencia total (Ω)",
-        "cab.th.lossDb": "Pérdida (dB / %)",
-        "cab.th.status": "Estado frente al límite",
-        "cab.st.ok": "Dentro del objetivo",
-        "cab.st.high": "Supera el límite",
-        "cab.rt.label": "Recorrido total de cobre (2×L)",
-        "cab.chart.title": "Pérdida de Potencia (dB) por Calibre AWG frente al Límite Objetivo",
-        "cab.advice.ok": "El calibre seleccionado cumple con el límite de pérdida objetivo para esta tirada e impedancia.",
-        "cab.advice.warn": "El calibre elegido supera el límite objetivo: bajar el número AWG (cable más grueso) reduce la pérdida en el cable.",
-        "cab.g.h2": "Física del Cable de Parlante: Resistencia de Lazo, Caída de Tensión y Pérdida en dB",
-        "cab.g.h3_1": "1. Recorrido de ida y vuelta y resistencia del cobre",
-        "cab.g.p_1": "La corriente circula hacia el parlante y regresa al amplificador, por lo que el recorrido efectivo del cobre es el doble de la distancia simple (2 · L). A mayor número AWG, menor sección en mm² y mayor resistencia por metro o pie, algo más crítico en cargas de 4 Ω.",
-        "cab.g.h3_2": "2. Divisor resistivo, pérdida en dB y curva de impedancia",
-        "cab.g.p_2": "La resistencia del cable actúa en serie con la carga y produce una pérdida aproximada de 20 · log10((Z + R_cable) / Z) en dB (con potencia proporcional a V²/Z). Además, como la impedancia real de un parlante varía con la frecuencia, una resistencia serie alta puede afectar el balance tonal.",
-        "cab.g.h3_3": "3. Criterio práctico en estudio y refuerzo sonoro",
-        "cab.g.p_3": "En tiradas cortas no hace falta sobredimensionar en exceso, pero en distancias largas o cargas de 4 Ω conviene elegir un calibre más grueso (como 14 AWG o 12 AWG) para mantener baja la caída de tensión."
-      },
-      pt: {
-        "cab.title": "Calculadora de Bitola de Cabo de Alto-Falante (AWG / mm²)",
-        "cab.subtitle": "Calcule resistência de ida e volta, queda de tensão, perda em dB e bitola recomendada por distância, impedância e potência.",
-        "cab.length": "Comprimento do cabo (ida)",
-        "cab.imp": "Impedância nominal do alto-falante (Ω)",
-        "cab.power": "Potência RMS do amplificador (W)",
-        "cab.gauge": "Bitola selecionada",
-        "cab.maxLoss": "Limite máximo de perda alvo",
-        "cab.loss.strict": "Estúdio / Hi-Fi rigoroso (≤ 0.25 dB)",
-        "cab.loss.std": "PA / Ao vivo padrão (≤ 0.50 dB)",
-        "cab.loss.tol": "Tolerância ampla (≤ 1.00 dB)",
-        "cab.stat.rec": "Bitola recomendada",
-        "cab.stat.dbLoss": "Perda (selecionada)",
-        "cab.stat.vDrop": "Queda de tensão",
-        "cab.stat.rLoop": "Resistência ida/volta",
-        "cab.th.gauge": "Bitola (AWG / mm²)",
-        "cab.th.rLoop": "Resistência total (Ω)",
-        "cab.th.lossDb": "Perda (dB / %)",
-        "cab.th.status": "Status vs. alvo",
-        "cab.st.ok": "Dentro do limite",
-        "cab.st.high": "Acima do limite",
-        "cab.rt.label": "Percurso total de cobre (2×L)",
-        "cab.chart.title": "Perda de Potência (dB) por Bitola AWG vs. Limite Alvo",
-        "cab.advice.ok": "A bitola escolhida atende ao limite de perda alvo para este comprimento e impedância.",
-        "cab.advice.warn": "A bitola escolhida excede o limite alvo: usar um AWG menor (cabo mais espesso) reduz as perdas.",
-        "cab.g.h2": "Física do Cabo de Alto-Falante: Resistência, Queda de Tensão e Perda em dB",
-        "cab.g.h3_1": "1. Caminho de ida e volta e resistência do cobre",
-        "cab.g.p_1": "O retorno ao amplificador dobra o comprimento efetivo do cobre (2 · L); números AWG maiores significam seção menor e maior resistência.",
-        "cab.g.h3_2": "2. Divisor resistivo e perda em dB",
-        "cab.g.p_2": "A resistência em série reduz a tensão e a potência entregue à carga conforme comprimento e impedância.",
-        "cab.g.h3_3": "3. Escolha prática de bitola",
-        "cab.g.p_3": "Em trechos longos ou cargas de 4 Ω, bitolas como 14 AWG ou 12 AWG ajudam a manter as perdas contidas."
-      },
-      it: {
-        "cab.title": "Calcolatore Sezione Cavo Diffusori (AWG / mm²)",
-        "cab.subtitle": "Valuta resistenza di andata e ritorno, caduta di tensione, perdita in dB e sezione consigliata da lunghezza, impedenza e potenza.",
-        "cab.length": "Lunghezza cavo (singola tratta)",
-        "cab.imp": "Impedenza nominale diffusore (Ω)",
-        "cab.power": "Potenza RMS amplificatore (W)",
-        "cab.gauge": "Sezione selezionata",
-        "cab.maxLoss": "Limite massimo di perdita target",
-        "cab.loss.strict": "Studio / Hi-Fi severo (≤ 0.25 dB)",
-        "cab.loss.std": "PA / Live standard (≤ 0.50 dB)",
-        "cab.loss.tol": "Tolleranza ampia (≤ 1.00 dB)",
-        "cab.stat.rec": "Sezione consigliata",
-        "cab.stat.dbLoss": "Perdita (selezionata)",
-        "cab.stat.vDrop": "Caduta di tensione",
-        "cab.stat.rLoop": "Resistenza andata/ritorno",
-        "cab.th.gauge": "Sezione (AWG / mm²)",
-        "cab.th.rLoop": "Resistenza loop (Ω)",
-        "cab.th.lossDb": "Perdita (dB / %)",
-        "cab.th.status": "Esito vs. target",
-        "cab.st.ok": "Entro il target",
-        "cab.st.high": "Oltre il target",
-        "cab.rt.label": "Percorso rame andata/ritorno (2×L)",
-        "cab.chart.title": "Perdita di Potenza (dB) per Sezione AWG rispetto al Target",
-        "cab.advice.ok": "La sezione scelta rientra nel limite di perdita target per lunghezza e impedenza impostate.",
-        "cab.advice.warn": "La sezione scelta supera il limite target: un numero AWG inferiore (cavo più spesso) riduce le perdite.",
-        "cab.g.h2": "Fisica del Cavo Diffusori: Resistenza Loop, Caduta di Tensione e Perdita in dB",
-        "cab.g.h3_1": "1. Percorso di andata e ritorno e resistenza del rame",
-        "cab.g.p_1": "Il conduttore copre andata e ritorno (2 · L); un AWG più alto indica sezione minore e maggiore resistenza serie.",
-        "cab.g.h3_2": "2. Partitore resistivo e attenuazione in dB",
-        "cab.g.p_2": "La resistenza del cavo riduce tensione e potenza sul carico, con effetto maggiore su impedenze basse come 4 Ω.",
-        "cab.g.h3_3": "3. Scelta pratica in studio e live",
-        "cab.g.p_3": "Per tratte lunghe o carichi a 4 Ω, sezioni come 14 AWG o 12 AWG mantengono basse le perdite."
-      },
-      ja: {
-        "cab.title": "スピーカーケーブル太さ計算機 (AWG / mm²)",
-        "cab.subtitle": "ケーブル長・インピーダンス・出力から往復抵抗、電圧降下、dB損失、推奨ゲージ（AWG / mm²）を算出します。",
-        "cab.length": "片道ケーブル長",
-        "cab.imp": "スピーカー公称インピーダンス (Ω)",
-        "cab.power": "アンプ定格出力 RMS (W)",
-        "cab.gauge": "比較するゲージ",
-        "cab.maxLoss": "目標最大損失上限",
-        "cab.loss.strict": "スタジオ・Hi-Fi厳格 (≤ 0.25 dB)",
-        "cab.loss.std": "標準PA・ライブ (≤ 0.50 dB)",
-        "cab.loss.tol": "許容広め (≤ 1.00 dB)",
-        "cab.stat.rec": "推奨ゲージ",
-        "cab.stat.dbLoss": "電力損失（選択中）",
-        "cab.stat.vDrop": "電圧降下（選択中）",
-        "cab.stat.rLoop": "往復導体抵抗",
-        "cab.th.gauge": "ゲージ (AWG / mm²)",
-        "cab.th.rLoop": "往復抵抗 (Ω)",
-        "cab.th.lossDb": "損失 (dB / %)",
-        "cab.th.status": "目標との比較",
-        "cab.st.ok": "目標範囲内",
-        "cab.st.high": "目標超過",
-        "cab.rt.label": "往復銅線長 (2×L)",
-        "cab.chart.title": "ゲージ別 電力損失 (dB) と目標上限ライン",
-        "cab.advice.ok": "選択したゲージは現在の距離・インピーダンス条件で目標損失内に収まっています。",
-        "cab.advice.warn": "現在のゲージは目標損失を超えています。より太いゲージ（小さいAWG番号）を検討してください。",
-        "cab.g.h2": "スピーカーケーブルの物理：往復抵抗・電圧降下・dB損失",
-        "cab.g.h3_1": "1. 往復経路と銅線抵抗",
-        "cab.g.p_1": "信号は往復（2 × L）するため、AWG番号が大きく断面積が小さいほど直列抵抗が増え、4 Ωなどの低インピーダンス負荷で影響が大きくなります。",
-        "cab.g.h3_2": "2. 分圧による電圧降下とdB損失",
-        "cab.g.p_2": "ケーブル抵抗とスピーカー負荷の分圧比により、端子電圧と供給電力がわずかに低下します。",
-        "cab.g.h3_3": "3. 実践的なゲージ選定",
-        "cab.g.p_3": "長尺配線や4 Ω負荷では14 AWGや12 AWGなど太めの線材を選ぶことで損失を抑えやすくなります。"
+        "sc.title": "Calculadora de Calibre de Cable de Parlante",
+        "sc.subtitle": "Calculá resistencia de ida y vuelta, pérdida en dB y Watts, factor de amortiguamiento efectivo y longitud máxima recomendada en AWG y mm² (IEC/IRAM).",
+        "sc.len": "Longitud de cable (ida simple)",
+        "sc.imp": "Impedancia nominal del parlante (Ω)",
+        "sc.gauge": "Calibre seleccionado",
+        "sc.material": "Material del conductor",
+        "sc.mat.ofc": "Cobre puro (OFC)",
+        "sc.mat.cca": "Aluminio cobreado (CCA)",
+        "sc.power": "Potencia RMS del amplificador (W)",
+        "sc.df": "Damping Factor del amplificador (DF)",
+        "sc.par.8to4": "2× 8 Ω → 4 Ω",
+        "sc.par.4to2": "2× 4 Ω → 2 Ω",
+        "sc.par.8to267": "3× 8 Ω → 2.67 Ω",
+        "sc.temp.ref": "Temperatura de referencia: 20 °C (Cu puro ρ ≈ 0.0172 Ω·mm²/m)",
+        "sc.cca.alert": "El CCA (aluminio bañado en cobre) tiene ~57% más resistividad que el cobre puro (~0.0270 vs. 0.0172 Ω·mm²/m a 20 °C). Conviene subir 1 o 2 calibres en graves o bajas impedancias.",
+        "sc.stat.r": "Resistencia de lazo (2×L)",
+        "sc.stat.loss": "Pérdida (dB y %)",
+        "sc.stat.watts": "Potencia perdida en cable",
+        "sc.stat.vdrop": "Caída de tensión",
+        "sc.stat.df": "Damping Factor efectivo",
+        "sc.stat.maxlen": "Distancia máx. recomendada",
+        "sc.chart.heading": "Pérdida en dB según longitud y calibre",
+        "sc.chart.title": "Pérdida de inserción (dB) vs. longitud simple",
+        "sc.table.heading": "Tabla comparativa de calibres (AWG y mm² IEC/IRAM)",
+        "sc.th.gauge": "Calibre",
+        "sc.th.area": "Sección (mm²)",
+        "sc.th.rloop": "R lazo (Ω)",
+        "sc.th.db": "Pérdida (dB)",
+        "sc.th.wloss": "Calor (W)",
+        "sc.th.dfeff": "DF efectivo",
+        "sc.th.maxlen": "Máx. rec.",
+        "sc.g.h2": "Física del cable de parlante: resistencia, damping factor, calor y aleación",
+        "sc.g.h3_1": "1. Resistencia serie, divisor resistivo y disipación térmica",
+        "sc.g.p_1": "La corriente va del amplificador al parlante y vuelve por el conductor de retorno, por lo que el recorrido efectivo es el doble de la distancia simple (2L). Junto con la impedancia nominal Z_load, la resistencia de lazo R_loop forma un divisor de tensión que reduce la tensión en bornes, resta nivel en dB y disipa potencia P_cable = I^2 * R_loop en forma de calor.",
+        "sc.g.h3_2": "2. Damping Factor efectivo y control del cono en graves",
+        "sc.g.p_2": "El damping factor del amplificador refleja su baja impedancia de salida para controlar el movimiento del cono cerca de la resonancia. Al sumar un cable largo o fino, R_loop queda en serie con Z_out,amp y domina el denominador: en cargas bajas (4 Ω, 2.67 Ω o 2 Ω en paralelo), unos pocos décimos de ohm limitan el DF_eff y afectan la definición de graves.",
+        "sc.g.h3_3": "3. Cobre puro (OFC) vs. CCA, normas IEC/IRAM y temperatura de referencia",
+        "sc.g.p_3": "Los cálculos toman como referencia 20 °C con cobre puro (ρ ≈ 0.0172 Ω·mm²/m). El CCA (aluminio revestido de cobre) presenta alrededor de 55% a 60% más resistividad (~0.0270 Ω·mm²/m), por lo que equivale a un calibre menor y calienta más. Combinar AWG con secciones normalizadas IEC/IRAM (0.75, 1.5, 2.5, 4.0 y 6.0 mm²) y verificar conexiones en paralelo evita caídas excesivas y sobrecargas."
       }
     });
 
-    // Resistencia de cobre aproximada a 20 °C en ohmios por metro (ida simple)
     const GAUGES = [
-      { awg: 10, mm2: 5.26, ohmPerM: 0.00328 },
-      { awg: 12, mm2: 3.31, ohmPerM: 0.00521 },
-      { awg: 14, mm2: 2.08, ohmPerM: 0.00829 },
-      { awg: 16, mm2: 1.31, ohmPerM: 0.01317 },
-      { awg: 18, mm2: 0.82, ohmPerM: 0.02095 }
+      { label: "0.75 mm²", area: 0.75 },
+      { label: "18 AWG",   area: 0.82 },
+      { label: "16 AWG",   area: 1.31 },
+      { label: "1.5 mm²",  area: 1.50 },
+      { label: "14 AWG",   area: 2.08 },
+      { label: "2.5 mm²",  area: 2.50 },
+      { label: "12 AWG",   area: 3.31 },
+      { label: "4.0 mm²",  area: 4.00 },
+      { label: "10 AWG",   area: 5.26 },
+      { label: "6.0 mm²",  area: 6.00 }
     ];
 
     const lenInput = document.getElementById("lenInput");
     const impSelect = document.getElementById("impSelect");
-    const powerInput = document.getElementById("powerInput");
     const gaugeSelect = document.getElementById("gaugeSelect");
-    const lossSelect = document.getElementById("lossSelect");
+    const materialSelect = document.getElementById("materialSelect");
+    const powerInput = document.getElementById("powerInput");
+    const dfInput = document.getElementById("dfInput");
+    const ccaNotice = document.getElementById("ccaNotice");
 
-    const recGaugeStat = document.getElementById("recGaugeStat");
-    const dbLossStat = document.getElementById("dbLossStat");
-    const vDropStat = document.getElementById("vDropStat");
     const rLoopStat = document.getElementById("rLoopStat");
-    const cableTableBody = document.getElementById("cableTableBody");
-    const cableAdviceText = document.getElementById("cableAdviceText");
-    const cableRoundTripBadge = document.getElementById("cableRoundTripBadge");
+    const lossStat = document.getElementById("lossStat");
+    const wattsStat = document.getElementById("wattsStat");
+    const vdropStat = document.getElementById("vdropStat");
+    const dfEffStat = document.getElementById("dfEffStat");
+    const maxLenStat = document.getElementById("maxLenStat");
 
-    const cableCanvas = document.getElementById("cableCanvas");
-    const cableCtx = cableCanvas.getContext("2d");
+    const scCanvas = document.getElementById("scCanvas");
+    const scCtx = scCanvas.getContext("2d");
+    const scTableBody = document.getElementById("scTableBody");
+    const scSummaryText = document.getElementById("scSummaryText");
+    const scBadge = document.getElementById("scBadge");
 
-    function calcMetrics(lenM, zLoad, powerW, ohmPerM) {
-      const rLoop = 2 * lenM * ohmPerM;
-      const vSource = Math.sqrt(powerW * zLoad);
-      const iCurrent = vSource / (zLoad + rLoop);
-      const vDrop = iCurrent * rLoop;
-      const lossDb = 20 * Math.log10((zLoad + rLoop) / zLoad);
-      const lossPct = (1 - Math.pow(zLoad / (zLoad + rLoop), 2)) * 100;
-      return { rLoop, vDrop, lossDb, lossPct };
+    function getResistivity() {
+      // Pure copper at 20 C: ~0.0172 ohm*mm^2/m; CCA ~57% higher (~0.0270)
+      return materialSelect.value === "cca" ? 0.0270 : 0.0172;
     }
 
-    function drawGaugeChart(items, maxLossLimit, selectedAwg) {
-      const w = cableCanvas.width;
-      const h = cableCanvas.height;
-      cableCtx.clearRect(0, 0, w, h);
+    function calcMetrics(lenMeters, areaMm2, zLoad, pRms, dfAmp, rho) {
+      const rLoop = 2 * rho * lenMeters / Math.max(0.05, areaMm2);
+      const ratio = (rLoop + zLoad) / zLoad;
+      const lossDb = 10 * Math.log10(Math.max(1e-6, ratio * ratio));
+      const powerPct = Math.max(0, (1 - 1 / (ratio * ratio)) * 100);
 
-      const padL = 68, padR = 24, padT = 32, padB = 26;
+      // Voltage and current assuming ideal source scaled to deliver pRms into zLoad
+      const vLoadNominal = Math.sqrt(pRms * zLoad);
+      const vSource = vLoadNominal * ratio;
+      const iCurrent = vSource / (zLoad + rLoop);
+      const vDrop = iCurrent * rLoop;
+      const wattsLost = iCurrent * iCurrent * rLoop;
+
+      const zOutAmp = zLoad / Math.max(1, dfAmp);
+      const dfEff = zLoad / Math.max(1e-6, zOutAmp + rLoop);
+
+      // Max recommended one-way length for ~0.5 dB loss (ratio ~ 1.05925)
+      const targetRatio = Math.pow(10, 0.5 / 20);
+      const maxRLoop = zLoad * (targetRatio - 1);
+      const maxLenM = Math.max(0.1, (maxRLoop * areaMm2) / (2 * rho));
+
+      return { rLoop, lossDb, powerPct, vDrop, wattsLost, dfEff, maxLenM };
+    }
+
+    function drawChart(areaMm2, zLoad, pRms, dfAmp, rho, curLenM) {
+      const w = scCanvas.width;
+      const h = scCanvas.height;
+      scCtx.clearRect(0, 0, w, h);
+
+      const padL = 52, padR = 24, padT = 28, padB = 34;
       const plotW = w - padL - padR;
       const plotH = h - padT - padB;
+      const maxX = Math.max(30, Math.ceil(curLenM * 1.4 / 10) * 10);
+      const maxY = 3.0;
 
-      cableCtx.fillStyle = "#cbd5e1";
-      cableCtx.font = "12px system-ui, sans-serif";
-      cableCtx.fillText(WavingI18N.t("cab.chart.title"), padL, 16);
+      scCtx.fillStyle = "#cbd5e1";
+      scCtx.font = "12px system-ui, sans-serif";
+      scCtx.fillText(WavingI18N.t("sc.chart.title"), padL, 16);
 
-      const maxScale = Math.max(maxLossLimit * 1.4, ...items.map(x => x.lossDb), 0.5);
-      const yForDb = db => padT + (1 - Math.min(db, maxScale) / maxScale) * plotH;
+      // Grid lines
+      [0, 0.5, 1, 1.5, 2, 3].forEach(yVal => {
+        const y = padT + plotH - (yVal / maxY) * plotH;
+        scCtx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+        scCtx.beginPath();
+        scCtx.moveTo(padL, y);
+        scCtx.lineTo(padL + plotW, y);
+        scCtx.stroke();
 
-      const count = items.length;
-      const slotW = plotW / count;
-      const barW = Math.max(18, slotW * 0.52);
-
-      cableCtx.font = "11px system-ui, sans-serif";
-      items.forEach((item, idx) => {
-        const xSlot = padL + idx * slotW;
-        const xBar = xSlot + (slotW - barW) / 2;
-        const yTop = yForDb(item.lossDb);
-        const barH = Math.max(2, (padT + plotH) - yTop);
-
-        const isSel = item.awg === selectedAwg;
-        const overLimit = item.lossDb > maxLossLimit;
-
-        cableCtx.fillStyle = isSel ? "#38bdf8" : (overLimit ? "rgba(248, 113, 113, 0.45)" : "rgba(52, 211, 153, 0.45)");
-        cableCtx.fillRect(xBar, yTop, barW, barH);
-
-        cableCtx.fillStyle = "#e2e8f0";
-        cableCtx.fillText(`${item.lossDb.toFixed(2)}dB`, xBar - 2, Math.max(padT + 10, yTop - 5));
-
-        cableCtx.fillStyle = isSel ? "#38bdf8" : "#94a3b8";
-        cableCtx.fillText(`${item.awg} AWG`, xSlot + slotW / 2 - 20, padT + plotH + 18);
+        scCtx.fillStyle = "#94a3b8";
+        scCtx.font = "10.5px system-ui, sans-serif";
+        scCtx.fillText(`${yVal.toFixed(1)} dB`, 6, y + 4);
       });
 
-      // Línea de límite objetivo
-      const yLimit = yForDb(maxLossLimit);
-      cableCtx.save();
-      cableCtx.strokeStyle = "#facc15";
-      cableCtx.setLineDash([5, 4]);
-      cableCtx.lineWidth = 1.6;
-      cableCtx.beginPath();
-      cableCtx.moveTo(padL, yLimit);
-      cableCtx.lineTo(padL + plotW, yLimit);
-      cableCtx.stroke();
-      cableCtx.fillStyle = "#facc15";
-      cableCtx.fillText(`Max ${maxLossLimit.toFixed(2)} dB`, 6, yLimit + 4);
-      cableCtx.restore();
+      // Loss curve for selected gauge
+      scCtx.strokeStyle = "#38bdf8";
+      scCtx.lineWidth = 2.5;
+      scCtx.beginPath();
+      const steps = 60;
+      for (let i = 0; i <= steps; i++) {
+        const lM = (i / steps) * maxX;
+        const m = calcMetrics(lM, areaMm2, zLoad, pRms, dfAmp, rho);
+        const x = padL + (lM / maxX) * plotW;
+        const y = padT + plotH - Math.min(maxY, m.lossDb) / maxY * plotH;
+        if (i === 0) scCtx.moveTo(x, y);
+        else scCtx.lineTo(x, y);
+      }
+      scCtx.stroke();
+
+      // Current length marker
+      const curX = padL + Math.min(maxX, curLenM) / maxX * plotW;
+      const curM = calcMetrics(curLenM, areaMm2, zLoad, pRms, dfAmp, rho);
+      const curY = padT + plotH - Math.min(maxY, curM.lossDb) / maxY * plotH;
+
+      scCtx.fillStyle = "#34d399";
+      scCtx.beginPath();
+      scCtx.arc(curX, curY, 5, 0, Math.PI * 2);
+      scCtx.fill();
+
+      scCtx.fillStyle = "#94a3b8";
+      scCtx.font = "10.5px system-ui, sans-serif";
+      const xLbl = `${WavingApp.fromMeters(maxX).toFixed(0)} ${WavingApp.unitLabel()}`;
+      scCtx.fillText(xLbl, padL + plotW - 36, padT + plotH + 20);
     }
 
     function update() {
-      const lenM = Math.max(0.2, WavingApp.toMeters(parseFloat(lenInput.value) || 10.0));
-      const zLoad = parseFloat(impSelect.value) || 8;
-      const powerW = Math.max(1, parseFloat(powerInput.value) || 150);
-      const selAwg = parseInt(gaugeSelect.value, 10) || 14;
-      const maxLossLimit = parseFloat(lossSelect.value) || 0.25;
+      const rawLen = Math.max(0.1, parseFloat(lenInput.value) || 15);
+      const lenMeters = WavingApp.toMeters(rawLen);
+      const zLoad = Math.max(1, parseFloat(impSelect.value) || 8);
+      const areaMm2 = Math.max(0.1, parseFloat(gaugeSelect.value) || 2.5);
+      const pRms = Math.max(1, parseFloat(powerInput.value) || 250);
+      const dfAmp = Math.max(1, parseFloat(dfInput.value) || 200);
+      const rho = getResistivity();
 
-      const items = GAUGES.map(g => {
-        const m = calcMetrics(lenM, zLoad, powerW, g.ohmPerM);
-        return { ...g, ...m };
-      });
+      ccaNotice.style.display = materialSelect.value === "cca" ? "block" : "none";
 
-      // Calibre recomendado: el más delgado (mayor AWG) que cumpla <= maxLossLimit; si ninguno cumple, el más grueso (10 AWG)
-      const passing = items.filter(x => x.lossDb <= maxLossLimit);
-      const rec = passing.length > 0 ? passing[passing.length - 1] : items[0];
-      const selected = items.find(x => x.awg === selAwg) || items[2];
+      const cur = calcMetrics(lenMeters, areaMm2, zLoad, pRms, dfAmp, rho);
+      const maxRecDisp = WavingApp.fromMeters(cur.maxLenM).toFixed(1);
 
-      recGaugeStat.textContent = `${rec.awg} AWG (${rec.mm2} mm²)`;
-      dbLossStat.textContent = `${selected.lossDb.toFixed(2)} dB`;
-      vDropStat.textContent = `${selected.vDrop.toFixed(2)} V`;
-      rLoopStat.textContent = `${selected.rLoop.toFixed(3)} Ω`;
+      rLoopStat.textContent = `${cur.rLoop.toFixed(3)} Ω`;
+      lossStat.textContent = `${cur.lossDb.toFixed(2)} dB (${cur.powerPct.toFixed(1)}%)`;
+      wattsStat.textContent = `${cur.wattsLost.toFixed(1)} W`;
+      vdropStat.textContent = `${cur.vDrop.toFixed(2)} V`;
+      dfEffStat.textContent = `${cur.dfEff.toFixed(1)}`;
+      maxLenStat.textContent = `${maxRecDisp} ${WavingApp.unitLabel()}`;
 
-      const rtDisp = WavingApp.fromMeters(2 * lenM).toFixed(1);
-      cableRoundTripBadge.textContent = `${WavingI18N.t("cab.rt.label")}: ${rtDisp} ${WavingApp.unitLabel()}`;
+      scBadge.textContent = `DF eff: ${cur.dfEff.toFixed(1)} · Max: ${maxRecDisp} ${WavingApp.unitLabel()}`;
+      scSummaryText.textContent = cur.lossDb > 0.5
+        ? `At ${rawLen} ${WavingApp.unitLabel()} (${zLoad} Ω), insertion loss reaches ${cur.lossDb.toFixed(2)} dB with ${cur.wattsLost.toFixed(1)} W lost in cable.`
+        : `At ${rawLen} ${WavingApp.unitLabel()} (${zLoad} Ω), insertion loss stays low at ${cur.lossDb.toFixed(2)} dB (${cur.wattsLost.toFixed(1)} W heat loss).`;
 
-      cableTableBody.innerHTML = items.map(it => {
-        const ok = it.lossDb <= maxLossLimit;
+      drawChart(areaMm2, zLoad, pRms, dfAmp, rho, lenMeters);
+
+      scTableBody.innerHTML = GAUGES.map(g => {
+        const row = calcMetrics(lenMeters, g.area, zLoad, pRms, dfAmp, rho);
+        const rMaxDisp = WavingApp.fromMeters(row.maxLenM).toFixed(1);
+        const isSelected = Math.abs(g.area - areaMm2) < 0.01;
         return `
-          <tr>
-            <td><strong>${it.awg} AWG</strong> (${it.mm2.toFixed(2)} mm²)</td>
-            <td>${it.rLoop.toFixed(3)} Ω</td>
-            <td>${it.lossDb.toFixed(2)} dB (${it.lossPct.toFixed(1)}%)</td>
-            <td>${ok ? WavingI18N.t("cab.st.ok") : WavingI18N.t("cab.st.high")}</td>
+          <tr${isSelected ? ' style="background: rgba(56, 189, 248, 0.12);"' : ""}>
+            <td><strong>${g.label}</strong></td>
+            <td>${g.area.toFixed(2)}</td>
+            <td>${row.rLoop.toFixed(3)}</td>
+            <td>${row.lossDb.toFixed(2)}</td>
+            <td>${row.wattsLost.toFixed(1)}</td>
+            <td>${row.dfEff.toFixed(1)}</td>
+            <td>${rMaxDisp} ${WavingApp.unitLabel()}</td>
           </tr>
         `;
       }).join("");
-
-      if (selected.lossDb <= maxLossLimit) {
-        cableAdviceText.textContent = WavingI18N.t("cab.advice.ok");
-      } else {
-        cableAdviceText.textContent = WavingI18N.t("cab.advice.warn");
-      }
-
-      drawGaugeChart(items, maxLossLimit, selected.awg);
     }
 
-    WavingApp.onUnitChange((nextUnit, prevUnit) => {
-      const toM = v => prevUnit === "metric" ? v : v / WavingApp.M_TO_FT;
-      lenInput.value = WavingApp.fromMeters(toM(parseFloat(lenInput.value) || 10.0)).toFixed(1);
+    document.querySelectorAll("[data-par-imp]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        impSelect.value = btn.dataset.parImp;
+        update();
+      });
+    });
+
+    WavingApp.onUnitChange(() => {
       update();
     });
 
-    window.addEventListener("waving:langchange", update);
+    window.addEventListener("waving:langchange", () => {
+      update();
+    });
 
     document.addEventListener("DOMContentLoaded", () => {
-      if (WavingApp.getUnit() === "imperial") {
-        lenInput.value = WavingApp.fromMeters(10.0).toFixed(1);
-      }
-      [lenInput, impSelect, powerInput, gaugeSelect, lossSelect].forEach(el => el.addEventListener("input", update));
+      [lenInput, impSelect, gaugeSelect, materialSelect, powerInput, dfInput].forEach(el => {
+        el.addEventListener("input", update);
+        el.addEventListener("change", update);
+      });
       update();
     });
   </script>
