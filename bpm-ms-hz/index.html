@@ -326,6 +326,9 @@
         </div>
       </div>
 
+      <h3 class="sub-heading" data-i18n="bpm.chart.heading">Rhythmic Frequency Spectrum & Subdivision Bars (Hz)</h3>
+      <canvas id="bpmCanvas" width="940" height="250"></canvas>
+
       <h3 class="sub-heading" data-i18n="bpm.matrix.heading">Full Subdivision Matrix (Straight / Dotted / Triplet · Click ms or Hz to Copy)</h3>
       <div class="matrix-wrap">
         <table class="matrix-table">
@@ -428,6 +431,8 @@
         "bpm.stat.s": "Sixteenth Note (1/16)",
         "bpm.stat.t": "Thirty-Second (1/32)",
         "bpm.stat.sf": "Sixty-Fourth (1/64)",
+        "bpm.chart.heading": "Rhythmic Frequency Spectrum & Subdivision Bars (Hz)",
+        "bpm.chart.title": "Subdivision Frequencies (Hz) across Logarithmic Scale",
         "bpm.matrix.heading": "Full Subdivision Matrix (Straight / Dotted / Triplet · Click ms or Hz to Copy)",
         "bpm.th.sub": "Subdivision & Practical Use",
         "bpm.th.wave": "λ (1/4 Ref)",
@@ -480,6 +485,8 @@
         "bpm.stat.s": "Semicorchea (1/16)",
         "bpm.stat.t": "Fusa (1/32)",
         "bpm.stat.sf": "Semifusa (1/64)",
+        "bpm.chart.heading": "Espectro de Frecuencias Rítmicas y Barras por Subdivisión (Hz)",
+        "bpm.chart.title": "Frecuencias de Subdivisión (Hz) en Escala Logarítmica",
         "bpm.matrix.heading": "Matriz Completa (Regular / Puntillo / Tresillo · Clic en ms o Hz para copiar)",
         "bpm.th.sub": "Subdivisión y uso práctico",
         "bpm.th.wave": "λ (Ref. 1/4)",
@@ -532,6 +539,8 @@
         "bpm.stat.s": "Semicolcheia (1/16)",
         "bpm.stat.t": "Fusa (1/32)",
         "bpm.stat.sf": "Semifusa (1/64)",
+        "bpm.chart.heading": "Espectro de Frequências Rítmicas e Subdivisões (Hz)",
+        "bpm.chart.title": "Frequências de Subdivisão (Hz) em Escala Logarítmica",
         "bpm.matrix.heading": "Matriz Completa (Simples / Pontuada / Triplet · Clique em ms ou Hz para copiar)",
         "bpm.th.sub": "Subdivisão e uso prático",
         "bpm.th.wave": "λ (Ref. 1/4)",
@@ -584,6 +593,8 @@
         "bpm.stat.s": "Semicroma (1/16)",
         "bpm.stat.t": "Biscroma (1/32)",
         "bpm.stat.sf": "Semibiscroma (1/64)",
+        "bpm.chart.heading": "Spettro Frequenze Ritmiche e Suddivisioni (Hz)",
+        "bpm.chart.title": "Frequenze di Suddivisione (Hz) su Scala Logaritmica",
         "bpm.matrix.heading": "Matrice Completa (Regolare / Puntato / Terzina · Clicca ms o Hz per copiare)",
         "bpm.th.sub": "Suddivisione e uso pratico",
         "bpm.th.wave": "λ (Rif. 1/4)",
@@ -636,6 +647,8 @@
         "bpm.stat.s": "十六分音符 (1/16)",
         "bpm.stat.t": "三十二分音符 (1/32)",
         "bpm.stat.sf": "六十四分音符 (1/64)",
+        "bpm.chart.heading": "リズム周波数スペクトル・音価バー (Hz)",
+        "bpm.chart.title": "対数スケールでの音価周波数 (Hz)",
         "bpm.matrix.heading": "音価マトリクス（ストレート／付点／三連符・ms/Hzクリックでコピー）",
         "bpm.th.sub": "音価・実用目安",
         "bpm.th.wave": "λ (1/4基準)",
@@ -686,6 +699,9 @@
     const sStat = document.getElementById("sStat");
     const tStat = document.getElementById("tStat");
     const sfStat = document.getElementById("sfStat");
+
+    const bpmCanvas = document.getElementById("bpmCanvas");
+    const bpmCtx = bpmCanvas.getContext("2d");
 
     const bpmMatrixBody = document.getElementById("bpmMatrixBody");
     const bpmAdviceText = document.getElementById("bpmAdviceText");
@@ -740,9 +756,61 @@
         btn.classList.add("copied");
         setTimeout(() => btn.classList.remove("copied"), 750);
       } catch {
-        // Fallback ignored in restricted contexts
+        // Ignore clipboard errors in restricted contexts
       }
     });
+
+    function drawBpmSpectrum(quarterMs, varMult) {
+      const w = bpmCanvas.width;
+      const h = bpmCanvas.height;
+      bpmCtx.clearRect(0, 0, w, h);
+
+      const padL = 56, padR = 24, padT = 30, padB = 38;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const fMin = 0.1, fMax = 100;
+      const logMin = Math.log10(fMin), logMax = Math.log10(fMax);
+      const xForF = f => padL + ((Math.log10(Math.max(fMin, Math.min(fMax, f))) - logMin) / (logMax - logMin)) * plotW;
+
+      bpmCtx.fillStyle = "#cbd5e1";
+      bpmCtx.font = "12px system-ui, sans-serif";
+      bpmCtx.fillText(WavingI18N.t("bpm.chart.title"), padL, 16);
+
+      // Logarithmic grid ticks
+      [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].forEach(f => {
+        const x = xForF(f);
+        bpmCtx.strokeStyle = "rgba(148, 163, 184, 0.15)";
+        bpmCtx.beginPath();
+        bpmCtx.moveTo(x, padT);
+        bpmCtx.lineTo(x, padT + plotH);
+        bpmCtx.stroke();
+
+        bpmCtx.fillStyle = "#94a3b8";
+        bpmCtx.font = "10.5px system-ui, sans-serif";
+        bpmCtx.fillText(`${f}Hz`, x - 12, padT + plotH + 18);
+      });
+
+      const baseY = padT + plotH;
+      SUBDIVISIONS.forEach((sub, idx) => {
+        const ms = quarterMs * sub.k * varMult;
+        const hz = 1000 / ms;
+        const x = xForF(hz);
+        const barH = Math.max(18, plotH - idx * 14);
+        const y = baseY - barH;
+        const isMain = ["1 Bar", "1/2", "1/4", "1/8", "1/16", "1/32", "1/64"].includes(sub.name);
+
+        bpmCtx.fillStyle = isMain ? "rgba(56, 189, 248, 0.65)" : "rgba(148, 163, 184, 0.35)";
+        bpmCtx.fillRect(x - 6, y, 12, barH);
+
+        bpmCtx.strokeStyle = isMain ? "#38bdf8" : "#94a3b8";
+        bpmCtx.strokeRect(x - 6, y, 12, barH);
+
+        bpmCtx.fillStyle = "#e2e8f0";
+        bpmCtx.font = "10px system-ui, sans-serif";
+        bpmCtx.fillText(sub.name, x - 14, Math.max(padT + 10, y - 5));
+      });
+    }
 
     // Tap tempo logic
     let tapTimes = [];
@@ -900,6 +968,8 @@
       } else {
         bpmAdviceText.textContent = WavingI18N.t("bpm.advice.fast");
       }
+
+      drawBpmSpectrum(quarterMs, varMult);
 
       const mStr = getVariantMultiplier("straight");
       const mDot = getVariantMultiplier("dotted");
