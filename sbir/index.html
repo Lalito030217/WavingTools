@@ -1,535 +1,261 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SBIR Calculator — Speaker Boundary Interference Response — WavingTools</title>
-  <meta name="description" content="Calculate SBIR cancellation and boost frequencies from boundary distance, visualize comb filtering response, and optimize monitor placement." />
+  <title>SBIR Calculator — WavingTools</title>
   <link rel="stylesheet" href="../assets/styles.css" />
+  <style>
+    .sbir-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+    .stat {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .stat .k {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+    .stat .v {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .sub-heading {
+      margin-top: 22px;
+      margin-bottom: 8px;
+      font-size: 1.02rem;
+      color: #e2e8f0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      text-align: left;
+    }
+    th {
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+  </style>
 </head>
 <body>
   <div class="wrap">
     <header class="topbar">
       <a class="brand" href="../index.html">
-        <span class="brand-icon" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round">
-            <path d="M2 12h3l2-6 4 12 4-9 2 3h5"/>
-          </svg>
-        </span>
         <span>WAVINGTOOLS</span>
         <span class="brand-badge">SBIR</span>
       </a>
-
       <div class="nav-right">
-        <a class="back-link" href="../index.html" data-i18n="nav.allTools">← All Tools</a>
-
-        <div class="lang-switcher" role="group" aria-label="Language selector">
-          <button class="lang-btn active" type="button" data-lang="en" title="English" aria-label="English">
-            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
-              <rect width="24" height="16" fill="#1e3a8a"/>
-              <path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#ffffff" stroke-width="1.3"/>
-              <rect width="11" height="9" fill="#1e3a8a"/>
-              <circle cx="3.5" cy="3" r="0.8" fill="#ffffff"/>
-              <circle cx="7.5" cy="3" r="0.8" fill="#ffffff"/>
-              <circle cx="5.5" cy="6" r="0.8" fill="#ffffff"/>
-            </svg>
-          </button>
-          <button class="lang-btn" type="button" data-lang="es" title="Español" aria-label="Español">
-            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
-              <rect width="24" height="4" y="0" fill="#dc2626"/>
-              <rect width="24" height="8" y="4" fill="#facc15"/>
-              <rect width="24" height="4" y="12" fill="#dc2626"/>
-            </svg>
-          </button>
-          <button class="lang-btn" type="button" data-lang="pt" title="Português" aria-label="Português">
-            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
-              <rect width="24" height="16" fill="#16a34a"/>
-              <polygon points="12,2 21,8 12,14 3,8" fill="#facc15"/>
-              <circle cx="12" cy="8" r="3.4" fill="#1d4ed8"/>
-            </svg>
-          </button>
-          <button class="lang-btn" type="button" data-lang="it" title="Italiano" aria-label="Italiano">
-            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
-              <rect width="8" height="16" x="0" fill="#16a34a"/>
-              <rect width="8" height="16" x="8" fill="#ffffff"/>
-              <rect width="8" height="16" x="16" fill="#dc2626"/>
-            </svg>
-          </button>
-          <button class="lang-btn" type="button" data-lang="ja" title="日本語" aria-label="日本語">
-            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
-              <rect width="24" height="16" fill="#ffffff"/>
-              <circle cx="12" cy="8" r="4.2" fill="#dc2626"/>
-            </svg>
-          </button>
-        </div>
-
+        <a class="back-link" href="../index.html">← All Tools</a>
         <div class="unit-toggle" role="group" aria-label="Unit system">
-          <button id="btnMetric" class="active" type="button" data-i18n="unit.metric">Metric (m)</button>
-          <button id="btnImperial" type="button" data-i18n="unit.imperial">Imperial (ft)</button>
+          <button id="btnMetric" class="active" type="button">Metric (m)</button>
+          <button id="btnImperial" type="button">Imperial (ft)</button>
         </div>
       </div>
     </header>
 
     <section class="hero">
-      <h1 data-i18n="sbir.title">SBIR Calculator — Speaker Boundary Interference Response</h1>
-      <p data-i18n="sbir.subtitle">Predict cancellation dips and constructive boosts caused by acoustic reflections off a nearby wall, desk, or floor.</p>
+      <h1>SBIR — Speaker Boundary Interference Response</h1>
+      <p>Interferencia hacia los 6 límites de la sala, cancelaciones $\lambda/4$ y múltiplos impares ($3f$, $5f$), refuerzos ($c / 2d$) y velocidad del sonido según temperatura.</p>
     </section>
 
     <section class="card">
-      <div class="grid-inputs">
+      <div class="sbir-grid">
         <label>
-          <span><span data-i18n="sbir.dist">Boundary Distance (d)</span> (<span class="u-len">m</span>)</span>
-          <input id="distInput" type="number" step="0.05" min="0.05" max="15" value="1.10" />
+          <span>Largo de sala (Lx) (<span class="u-len">m</span>)</span>
+          <input id="roomLenInput" type="number" step="0.05" min="1" max="50" value="5.50" />
         </label>
         <label>
-          <span data-i18n="sbir.boundary">Boundary Type</span>
-          <select id="boundarySelect">
-            <option value="frontWall" selected data-i18n="sbir.b.front">Front Wall Behind Monitor</option>
-            <option value="sideWall" data-i18n="sbir.b.side">Side Wall</option>
-            <option value="desk" data-i18n="sbir.b.desk">Console / Meter Bridge / Desk</option>
-            <option value="floorCeiling" data-i18n="sbir.b.floor">Floor / Ceiling Surface</option>
-          </select>
+          <span>Ancho de sala (Ly) (<span class="u-len">m</span>)</span>
+          <input id="roomWidInput" type="number" step="0.05" min="1" max="50" value="4.20" />
         </label>
         <label>
-          <span data-i18n="sbir.reflCoeff">Boundary Reflection Factor (R)</span>
-          <select id="reflSelect">
-            <option value="0.90" selected data-i18n="sbir.r.hard">Hard / Rigid Surface (R ≈ 0.90)</option>
-            <option value="0.65" data-i18n="sbir.r.semi">Semi-Reflective / Wood / Studs (R ≈ 0.65)</option>
-            <option value="0.35" data-i18n="sbir.r.treated">Partially Treated Boundary (R ≈ 0.35)</option>
-          </select>
+          <span>Alto de sala (Lz) (<span class="u-len">m</span>)</span>
+          <input id="roomHeiInput" type="number" step="0.05" min="1" max="20" value="2.80" />
+        </label>
+        <label>
+          <span>Woofer a pared frontal (d_front) (<span class="u-len">m</span>)</span>
+          <input id="dFrontInput" type="number" step="0.02" min="0.05" max="30" value="0.90" />
+        </label>
+        <label>
+          <span>Woofer a pared lateral izq. (d_left) (<span class="u-len">m</span>)</span>
+          <input id="dLeftInput" type="number" step="0.02" min="0.05" max="30" value="1.10" />
+        </label>
+        <label>
+          <span>Altura centro acústico woofer (d_floor) (<span class="u-len">m</span>)</span>
+          <input id="dFloorInput" type="number" step="0.02" min="0.05" max="15" value="1.05" />
+        </label>
+        <label>
+          <span>Temperatura (°C)</span>
+          <input id="tempCInput" type="number" step="0.5" min="-20" max="50" value="20" />
         </label>
       </div>
 
       <div class="summary-strip">
         <div class="stat">
-          <div class="k" data-i18n="sbir.stat.null1">1st Cancellation Dip (f₁)</div>
-          <div class="v" id="null1Stat">-</div>
+          <div class="k">Velocidad del sonido (c)</div>
+          <div class="v" id="speedOfSoundStat">-</div>
         </div>
         <div class="stat">
-          <div class="k" data-i18n="sbir.stat.null2">2nd Cancellation Dip (f₂)</div>
-          <div class="v" id="null2Stat">-</div>
+          <div class="k">Distancia pared trasera (d_rear)</div>
+          <div class="v" id="dRearStat">-</div>
         </div>
         <div class="stat">
-          <div class="k" data-i18n="sbir.stat.boost1">1st Constructive Boost</div>
-          <div class="v" id="boost1Stat">-</div>
+          <div class="k">Distancia pared lateral der. (d_right)</div>
+          <div class="v" id="dRightStat">-</div>
         </div>
         <div class="stat">
-          <div class="k" data-i18n="sbir.stat.delay">Path Delay (Δt)</div>
-          <div class="v" id="delayStat">-</div>
+          <div class="k">Distancia al techo (d_ceil)</div>
+          <div class="v" id="dCeilStat">-</div>
         </div>
       </div>
 
-      <canvas id="sbirCanvas" width="940" height="260"></canvas>
-
+      <h3 class="sub-heading">6 Límites: Cancelaciones $\lambda/4$, Múltiplos Impares ($3f$, $5f$) y Refuerzos ($c / 2d$)</h3>
       <table>
         <thead>
           <tr>
-            <th data-i18n="sbir.th.order">Harmonic / Order</th>
-            <th data-i18n="sbir.th.nullFreq">Cancellation Dip (Hz)</th>
-            <th data-i18n="sbir.th.boostFreq">Constructive Boost (Hz)</th>
-            <th data-i18n="sbir.th.note">Acoustic Effect</th>
+            <th>Límite</th>
+            <th>Distancia ($d$)</th>
+            <th>Cancelación $\lambda/4$ ($f_c$)</th>
+            <th>3° Armónico ($3f_c$)</th>
+            <th>5° Armónico ($5f_c$)</th>
+            <th>Refuerzo ($c / 2d$)</th>
           </tr>
         </thead>
-        <tbody id="sbirTableBody"></tbody>
+        <tbody id="sbirBoundariesBody"></tbody>
       </table>
-
-      <div class="cta-box">
-        <div id="sbirAdviceText"></div>
-        <span class="cta-btn" id="sbirPathBadge"></span>
-      </div>
     </section>
-
-    <article class="card guide">
-      <h2 data-i18n="sbir.g.h2">SBIR Physics: Path Difference, Boundary Types & Placement Strategy</h2>
-
-      <h3 data-i18n="sbir.g.h3_1">1. Path Difference, Phase Cancellation and Comb Filtering</h3>
-      <p data-i18n="sbir.g.p_1">
-        When a loudspeaker plays in a room, acoustic energy reaches the listening position directly and also travels to nearby boundaries before reflecting back. Because the reflected wave travels an extra path length (approximately ΔL = 2d for a perpendicular boundary at distance d), it arrives delayed by Δt = 2d / c. Where that delay corresponds to a half-wavelength phase opposition (f = (2n - 1)c / 4d), destructive interference carves cancellation dips; where it aligns in phase (f = nc / 2d), constructive summation creates boosts.
-      </p>
-
-      <h3 data-i18n="sbir.g.h3_2">2. How Different Boundaries Affect Monitor Response</h3>
-      <p data-i18n="sbir.g.p_2">
-        A front wall behind the monitors typically produces prominent low and low-mid SBIR dips depending on speaker-to-wall spacing. Side walls introduce lateral reflections and imaging/comb-filtering effects, while a mixing console, meter bridge, or desktop creates short-path early reflections that often affect lower-midrange to midrange clarity. Floor and ceiling reflections interact vertically with listener and speaker heights.
-      </p>
-
-      <h3 data-i18n="sbir.g.h3_3">3. Practical Ways to Reduce SBIR in a Studio</h3>
-      <p data-i18n="sbir.g.p_3">
-        Equalization alone rarely fixes a deep phase-cancellation null cleanly because boosting a cancelled frequency also pushes speaker excursion and room excitation. Instead, experiment with moving the monitor closer to or further from the boundary to shift the null frequency, consider flush/soffit mounting to remove the front-wall gap delay, and combine thick broadband absorption or bass traps with room measurements to verify changes at the mix position.
-      </p>
-    </article>
-
-    <footer>
-      <span data-i18n="footer.tagline">100% Client-Side · Acoustic & Studio Engineering Utilities</span>
-      <a class="back-link" href="../index.html" data-i18n="nav.backHome">Back to Home</a>
-    </footer>
   </div>
 
-  <script src="../assets/app.js"></script>
-  <script src="../assets/i18n.js"></script>
   <script>
-    WavingI18N.extend({
-      en: {
-        "sbir.title": "SBIR Calculator — Speaker Boundary Interference Response",
-        "sbir.subtitle": "Predict cancellation dips and constructive boosts caused by acoustic reflections off a nearby wall, desk, or floor.",
-        "sbir.dist": "Boundary Distance (d)",
-        "sbir.boundary": "Boundary Type",
-        "sbir.b.front": "Front Wall Behind Monitor",
-        "sbir.b.side": "Side Wall",
-        "sbir.b.desk": "Console / Meter Bridge / Desk",
-        "sbir.b.floor": "Floor / Ceiling Surface",
-        "sbir.reflCoeff": "Boundary Reflection Factor (R)",
-        "sbir.r.hard": "Hard / Rigid Surface (R ≈ 0.90)",
-        "sbir.r.semi": "Semi-Reflective / Wood / Studs (R ≈ 0.65)",
-        "sbir.r.treated": "Partially Treated Boundary (R ≈ 0.35)",
-        "sbir.stat.null1": "1st Cancellation Dip (f₁)",
-        "sbir.stat.null2": "2nd Cancellation Dip (f₂)",
-        "sbir.stat.boost1": "1st Constructive Boost",
-        "sbir.stat.delay": "Path Delay (Δt)",
-        "sbir.th.order": "Order",
-        "sbir.th.nullFreq": "Cancellation Dip (Hz)",
-        "sbir.th.boostFreq": "Constructive Boost (Hz)",
-        "sbir.th.note": "Acoustic Effect",
-        "sbir.eff.null": "Phase cancellation dip & sum peak",
-        "sbir.path.label": "Extra Path (2d)",
-        "sbir.chart.title": "Relative Comb-Filtering Response (dB)",
-        "sbir.chart.null1": "f₁ dip",
-        "sbir.chart.null2": "f₂ dip",
-        "sbir.chart.boost1": "1st boost",
-        "sbir.advice.close": "Short boundary spacing pushes the first null higher in frequency; thick broadband absorption on the boundary helps attenuate the reflection.",
-        "sbir.advice.mid": "Mid-range boundary spacing places early nulls in the low-mid/low band; test moving the speaker closer or further from the boundary before relying only on EQ.",
-        "sbir.advice.far": "Larger boundary distance shifts the primary dip lower into deep bass where placement changes and low-frequency traps have the strongest impact.",
-        "sbir.g.h2": "SBIR Physics: Path Difference, Boundary Types & Placement Strategy",
-        "sbir.g.h3_1": "1. Path Difference, Phase Cancellation and Comb Filtering",
-        "sbir.g.p_1": "When a loudspeaker plays in a room, acoustic energy reaches the listening position directly and also travels to nearby boundaries before reflecting back. Because the reflected wave travels an extra path length (approximately ΔL = 2d for a perpendicular boundary at distance d), it arrives delayed by Δt = 2d / c. Where that delay corresponds to a half-wavelength phase opposition (f = (2n - 1)c / 4d), destructive interference carves cancellation dips; where it aligns in phase (f = nc / 2d), constructive summation creates boosts.",
-        "sbir.g.h3_2": "2. How Different Boundaries Affect Monitor Response",
-        "sbir.g.p_2": "A front wall behind the monitors typically produces prominent low and low-mid SBIR dips depending on speaker-to-wall spacing. Side walls introduce lateral reflections and imaging/comb-filtering effects, while a mixing console, meter bridge, or desktop creates short-path early reflections that often affect lower-midrange to midrange clarity. Floor and ceiling reflections interact vertically with listener and speaker heights.",
-        "sbir.g.h3_3": "3. Practical Ways to Reduce SBIR in a Studio",
-        "sbir.g.p_3": "Equalization alone rarely fixes a deep phase-cancellation null cleanly because boosting a cancelled frequency also pushes speaker excursion and room excitation. Instead, experiment with moving the monitor closer to or further from the boundary to shift the null frequency, consider flush/soffit mounting to remove the front-wall gap delay, and combine thick broadband absorption or bass traps with room measurements to verify changes at the mix position."
-      },
-      es: {
-        "sbir.title": "Calculadora SBIR — Respuesta por Interferencia de Frontera",
-        "sbir.subtitle": "Calculá los valles de cancelación y picos de refuerzo provocados por la reflexión en una pared cercana, consola o piso.",
-        "sbir.dist": "Distancia a la frontera (d)",
-        "sbir.boundary": "Tipo de frontera",
-        "sbir.b.front": "Pared frontal detrás del monitor",
-        "sbir.b.side": "Pared lateral",
-        "sbir.b.desk": "Consola / Meter bridge / Escritorio",
-        "sbir.b.floor": "Piso / Techo",
-        "sbir.reflCoeff": "Factor de reflexión (R)",
-        "sbir.r.hard": "Superficie rígida / dura (R ≈ 0.90)",
-        "sbir.r.semi": "Semirreflectante / Madera / Tabique (R ≈ 0.65)",
-        "sbir.r.treated": "Frontera parcialmente tratada (R ≈ 0.35)",
-        "sbir.stat.null1": "1.ª cancelación (f₁)",
-        "sbir.stat.null2": "2.ª cancelación (f₂)",
-        "sbir.stat.boost1": "1.er refuerzo constructivo",
-        "sbir.stat.delay": "Retardo de camino (Δt)",
-        "sbir.th.order": "Orden",
-        "sbir.th.nullFreq": "Cancelación (Hz)",
-        "sbir.th.boostFreq": "Refuerzo (Hz)",
-        "sbir.th.note": "Efecto acústico",
-        "sbir.eff.null": "Valle por cancelación y pico por suma",
-        "sbir.path.label": "Camino extra (2d)",
-        "sbir.chart.title": "Respuesta Relativa de Peine / SBIR (dB)",
-        "sbir.chart.null1": "nulo f₁",
-        "sbir.chart.null2": "nulo f₂",
-        "sbir.chart.boost1": "1.er pico",
-        "sbir.advice.close": "Una distancia corta sube la primera cancelación en frecuencia; agregar absorción de banda ancha sobre la superficie ayuda a atenuar el rebote.",
-        "sbir.advice.mid": "Esta distancia ubica los primeros nulos en graves/medios graves; probá acercar o alejar el monitor antes de compensar solo con EQ.",
-        "sbir.advice.far": "Una distancia mayor lleva el primer valle más abajo hacia los graves profundos, donde la ubicación y el tratamiento de graves son clave.",
-        "sbir.g.h2": "Física de SBIR: Diferencia de Camino, Fronteras y Ubicación",
-        "sbir.g.h3_1": "1. Diferencia de camino, cancelación de fase y efecto peine",
-        "sbir.g.p_1": "Cuando un monitor suena en la sala, la onda llega directo al punto de escucha y también rebota en las superficies cercanas. Ese recorrido extra (aproximadamente ΔL = 2d para una frontera a distancia d) genera un retardo Δt = 2d / c: cuando equivale a media longitud de onda en oposición de fase (f = (2n - 1)c / 4d) produce valles de cancelación, y cuando suma en fase (f = nc / 2d) genera picos de refuerzo.",
-        "sbir.g.h3_2": "2. Cómo influye cada tipo de frontera",
-        "sbir.g.p_2": "La pared frontal detrás de los monitores suele generar cancelaciones marcadas en graves y medios graves según la separación. Las paredes laterales aportan rebotes laterales que afectan imagen y respuesta en peine; una consola, meter bridge o escritorio produce reflexiones tempranas de camino corto en medios graves y medios; y el piso o techo interactúan en el plano vertical.",
-        "sbir.g.h3_3": "3. Estrategias prácticas para reducir el SBIR en el estudio",
-        "sbir.g.p_3": "Subir frecuencias con EQ rara vez limpia bien un valle profundo por cancelación de fase, ya que exige más excursión del parlante y excita más modos de sala. Conviene probar acercar o alejar el monitor para correr la frecuencia del nulo, evaluar montaje al ras (flush/soffit) si corresponde y combinar absorción de banda ancha o trampas de graves verificando con mediciones en el punto de mezcla."
-      },
-      pt: {
-        "sbir.title": "Calculadora SBIR — Resposta de Interferência de Fronteira",
-        "sbir.subtitle": "Estime cancelamentos e reforços causados pela reflexão em parede próxima, bancada ou piso.",
-        "sbir.dist": "Distância até a fronteira (d)",
-        "sbir.boundary": "Tipo de fronteira",
-        "sbir.b.front": "Parede frontal atrás do monitor",
-        "sbir.b.side": "Parede lateral",
-        "sbir.b.desk": "Console / Meter bridge / Bancada",
-        "sbir.b.floor": "Piso / Teto",
-        "sbir.reflCoeff": "Fator de reflexão (R)",
-        "sbir.r.hard": "Superfície rígida / dura (R ≈ 0.90)",
-        "sbir.r.semi": "Semirreflexiva / Madeira / Drywall (R ≈ 0.65)",
-        "sbir.r.treated": "Fronteira parcialmente tratada (R ≈ 0.35)",
-        "sbir.stat.null1": "1.º cancelamento (f₁)",
-        "sbir.stat.null2": "2.º cancelamento (f₂)",
-        "sbir.stat.boost1": "1.º reforço construtivo",
-        "sbir.stat.delay": "Atraso de percurso (Δt)",
-        "sbir.th.order": "Ordem",
-        "sbir.th.nullFreq": "Cancelamento (Hz)",
-        "sbir.th.boostFreq": "Reforço (Hz)",
-        "sbir.th.note": "Efeito acústico",
-        "sbir.eff.null": "Vale de cancelamento e pico de soma",
-        "sbir.path.label": "Percurso extra (2d)",
-        "sbir.chart.title": "Resposta Relativa de Comb Filtering / SBIR (dB)",
-        "sbir.chart.null1": "nulo f₁",
-        "sbir.chart.null2": "nulo f₂",
-        "sbir.chart.boost1": "1.º pico",
-        "sbir.advice.close": "Distância curta eleva o primeiro nulo em frequência; absorção de banda larga na superfície ajuda a reduzir a reflexão.",
-        "sbir.advice.mid": "Essa distância posiciona os primeiros nulos nos graves/médios-graves; teste ajustar a distância antes de recorrer apenas a EQ.",
-        "sbir.advice.far": "Distância maior desloca o primeiro cancelamento para regiões mais graves.",
-        "sbir.g.h2": "Física do SBIR: Diferença de Percurso, Fronteiras e Posicionamento",
-        "sbir.g.h3_1": "1. Diferença de percurso, cancelamento e comb filtering",
-        "sbir.g.p_1": "A onda refletida percorre um caminho extra (ΔL ≈ 2d) com atraso Δt = 2d / c em relação ao som direto: meia onda em oposição gera cancelamentos e onda inteira em fase gera reforços.",
-        "sbir.g.h3_2": "2. Efeito de cada tipo de fronteira",
-        "sbir.g.p_2": "A parede frontal afeta graves e médios-graves conforme a distância; paredes laterais influenciam imagem e reflexões laterais; bancadas/consoles criam reflexões iniciais curtas; piso e teto atuam no eixo vertical.",
-        "sbir.g.h3_3": "3. Como mitigar o SBIR na prática",
-        "sbir.g.p_3": "Compensar um vale profundo apenas com EQ costuma ser ineficiente. Ajustar a distância do monitor, considerar montagem embutida (flush) e usar absorção de banda larga ou bass traps com medição no ponto de escuta traz resultados mais consistentes."
-      },
-      it: {
-        "sbir.title": "Calcolatore SBIR — Risposta d'Interferenza di Frontiera",
-        "sbir.subtitle": "Calcola cancellazioni e rinforzi dovuti alla riflessione su parete, scrivania o pavimento.",
-        "sbir.dist": "Distanza dalla frontiera (d)",
-        "sbir.boundary": "Tipo di frontiera",
-        "sbir.b.front": "Parete frontale dietro il monitor",
-        "sbir.b.side": "Parete laterale",
-        "sbir.b.desk": "Console / Meter bridge / Scrivania",
-        "sbir.b.floor": "Pavimento / Soffitto",
-        "sbir.reflCoeff": "Fattore di riflessione (R)",
-        "sbir.r.hard": "Superficie rigida / dura (R ≈ 0.90)",
-        "sbir.r.semi": "Semiriflettente / Legno / Cartongesso (R ≈ 0.65)",
-        "sbir.r.treated": "Frontiera parzialmente trattata (R ≈ 0.35)",
-        "sbir.stat.null1": "1.ª cancellazione (f₁)",
-        "sbir.stat.null2": "2.ª cancellazione (f₂)",
-        "sbir.stat.boost1": "1.º rinforzo costruttivo",
-        "sbir.stat.delay": "Ritardo di percorso (Δt)",
-        "sbir.th.order": "Ordine",
-        "sbir.th.nullFreq": "Cancellazione (Hz)",
-        "sbir.th.boostFreq": "Rinforzo (Hz)",
-        "sbir.th.note": "Effetto acustico",
-        "sbir.eff.null": "Cancellazione di fase e somma costruttiva",
-        "sbir.path.label": "Percorso extra (2d)",
-        "sbir.chart.title": "Risposta Relativa Comb Filtering / SBIR (dB)",
-        "sbir.chart.null1": "nullo f₁",
-        "sbir.chart.null2": "nullo f₂",
-        "sbir.chart.boost1": "1.º picco",
-        "sbir.advice.close": "Una distanza ridotta sposta il primo nullo più in alto in frequenza; l'assorbimento a banda larga aiuta a contenere la riflessione.",
-        "sbir.advice.mid": "Questa distanza colloca i primi nulli sulle basse/medio-basse; prova a variare la distanza prima di intervenire con EQ.",
-        "sbir.advice.far": "Una distanza maggiore porta la prima cancellazione verso le frequenze più basse.",
-        "sbir.g.h2": "Fisica SBIR: Differenza di Percorso, Frontiere e Posizionamento",
-        "sbir.g.h3_1": "1. Differenza di percorso, cancellazione e comb filtering",
-        "sbir.g.p_1": "L'onda riflessa compie un percorso extra (ΔL ≈ 2d) con ritardo Δt = 2d / c rispetto al suono diretto: mezza lunghezza d'onda crea cancellazioni, una lunghezza d'onda intera crea rinforzi.",
-        "sbir.g.h3_2": "2. Impatto delle diverse superfici",
-        "sbir.g.p_2": "La parete frontale incide su basse e medio-basse in base alla distanza; le pareti laterali creano riflessioni laterali; console o scrivania generano riflessioni precoci ravvicinate; pavimento e soffitto agiscono in verticale.",
-        "sbir.g.h3_3": "3. Strategie pratiche per ridurre l'SBIR",
-        "sbir.g.p_3": "Intervenire solo con EQ su un nullo profondo è spesso poco efficace. Variare la distanza del monitor, valutare il montaggio a filo (flush) e abbinare assorbimento a banda larga o bass trap con misure all'ascolto è l'approccio più solido."
-      },
-      ja: {
-        "sbir.title": "SBIR計算機 — 境界反射干渉応答",
-        "sbir.subtitle": "壁・デスク・床などの境界反射によるキャンセル（ディップ）とブースト周波数を算出します。",
-        "sbir.dist": "境界までの距離 (d)",
-        "sbir.boundary": "境界の種類",
-        "sbir.b.front": "モニター背面のフロントウォール",
-        "sbir.b.side": "側壁（サイドウォール）",
-        "sbir.b.desk": "コンソール・メーターブリッジ・デスク",
-        "sbir.b.floor": "床・天井面",
-        "sbir.reflCoeff": "反射係数 (R)",
-        "sbir.r.hard": "硬質・剛体面 (R ≈ 0.90)",
-        "sbir.r.semi": "半反射・木材・石膏ボード (R ≈ 0.65)",
-        "sbir.r.treated": "部分吸音処理済み (R ≈ 0.35)",
-        "sbir.stat.null1": "第1キャンセル周波数 (f₁)",
-        "sbir.stat.null2": "第2キャンセル周波数 (f₂)",
-        "sbir.stat.boost1": "第1ブースト周波数",
-        "sbir.stat.delay": "経路遅延時間 (Δt)",
-        "sbir.th.order": "次数",
-        "sbir.th.nullFreq": "キャンセル (Hz)",
-        "sbir.th.boostFreq": "ブースト (Hz)",
-        "sbir.th.note": "音響効果",
-        "sbir.eff.null": "位相キャンセルと加算ピーク",
-        "sbir.path.label": "追加経路長 (2d)",
-        "sbir.chart.title": "相対コムフィルタ／SBIR応答 (dB)",
-        "sbir.chart.null1": "ディップ f₁",
-        "sbir.chart.null2": "ディップ f₂",
-        "sbir.chart.boost1": "第1ピーク",
-        "sbir.advice.close": "境界距離が短いと第1ディップは高域側へ移動し、広帯域吸音材での制御がしやすくなります。",
-        "sbir.advice.mid": "この距離では低〜中低域に初期ディップが生じます。EQ補正の前にスピーカー位置の調整を検討してください。",
-        "sbir.advice.far": "境界距離が大きいと第1ディップはより低い低音域へシフトします。",
-        "sbir.g.h2": "SBIRの物理：経路差・境界種別・設置戦略",
-        "sbir.g.h3_1": "1. 経路差・位相キャンセルとコムフィルタ",
-        "sbir.g.p_1": "境界反射音は直接音より経路長（ΔL ≈ 2d）だけ長く進み、遅延 Δt = 2d / c を生じます。半波長の位相差で打ち消し合い（ディップ）、1波長の位相差で強め合います（ブースト）。",
-        "sbir.g.h3_2": "2. 各境界がモニター特性に与える影響",
-        "sbir.g.p_2": "フロントウォールは低〜中低域のディップ、側壁は初期反射と音像への影響、デスクやコンソールは近接反射による中低〜中域の変化、床・天井は上下方向の干渉に関わります。",
-        "sbir.g.h3_3": "3. スタジオでの実践的なSBIR対策",
-        "sbir.g.p_3": "深いディップをEQだけで無理に持ち上げるのは得策ではありません。モニター位置の前後調整やフラッシュマウント、広帯域吸音・ベーストラップの導入をリスニング位置での測定と組み合わせて調整します。"
+    const M_TO_FT = 3.280839895;
+    let currentUnit = "metric";
+
+    const roomLenInput = document.getElementById("roomLenInput");
+    const roomWidInput = document.getElementById("roomWidInput");
+    const roomHeiInput = document.getElementById("roomHeiInput");
+    const dFrontInput = document.getElementById("dFrontInput");
+    const dLeftInput = document.getElementById("dLeftInput");
+    const dFloorInput = document.getElementById("dFloorInput");
+    const tempCInput = document.getElementById("tempCInput");
+
+    const speedOfSoundStat = document.getElementById("speedOfSoundStat");
+    const dRearStat = document.getElementById("dRearStat");
+    const dRightStat = document.getElementById("dRightStat");
+    const dCeilStat = document.getElementById("dCeilStat");
+    const sbirBoundariesBody = document.getElementById("sbirBoundariesBody");
+
+    const btnMetric = document.getElementById("btnMetric");
+    const btnImperial = document.getElementById("btnImperial");
+
+    function toMeters(val) {
+      return currentUnit === "imperial" ? val / M_TO_FT : val;
+    }
+
+    function fromMeters(val) {
+      return currentUnit === "imperial" ? val * M_TO_FT : val;
+    }
+
+    function formatDist(distM) {
+      if (currentUnit === "imperial") {
+        return `${(distM * M_TO_FT).toFixed(2)} ft (${distM.toFixed(2)} m)`;
       }
-    });
+      return `${distM.toFixed(2)} m`;
+    }
 
-    const SPEED_OF_SOUND = 343.0; // m/s
-    const distInput = document.getElementById("distInput");
-    const boundarySelect = document.getElementById("boundarySelect");
-    const reflSelect = document.getElementById("reflSelect");
+    function updateSbir() {
+      const lx = Math.max(0.5, toMeters(parseFloat(roomLenInput.value) || 5.50));
+      const ly = Math.max(0.5, toMeters(parseFloat(roomWidInput.value) || 4.20));
+      const lz = Math.max(0.5, toMeters(parseFloat(roomHeiInput.value) || 2.80));
 
-    const null1Stat = document.getElementById("null1Stat");
-    const null2Stat = document.getElementById("null2Stat");
-    const boost1Stat = document.getElementById("boost1Stat");
-    const delayStat = document.getElementById("delayStat");
-    const sbirTableBody = document.getElementById("sbirTableBody");
-    const sbirAdviceText = document.getElementById("sbirAdviceText");
-    const sbirPathBadge = document.getElementById("sbirPathBadge");
+      const dFront = Math.max(0.02, toMeters(parseFloat(dFrontInput.value) || 0.90));
+      const dLeft = Math.max(0.02, toMeters(parseFloat(dLeftInput.value) || 1.10));
+      const dFloor = Math.max(0.02, toMeters(parseFloat(dFloorInput.value) || 1.05));
 
-    const sbirCanvas = document.getElementById("sbirCanvas");
-    const sbirCtx = sbirCanvas.getContext("2d");
+      const dRear = Math.max(0.02, lx - dFront);
+      const dRight = Math.max(0.02, ly - dLeft);
+      const dCeil = Math.max(0.02, lz - dFloor);
 
-    function drawResponse(distM, rCoeff, fNull1, fNull2, fBoost1) {
-      const w = sbirCanvas.width;
-      const h = sbirCanvas.height;
-      sbirCtx.clearRect(0, 0, w, h);
+      const tempC = parseFloat(tempCInput.value);
+      const safeTemp = Number.isFinite(tempC) ? tempC : 20;
+      const c = 331.3 + 0.606 * safeTemp;
 
-      const padL = 52, padR = 24, padT = 30, padB = 38;
-      const plotW = w - padL - padR;
-      const plotH = h - padT - padB;
+      speedOfSoundStat.textContent = `${c.toFixed(1)} m/s`;
+      dRearStat.textContent = formatDist(dRear);
+      dRightStat.textContent = formatDist(dRight);
+      dCeilStat.textContent = formatDist(dCeil);
 
-      const fMin = 20, fMax = 1000;
-      const logMin = Math.log10(fMin), logMax = Math.log10(fMax);
-      const xForF = f => padL + ((Math.log10(f) - logMin) / (logMax - logMin)) * plotW;
-
-      const tau = (2 * distM) / SPEED_OF_SOUND;
-      const dbMin = -18, dbMax = 6;
-      const yForDb = db => padT + ((dbMax - Math.max(dbMin, Math.min(dbMax, db))) / (dbMax - dbMin)) * plotH;
-
-      // Título superior del gráfico
-      sbirCtx.fillStyle = "#cbd5e1";
-      sbirCtx.font = "12px system-ui, sans-serif";
-      sbirCtx.fillText(WavingI18N.t("sbir.chart.title"), padL, 16);
-
-      // Grilla dB
-      sbirCtx.font = "11px system-ui, sans-serif";
-      [6, 0, -6, -12, -18].forEach(db => {
-        const y = yForDb(db);
-        sbirCtx.strokeStyle = db === 0 ? "rgba(148, 163, 184, 0.34)" : "rgba(148, 163, 184, 0.14)";
-        sbirCtx.fillStyle = "#94a3b8";
-        sbirCtx.beginPath();
-        sbirCtx.moveTo(padL, y);
-        sbirCtx.lineTo(padL + plotW, y);
-        sbirCtx.stroke();
-        sbirCtx.fillText(`${db > 0 ? "+" : ""}${db} dB`, 4, y + 4);
-      });
-
-      // Grilla de frecuencia
-      [20, 50, 100, 200, 500, 1000].forEach(f => {
-        const x = xForF(f);
-        sbirCtx.strokeStyle = "rgba(148, 163, 184, 0.14)";
-        sbirCtx.fillStyle = "#94a3b8";
-        sbirCtx.beginPath();
-        sbirCtx.moveTo(x, padT);
-        sbirCtx.lineTo(x, padT + plotH);
-        sbirCtx.stroke();
-        sbirCtx.fillText(`${f}Hz`, x - 14, padT + plotH + 20);
-      });
-
-      // Marcadores verticales de f1, f2 y primer pico dentro del rango [20, 1000] Hz
-      const markers = [
-        { f: fNull1, color: "#f87171", label: `${WavingI18N.t("sbir.chart.null1")} (${Math.round(fNull1)}Hz)` },
-        { f: fNull2, color: "#fb923c", label: `${WavingI18N.t("sbir.chart.null2")} (${Math.round(fNull2)}Hz)` },
-        { f: fBoost1, color: "#34d399", label: `${WavingI18N.t("sbir.chart.boost1")} (${Math.round(fBoost1)}Hz)` }
+      const boundaries = [
+        { name: "Pared frontal", d: dFront },
+        { name: "Pared lateral izquierda", d: dLeft },
+        { name: "Pared lateral derecha", d: dRight },
+        { name: "Pared trasera", d: dRear },
+        { name: "Piso", d: dFloor },
+        { name: "Techo", d: dCeil }
       ];
 
-      markers.forEach((m, idx) => {
-        if (m.f >= fMin && m.f <= fMax) {
-          const x = xForF(m.f);
-          sbirCtx.save();
-          sbirCtx.strokeStyle = m.color;
-          sbirCtx.setLineDash([4, 4]);
-          sbirCtx.lineWidth = 1.2;
-          sbirCtx.beginPath();
-          sbirCtx.moveTo(x, padT);
-          sbirCtx.lineTo(x, padT + plotH);
-          sbirCtx.stroke();
-
-          sbirCtx.setLineDash([]);
-          sbirCtx.fillStyle = m.color;
-          sbirCtx.font = "10.5px system-ui, sans-serif";
-          const yLabel = padT + 14 + idx * 13;
-          sbirCtx.fillText(m.label, Math.min(x + 4, padL + plotW - 95), yLabel);
-          sbirCtx.restore();
-        }
-      });
-
-      // Curva de respuesta
-      sbirCtx.strokeStyle = "#38bdf8";
-      sbirCtx.lineWidth = 2.5;
-      sbirCtx.beginPath();
-      const steps = 280;
-      for (let i = 0; i <= steps; i++) {
-        const ratio = i / steps;
-        const f = Math.pow(10, logMin + ratio * (logMax - logMin));
-        const phase = 2 * Math.PI * f * tau;
-        const re = 1 + rCoeff * Math.cos(phase);
-        const im = -rCoeff * Math.sin(phase);
-        const mag = Math.max(0.02, Math.hypot(re, im));
-        const db = 20 * Math.log10(mag);
-        const x = xForF(f);
-        const y = yForDb(db);
-        if (i === 0) sbirCtx.moveTo(x, y);
-        else sbirCtx.lineTo(x, y);
-      }
-      sbirCtx.stroke();
-    }
-
-    function update() {
-      const dM = Math.max(0.05, WavingApp.toMeters(parseFloat(distInput.value) || 1.1));
-      const rCoeff = parseFloat(reflSelect.value) || 0.9;
-
-      const fNull1 = SPEED_OF_SOUND / (4 * dM);
-      const fNull2 = (3 * SPEED_OF_SOUND) / (4 * dM);
-      const fBoost1 = SPEED_OF_SOUND / (2 * dM);
-      const delayMs = ((2 * dM) / SPEED_OF_SOUND) * 1000;
-
-      null1Stat.textContent = `${fNull1.toFixed(1)} Hz`;
-      null2Stat.textContent = `${fNull2.toFixed(1)} Hz`;
-      boost1Stat.textContent = `${fBoost1.toFixed(1)} Hz`;
-      delayStat.textContent = `${delayMs.toFixed(2)} ms`;
-
-      let rowsHtml = "";
-      for (let n = 1; n <= 4; n++) {
-        const fCancel = ((2 * n - 1) * SPEED_OF_SOUND) / (4 * dM);
-        const fReinforce = (n * SPEED_OF_SOUND) / (2 * dM);
-        rowsHtml += `
+      sbirBoundariesBody.innerHTML = boundaries.map(b => {
+        const fc = c / (4 * b.d);
+        const fc3 = 3 * fc;
+        const fc5 = 5 * fc;
+        const fr = c / (2 * b.d);
+        return `
           <tr>
-            <td><strong>#${n}</strong></td>
-            <td>${fCancel.toFixed(1)} Hz</td>
-            <td>${fReinforce.toFixed(1)} Hz</td>
-            <td>${WavingI18N.t("sbir.eff.null")}</td>
+            <td><strong>${b.name}</strong></td>
+            <td>${formatDist(b.d)}</td>
+            <td>${fc.toFixed(1)} Hz</td>
+            <td>${fc3.toFixed(1)} Hz</td>
+            <td>${fc5.toFixed(1)} Hz</td>
+            <td>${fr.toFixed(1)} Hz</td>
           </tr>
         `;
-      }
-      sbirTableBody.innerHTML = rowsHtml;
-
-      const extraPathDisp = WavingApp.fromMeters(2 * dM).toFixed(2);
-      sbirPathBadge.textContent = `${WavingI18N.t("sbir.path.label")}: ${extraPathDisp} ${WavingApp.unitLabel()}`;
-
-      if (dM < 0.55) {
-        sbirAdviceText.textContent = WavingI18N.t("sbir.advice.close");
-      } else if (dM <= 1.35) {
-        sbirAdviceText.textContent = WavingI18N.t("sbir.advice.mid");
-      } else {
-        sbirAdviceText.textContent = WavingI18N.t("sbir.advice.far");
-      }
-
-      drawResponse(dM, rCoeff, fNull1, fNull2, fBoost1);
+      }).join("");
     }
 
-    WavingApp.onUnitChange((nextUnit, prevUnit) => {
-      const toM = v => prevUnit === "metric" ? v : v / WavingApp.M_TO_FT;
-      distInput.value = WavingApp.fromMeters(toM(parseFloat(distInput.value) || 1.1)).toFixed(2);
-      update();
-    });
+    function setUnit(nextUnit) {
+      if (nextUnit === currentUnit) return;
+      const inputs = [roomLenInput, roomWidInput, roomHeiInput, dFrontInput, dLeftInput, dFloorInput];
+      inputs.forEach(inp => {
+        const valM = toMeters(parseFloat(inp.value) || 1);
+        inp.value = nextUnit === "imperial"
+          ? (valM * M_TO_FT).toFixed(2)
+          : valM.toFixed(2);
+      });
+      currentUnit = nextUnit;
+      btnMetric.classList.toggle("active", currentUnit === "metric");
+      btnImperial.classList.toggle("active", currentUnit === "imperial");
+      document.querySelectorAll(".u-len").forEach(el => {
+        el.textContent = currentUnit === "imperial" ? "ft" : "m";
+      });
+      updateSbir();
+    }
 
-    window.addEventListener("waving:langchange", update);
+    btnMetric.addEventListener("click", () => setUnit("metric"));
+    btnImperial.addEventListener("click", () => setUnit("imperial"));
 
-    document.addEventListener("DOMContentLoaded", () => {
-      if (WavingApp.getUnit() === "imperial") {
-        distInput.value = WavingApp.fromMeters(1.1).toFixed(2);
-      }
-      [distInput, boundarySelect, reflSelect].forEach(el => el.addEventListener("input", update));
-      update();
-    });
+    [roomLenInput, roomWidInput, roomHeiInput, dFrontInput, dLeftInput, dFloorInput, tempCInput]
+      .forEach(el => el.addEventListener("input", updateSbir));
+
+    updateSbir();
   </script>
 </body>
 </html>
