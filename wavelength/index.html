@@ -78,6 +78,44 @@
       color: #f8fafc;
       font-weight: 600;
     }
+    .tone-btn {
+      margin-left: 6px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      background: rgba(56, 189, 248, 0.15);
+      color: #7dd3fc;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      vertical-align: middle;
+    }
+    .tone-btn:hover,
+    .tone-btn.playing {
+      background: rgba(52, 211, 153, 0.22);
+      border-color: #34d399;
+      color: #6ee7b7;
+    }
+    .copy-val {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      color: inherit;
+      font: inherit;
+      padding: 1px 4px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .copy-val:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.12);
+      color: #7dd3fc;
+    }
+    .copy-val.copied {
+      border-color: #34d399;
+      background: rgba(52, 211, 153, 0.2);
+      color: #6ee7b7;
+    }
     .two-col-canvas {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
@@ -241,6 +279,7 @@
           <span data-i18n="wl.distBasis">Distance Represents</span>
           <select id="distBasisSelect">
             <option value="1" selected data-i18n="wl.basis.full">Full Wavelength (λ)</option>
+            <option value="2" data-i18n="wl.basis.half">Half Wavelength (λ/2 Axial Mode)</option>
             <option value="4" data-i18n="wl.basis.qtr">Quarter Wavelength (λ/4 Trap)</option>
           </select>
         </label>
@@ -260,7 +299,10 @@
 
       <div class="summary-strip">
         <div class="stat">
-          <div class="k" data-i18n="wl.stat.f">Frequency (f)</div>
+          <div class="k">
+            <span data-i18n="wl.stat.f">Frequency (f)</span>
+            <button type="button" class="tone-btn" id="playToneBtn" data-i18n="wl.tone.play">Play Sine Tone</button>
+          </div>
           <div class="v" id="fStat">-</div>
         </div>
         <div class="stat">
@@ -379,7 +421,10 @@
         "wl.dist": "Input Distance",
         "wl.distBasis": "Distance Represents",
         "wl.basis.full": "Full Wavelength (λ)",
+        "wl.basis.half": "Half Wavelength (λ/2 Axial Mode)",
         "wl.basis.qtr": "Quarter Wavelength (λ/4 Trap)",
+        "wl.tone.play": "Play Sine Tone",
+        "wl.tone.stop": "Stop Tone",
         "wl.temp": "Air Temperature (°C)",
         "wl.deltaD": "Path / Source Offset (Δd)",
         "wl.micD": "Source-to-Main-Mic Distance (D)",
@@ -428,7 +473,10 @@
         "wl.dist": "Distancia ingresada",
         "wl.distBasis": "La distancia representa",
         "wl.basis.full": "Longitud de onda completa (λ)",
+        "wl.basis.half": "Media onda (λ/2 Modo axial)",
         "wl.basis.qtr": "Un cuarto de onda (trampa λ/4)",
+        "wl.tone.play": "Tono senoidal",
+        "wl.tone.stop": "Detener tono",
         "wl.temp": "Temperatura del aire (°C)",
         "wl.deltaD": "Diferencia de camino / fuente (Δd)",
         "wl.micD": "Distancia fuente a micrófono principal (D)",
@@ -482,6 +530,7 @@
     const tempInput = document.getElementById("tempInput");
     const deltaDInput = document.getElementById("deltaDInput");
     const micDInput = document.getElementById("micDInput");
+    const playToneBtn = document.getElementById("playToneBtn");
 
     const fStat = document.getElementById("fStat");
     const wlStat = document.getElementById("wlStat");
@@ -501,6 +550,86 @@
     const scaleCompCtx = scaleCompCanvas.getContext("2d");
 
     let calcDirection = "hz"; // "hz" | "dist"
+    let currentFreqHz = 100;
+
+    // Sine tone test oscillator with smooth fade-in / fade-out
+    let toneCtx = null;
+    let toneOsc = null;
+    let toneGain = null;
+    let tonePlaying = false;
+
+    function refreshToneBtnLabel() {
+      playToneBtn.textContent = WavingI18N.t(tonePlaying ? "wl.tone.stop" : "wl.tone.play");
+      playToneBtn.classList.toggle("playing", tonePlaying);
+    }
+
+    function stopSineTone() {
+      if (!tonePlaying) return;
+      tonePlaying = false;
+      refreshToneBtnLabel();
+      try {
+        if (toneCtx && toneGain && toneOsc) {
+          const now = toneCtx.currentTime;
+          toneGain.gain.cancelScheduledValues(now);
+          toneGain.gain.setValueAtTime(Math.max(0.0001, toneGain.gain.value), now);
+          toneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+          const oscRef = toneOsc;
+          setTimeout(() => {
+            try { oscRef.stop(); oscRef.disconnect(); } catch {}
+          }, 50);
+        }
+      } catch {}
+      toneOsc = null;
+      toneGain = null;
+    }
+
+    function startSineTone(hz) {
+      try {
+        if (!toneCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          toneCtx = new AC();
+        }
+        if (toneCtx.state === "suspended") toneCtx.resume();
+        const now = toneCtx.currentTime;
+        const osc = toneCtx.createOscillator();
+        const gain = toneCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(Math.max(20, Math.min(20000, hz)), now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.08, now + 0.035);
+        osc.connect(gain);
+        gain.connect(toneCtx.destination);
+        osc.start(now);
+        toneOsc = osc;
+        toneGain = gain;
+        tonePlaying = true;
+        refreshToneBtnLabel();
+      } catch {
+        tonePlaying = false;
+        refreshToneBtnLabel();
+      }
+    }
+
+    playToneBtn.addEventListener("click", () => {
+      if (tonePlaying) stopSineTone();
+      else startSineTone(currentFreqHz);
+    });
+
+    // One-click copy for clickable values in stats and table cells
+    document.addEventListener("click", async e => {
+      const btn = e.target.closest(".copy-val");
+      if (!btn) return;
+      const val = btn.dataset.copy || btn.textContent.trim();
+      try {
+        await navigator.clipboard.writeText(val);
+        btn.classList.add("copied");
+        setTimeout(() => btn.classList.remove("copied"), 750);
+      } catch {}
+    });
+
+    function copyable(rawVal, displayText) {
+      return `<button type="button" class="copy-val" data-copy="${rawVal}" title="Copy">${displayText}</button>`;
+    }
 
     const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
@@ -560,7 +689,6 @@
       const midY = padT + plotH * 0.5;
       const amp = plotH * 0.42;
 
-      // Sine wave across 1 full wavelength (0 to 2*pi)
       waveRulerCtx.strokeStyle = "#38bdf8";
       waveRulerCtx.lineWidth = 2.4;
       waveRulerCtx.beginPath();
@@ -573,7 +701,6 @@
       }
       waveRulerCtx.stroke();
 
-      // Ruler baseline
       const rulerY = padT + plotH + 10;
       waveRulerCtx.strokeStyle = "#94a3b8";
       waveRulerCtx.lineWidth = 1.5;
@@ -614,13 +741,12 @@
       const w = scaleCompCanvas.width, h = scaleCompCanvas.height;
       scaleCompCtx.clearRect(0, 0, w, h);
 
-      const padL = 24, padR = 24, padT = 32, padB = 34;
-      const plotW = w - padL - padR;
+      const padL = 24, padT = 32;
+      const plotW = w - padL - 24;
       const humanM = 1.75;
       const maxRefM = Math.max(humanM * 1.1, wlMeters);
 
       const barH = 34;
-      // Wavelength bar
       const wlW = Math.max(8, (wlMeters / maxRefM) * plotW);
       scaleCompCtx.fillStyle = "rgba(56, 189, 248, 0.65)";
       scaleCompCtx.fillRect(padL, padT + 14, wlW, barH);
@@ -631,7 +757,6 @@
       scaleCompCtx.font = "11.5px system-ui, sans-serif";
       scaleCompCtx.fillText(`λ = ${fmtDist(wlMeters)}`, padL, padT + 6);
 
-      // Human reference bar (1.75 m)
       const humW = Math.max(8, (humanM / maxRefM) * plotW);
       const humY = padT + 96;
       scaleCompCtx.fillStyle = "rgba(251, 191, 36, 0.6)";
@@ -658,6 +783,11 @@
         freqHz = cSpeed / wlMeters;
       }
 
+      currentFreqHz = freqHz;
+      if (tonePlaying && toneOsc && toneCtx) {
+        toneOsc.frequency.setValueAtTime(Math.max(20, Math.min(20000, freqHz)), toneCtx.currentTime);
+      }
+
       const periodMs = 1000 / freqHz;
       const deltaDM = Math.max(0, WavingApp.toMeters(parseFloat(deltaDInput.value) || 0));
       const deltaT = deltaDM / cSpeed;
@@ -668,12 +798,12 @@
       const min31M = 3 * micDM;
       const fCombHz = cSpeed / Math.max(0.02, 2 * micDM);
 
-      fStat.textContent = `${freqHz.toFixed(1)} Hz`;
-      wlStat.textContent = fmtDist(wlMeters);
+      fStat.innerHTML = copyable(freqHz.toFixed(2), `${freqHz.toFixed(1)} Hz`);
+      wlStat.innerHTML = copyable(WavingApp.fromMeters(wlMeters).toFixed(3), fmtDist(wlMeters));
       noteStat.textContent = freqToNoteCents(freqHz);
-      periodStat.textContent = `${periodMs.toFixed(2)} ms · ${cSpeed.toFixed(1)} m/s`;
+      periodStat.innerHTML = `${copyable(periodMs.toFixed(2), `${periodMs.toFixed(2)} ms`)} · ${cSpeed.toFixed(1)} m/s`;
       phaseStat.textContent = `${phaseDeg.toFixed(0)}° (${(deltaT * 1000).toFixed(2)} ms)`;
-      mic31Stat.textContent = `≥ ${fmtDist(min31M)}`;
+      mic31Stat.innerHTML = `≥ ${copyable(WavingApp.fromMeters(min31M).toFixed(2), fmtDist(min31M))}`;
 
       const phaseRole = (phaseDeg <= 25 || phaseDeg >= 335)
         ? WavingI18N.t("wl.phase.sum")
@@ -706,15 +836,16 @@
         const s441 = (sec * 44100).toFixed(1);
         const s480 = (sec * 48000).toFixed(1);
         const s960 = (sec * 96000).toFixed(1);
+        const dRaw = WavingApp.fromMeters(dM).toFixed(3);
         return `
           <tr>
             <td><strong>${item.label}</strong></td>
             <td>${item.deg}</td>
-            <td>${fmtDist(dM)}</td>
+            <td>${copyable(dRaw, fmtDist(dM))}</td>
             <td>${WavingI18N.t(item.roleKey)}</td>
-            <td>${s441}</td>
-            <td>${s480}</td>
-            <td>${s960}</td>
+            <td>${copyable(s441, s441)}</td>
+            <td>${copyable(s480, s480)}</td>
+            <td>${copyable(s960, s960)}</td>
           </tr>
         `;
       }).join("");
@@ -744,10 +875,12 @@
     });
 
     window.addEventListener("waving:langchange", () => {
+      refreshToneBtnLabel();
       update();
     });
 
     document.addEventListener("DOMContentLoaded", () => {
+      refreshToneBtnLabel();
       [freqInput, distInput, distBasisSelect, tempInput, deltaDInput, micDInput].forEach(el => {
         el.addEventListener("input", update);
         el.addEventListener("change", update);
