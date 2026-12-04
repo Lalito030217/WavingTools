@@ -3,9 +3,81 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RT60 Reverberation Time Calculator — WavingTools</title>
-  <meta name="description" content="Calculate RT60 reverberation time using Sabine and Eyring formulas, automatic surface absorption by wall type, critical distance, and Schroeder frequency." />
+  <title>RT60 Reverberation Time Calculator (Sabine & Eyring) — WavingTools</title>
+  <meta name="description" content="Calculate RT60 reverberation time using Sabine and Eyring equations, RT60 vs frequency target curves, before/after treatment simulation, and surface absorption breakdown." />
   <link rel="stylesheet" href="../assets/styles.css" />
+  <style>
+    .eq-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin: 14px 0;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 1.06rem;
+      color: #f8fafc;
+      overflow-x: auto;
+    }
+    .eq-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.15;
+    }
+    .eq-frac > span:first-child {
+      padding: 0 5px 2px;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    .eq-frac > span:last-child {
+      padding: 2px 5px 0;
+    }
+    .sim-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .compare-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+    .compare-card {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .compare-card .lbl {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+    .compare-card .val {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .compare-card .sub {
+      font-size: 0.8rem;
+      color: #38bdf8;
+      margin-top: 3px;
+    }
+    .sub-heading {
+      margin-top: 20px;
+      margin-bottom: 8px;
+      font-size: 1.02rem;
+      color: #e2e8f0;
+    }
+  </style>
 </head>
 <body>
   <div class="wrap">
@@ -71,98 +143,167 @@
     </header>
 
     <section class="hero">
-      <h1 data-i18n="rt.title">RT60 Reverberation Time Calculator</h1>
-      <p data-i18n="rt.subtitle">Estimate decay time (RT60) for a 60 dB drop using Sabine and Eyring formulas, automatic absorption by wall type, critical distance, and Schroeder frequency.</p>
+      <h1 data-i18n="rt.title">RT60 Reverberation Time Calculator (Sabine & Eyring)</h1>
+      <p data-i18n="rt.subtitle">Estimate reverberation time (RT60), frequency curve vs. room target, before/after treatment impact, and per-surface absorption breakdown.</p>
     </section>
 
     <section class="card">
       <div class="grid-inputs">
         <label>
-          <span><span data-i18n="rt.length">Room Length</span> (<span class="u-len">m</span>)</span>
-          <input id="lenInput" type="number" step="0.05" min="1" max="80" value="5.20" />
+          <span><span data-i18n="rt.len">Length (Lx)</span> (<span class="u-len">m</span>)</span>
+          <input id="lenInput" type="number" step="0.05" min="1" max="80" value="5.50" />
         </label>
         <label>
-          <span><span data-i18n="rt.width">Room Width</span> (<span class="u-len">m</span>)</span>
-          <input id="widInput" type="number" step="0.05" min="1" max="80" value="4.00" />
+          <span><span data-i18n="rt.wid">Width (Ly)</span> (<span class="u-len">m</span>)</span>
+          <input id="widInput" type="number" step="0.05" min="1" max="80" value="4.20" />
         </label>
         <label>
-          <span><span data-i18n="rt.height">Ceiling Height</span> (<span class="u-len">m</span>)</span>
+          <span><span data-i18n="rt.hei">Height (Lz)</span> (<span class="u-len">m</span>)</span>
           <input id="heiInput" type="number" step="0.05" min="1" max="30" value="2.80" />
         </label>
         <label>
-          <span data-i18n="rt.wallType">Wall / Boundary Type</span>
-          <select id="wallTypeSelect">
-            <option value="concrete" data-i18n="rt.wall.concrete">Concrete / Brick / Plaster (α ≈ 0.05)</option>
-            <option value="drywall" selected data-i18n="rt.wall.drywall">Standard Drywall / Studs (α ≈ 0.14)</option>
-            <option value="wood" data-i18n="rt.wall.wood">Wood Paneling / Acoustic Slats (α ≈ 0.25)</option>
-            <option value="treated" data-i18n="rt.wall.treated">Broadband Acoustic Panels (α ≈ 0.55)</option>
-            <option value="studioHeavy" data-i18n="rt.wall.studioHeavy">Heavy Studio Absorption & Bass Traps (α ≈ 0.78)</option>
+          <span data-i18n="rt.formula">Calculation Formula</span>
+          <select id="formulaSelect">
+            <option value="sabine" selected data-i18n="rt.form.sabine">Sabine (0.161 · V / A_tot)</option>
+            <option value="eyring" data-i18n="rt.form.eyring">Eyring (0.161 · V / (-S · ln(1 - ᾱ)))</option>
           </select>
         </label>
         <label>
-          <span data-i18n="rt.preset">Room Use Target</span>
-          <select id="presetSelect">
-            <option value="control" selected data-i18n="rt.preset.control">Control / Mixing Room (~0.25–0.40 s)</option>
-            <option value="vocal" data-i18n="rt.preset.vocal">Vocal / Tracking Booth (~0.15–0.30 s)</option>
-            <option value="live" data-i18n="rt.preset.live">Live / Ensemble Room (~0.50–0.90 s)</option>
+          <span data-i18n="rt.roomType">Room Type Target & Tolerance</span>
+          <select id="roomTypeSelect">
+            <option value="studio" selected data-i18n="rt.type.studio">Recording / Control Studio (~0.35 s)</option>
+            <option value="cinema" data-i18n="rt.type.cinema">Home Cinema (~0.45 s)</option>
+            <option value="office" data-i18n="rt.type.office">Office / Meeting (~0.60 s)</option>
+            <option value="classroom" data-i18n="rt.type.classroom">Classroom / Lecture (~0.75 s)</option>
+            <option value="rehearsal" data-i18n="rt.type.rehearsal">Rehearsal Room (~0.65 s)</option>
+            <option value="custom" data-i18n="rt.type.custom">Custom Target (s)</option>
           </select>
+        </label>
+        <label>
+          <span data-i18n="rt.targetInput">Target RT60 (s)</span>
+          <input id="targetRtInput" type="number" step="0.05" min="0.1" max="4.0" value="0.35" />
+        </label>
+        <label>
+          <span data-i18n="rt.wallsAlpha">Walls Absorption (α_walls)</span>
+          <input id="wallsAlphaInput" type="number" step="0.02" min="0.01" max="1.0" value="0.12" />
+        </label>
+        <label>
+          <span data-i18n="rt.ceilAlpha">Ceiling Absorption (α_ceil)</span>
+          <input id="ceilAlphaInput" type="number" step="0.02" min="0.01" max="1.0" value="0.20" />
+        </label>
+        <label>
+          <span data-i18n="rt.floorAlpha">Floor Absorption (α_floor)</span>
+          <input id="floorAlphaInput" type="number" step="0.02" min="0.01" max="1.0" value="0.08" />
         </label>
       </div>
 
       <div class="summary-strip">
         <div class="stat">
-          <div class="k" data-i18n="rt.stat.sabine">RT60 (Sabine)</div>
-          <div class="v" id="sabineStat">-</div>
+          <div class="k" data-i18n="rt.stat.rt60">Baseline RT60</div>
+          <div class="v" id="rt60Stat">-</div>
         </div>
         <div class="stat">
-          <div class="k" data-i18n="rt.stat.eyring">RT60 (Eyring)</div>
-          <div class="v" id="eyringStat">-</div>
+          <div class="k" data-i18n="rt.stat.vol">Room Volume</div>
+          <div class="v" id="volStat">-</div>
         </div>
         <div class="stat">
-          <div class="k" data-i18n="rt.stat.dc">Critical Distance (dc, Q=2)</div>
-          <div class="v" id="dcStat">-</div>
+          <div class="k" data-i18n="rt.stat.abs">Total Absorption (Sabins)</div>
+          <div class="v" id="absStat">-</div>
         </div>
         <div class="stat">
-          <div class="k" data-i18n="rt.stat.schroeder">Schroeder Frequency</div>
-          <div class="v" id="schroederStat">-</div>
+          <div class="k" data-i18n="rt.stat.avgAlpha">Mean Absorption (ᾱ)</div>
+          <div class="v" id="avgAlphaStat">-</div>
         </div>
       </div>
 
-      <canvas id="rtCanvas" width="940" height="250"></canvas>
+      <!-- 1. RT60 vs Frequency Curve with Target & Tolerance Band -->
+      <h3 class="sub-heading" data-i18n="rt.curve.heading">RT60 vs. Frequency Curve & Target Tolerance Band</h3>
+      <canvas id="rt60CurveCanvas" width="940" height="230"></canvas>
 
+      <!-- 2. Before & After Treatment Simulator -->
+      <h3 class="sub-heading" data-i18n="rt.sim.heading">Before & After Acoustic Treatment Simulator (Second Layer)</h3>
+      <div class="sim-grid">
+        <label>
+          <span data-i18n="rt.sim.layerType">Treatment Type</span>
+          <select id="treatTypeSelect">
+            <option value="absorber" selected data-i18n="rt.sim.abs">Broadband Absorber Panel</option>
+            <option value="diffuser" data-i18n="rt.sim.dif">Acoustic Diffuser / Hybrid</option>
+          </select>
+        </label>
+        <label>
+          <span data-i18n="rt.sim.surface">Target Surface for Layer</span>
+          <select id="treatSurfaceSelect">
+            <option value="walls" selected data-i18n="rt.surf.walls">Walls</option>
+            <option value="ceiling" data-i18n="rt.surf.ceiling">Ceiling</option>
+            <option value="floor" data-i18n="rt.surf.floor">Floor</option>
+          </select>
+        </label>
+        <label>
+          <span><span data-i18n="rt.sim.area">Added Panel Area</span> (<span class="u-area">m²</span>)</span>
+          <input id="treatAreaInput" type="number" step="0.5" min="0" max="200" value="6.0" />
+        </label>
+        <label>
+          <span data-i18n="rt.sim.alpha">Added Layer α (0.05 – 1.0)</span>
+          <input id="treatAlphaInput" type="number" step="0.05" min="0.05" max="1.0" value="0.80" />
+        </label>
+      </div>
+
+      <div class="compare-strip">
+        <div class="compare-card">
+          <div class="lbl" data-i18n="rt.cmp.before">Before Treatment (RT60)</div>
+          <div class="val" id="beforeRtVal">-</div>
+          <div class="sub" id="beforeStatusSub">-</div>
+        </div>
+        <div class="compare-card">
+          <div class="lbl" data-i18n="rt.cmp.after">After Treatment (RT60)</div>
+          <div class="val" id="afterRtVal">-</div>
+          <div class="sub" id="afterDeltaSub">-</div>
+        </div>
+        <div class="compare-card">
+          <div class="lbl" data-i18n="rt.cmp.needed">Area Needed for Target</div>
+          <div class="val" id="neededAreaVal">-</div>
+          <div class="sub" id="neededSub">-</div>
+        </div>
+      </div>
+
+      <!-- 3. Surface Absorption Breakdown -->
+      <h3 class="sub-heading" data-i18n="rt.brk.heading">Surface Absorption Breakdown & Reflection Balance</h3>
       <table>
         <thead>
           <tr>
-            <th data-i18n="rt.th.metric">Acoustic Parameter</th>
-            <th data-i18n="rt.th.value">Calculated Value</th>
-            <th data-i18n="rt.th.interp">Engineering Interpretation</th>
+            <th data-i18n="rt.th.surf">Surface</th>
+            <th data-i18n="rt.th.area">Area</th>
+            <th data-i18n="rt.th.alpha">Eff. α</th>
+            <th data-i18n="rt.th.sabins">Absorption (Sabins)</th>
+            <th data-i18n="rt.th.share">Share & Reflection Note</th>
           </tr>
         </thead>
-        <tbody id="rtTableBody"></tbody>
+        <tbody id="surfaceBreakdownBody"></tbody>
       </table>
 
-      <div id="rtAdviceBox" class="cta-box">
-        <div id="rtAdviceText"></div>
-        <span class="cta-btn" id="rtTargetBadge"></span>
+      <div class="cta-box">
+        <div id="rtSummaryText"></div>
+        <span class="cta-btn" id="rtBadge"></span>
       </div>
     </section>
 
     <article class="card guide">
-      <h2 data-i18n="rt.g.h2">Reverberation Physics: Sabine, Eyring, Critical Distance & Schroeder Frequency</h2>
+      <h2 data-i18n="rt.g.h2">RT60 Reverberation Guide: Equations, Frequency Curves, Treatment Simulation & Surface Balance</h2>
 
-      <h3 data-i18n="rt.g.h3_1">1. What RT60 Measures</h3>
+      <h3 data-i18n="rt.g.h3_1">1. Sabine vs. Eyring Reverberation Equations</h3>
+      <div class="eq-box" role="math" aria-label="Sabine and Eyring equations">
+        <span><i>RT</i><sub>60, Sabine</sub> =</span>
+        <span class="eq-frac"><span>0.161 &middot; <i>V</i></span><span><i>A</i><sub>tot</sub></span></span>
+        <span>&nbsp;&nbsp;|&nbsp;&nbsp; <i>RT</i><sub>60, Eyring</sub> =</span>
+        <span class="eq-frac"><span>0.161 &middot; <i>V</i></span><span>&minus;<i>S</i> &middot; ln(1 &minus; &alpha;&#772;)</span></span>
+      </div>
       <p data-i18n="rt.g.p_1">
-        RT60 is the time in seconds required for sound pressure level in a room to decay by 60 dB after an excitation source stops. Because measuring a full 60 dB drop in noisy studios is often impractical, acoustic measurements commonly extrapolate from a 20 dB (T20) or 30 dB (T30) decay range.
+        Sabine's formula works well for rooms with lower-to-moderate mean absorption, whereas Eyring's logarithmic form becomes more accurate in heavily damped rooms where mean absorption exceeds roughly 0.25–0.30.
       </p>
 
-      <h3 data-i18n="rt.g.h3_2">2. Sabine vs. Eyring Equations</h3>
+      <h3 data-i18n="rt.g.h3_2">2. Frequency Curve, Target Bands, Treatment Simulation & Surface Breakdown</h3>
       <p data-i18n="rt.g.p_2">
-        Sabine's classic formula estimates RT60 ≈ (0.161 · V) / (S · ᾱ) in metric units (or (0.049 · V) / (S · ᾱ) with V in ft³ and S in ft²), assuming relatively low average absorption and diffuse sound fields. Eyring's equation refines this for higher average absorption by using -S · ln(1 - ᾱ) as equivalent absorption area, preventing Sabine from overestimating reverberation when surfaces become heavily absorptive.
-      </p>
-
-      <h3 data-i18n="rt.g.h3_3">3. Critical Distance and Schroeder Crossover Frequency</h3>
-      <p data-i18n="rt.g.p_3">
-        Critical distance (dc) marks where direct sound from a source equals the reverberant field energy in level; sitting inside dc increases direct-to-reverberant clarity for mixing and critical listening. The Schroeder frequency—approximated by f_s ≈ 2000 · √(RT60 / V) with V in m³—separates the modal low-frequency region below f_s from the higher-frequency statistical wave regime above it.
+        Reverberation time varies across octave bands because porous absorbers and room boundaries behave differently at low, mid, and high frequencies. Comparing the RT60 vs. frequency curve against a room target and tolerance band—such as a control room (~0.35 s), home cinema (~0.45 s), office (~0.60 s), rehearsal room (~0.65 s), or classroom (~0.75 s)—helps spot boomy low-end decay or harsh mid-high flutter. Adding a second treatment layer shows before/after RT60 and how much surface area of that material is estimated to reach the target, while the surface breakdown highlights which surfaces contribute the most absorption and which still reflect excess energy.
       </p>
     </article>
 
@@ -177,422 +318,601 @@
   <script>
     WavingI18N.extend({
       en: {
-        "rt.title": "RT60 Reverberation Time Calculator",
-        "rt.subtitle": "Estimate decay time (RT60) for a 60 dB drop using Sabine and Eyring formulas, automatic absorption by wall type, critical distance, and Schroeder frequency.",
-        "rt.length": "Room Length",
-        "rt.width": "Room Width",
-        "rt.height": "Ceiling Height",
-        "rt.wallType": "Wall / Boundary Type",
-        "rt.wall.concrete": "Concrete / Brick / Plaster (α ≈ 0.05)",
-        "rt.wall.drywall": "Standard Drywall / Studs (α ≈ 0.14)",
-        "rt.wall.wood": "Wood Paneling / Acoustic Slats (α ≈ 0.25)",
-        "rt.wall.treated": "Broadband Acoustic Panels (α ≈ 0.55)",
-        "rt.wall.studioHeavy": "Heavy Studio Absorption & Bass Traps (α ≈ 0.78)",
-        "rt.preset": "Room Use Target",
-        "rt.preset.control": "Control / Mixing Room (~0.25–0.40 s)",
-        "rt.preset.vocal": "Vocal / Tracking Booth (~0.15–0.30 s)",
-        "rt.preset.live": "Live / Ensemble Room (~0.50–0.90 s)",
-        "rt.stat.sabine": "RT60 (Sabine)",
-        "rt.stat.eyring": "RT60 (Eyring)",
-        "rt.stat.dc": "Critical Distance (dc, Q=2)",
-        "rt.stat.schroeder": "Schroeder Frequency",
-        "rt.th.metric": "Acoustic Parameter",
-        "rt.th.value": "Calculated Value",
-        "rt.th.interp": "Engineering Interpretation",
-        "rt.row.alpha": "Assigned Absorption Coefficient (α)",
-        "rt.row.vol": "Total Room Volume (V)",
-        "rt.row.area": "Total Boundary Surface (S)",
-        "rt.row.aSabine": "Equivalent Absorption (Sabine A)",
-        "rt.row.aEyring": "Equivalent Absorption (Eyring Ae)",
-        "rt.row.t20": "Equivalent T20 (20 dB decay)",
-        "rt.interp.alpha": "Automatically selected from wall / surface construction",
-        "rt.interp.vol": "Drives modal spacing and baseline decay time",
-        "rt.interp.area": "Sum of floor, ceiling, and four walls",
-        "rt.interp.abs": "Effective sound energy lost per reflection cycle",
-        "rt.interp.t20": "Time for a 20 dB level drop (RT60 / 3)",
-        "rt.target.label": "Target",
-        "rt.advice.dry": "Decay is shorter than the selected target range: room may feel overly dead or lose natural tail.",
-        "rt.advice.live": "Decay is longer than the selected target range: adding broadband porous absorption or bass traps will tighten reflections.",
-        "rt.advice.ok": "Current RT60 aligns well with the selected target range for this room use.",
-        "rt.g.h2": "Reverberation Physics: Sabine, Eyring, Critical Distance & Schroeder Frequency",
-        "rt.g.h3_1": "1. What RT60 Measures",
-        "rt.g.p_1": "RT60 is the time in seconds required for sound pressure level in a room to decay by 60 dB after an excitation source stops. Because measuring a full 60 dB drop in noisy studios is often impractical, acoustic measurements commonly extrapolate from a 20 dB (T20) or 30 dB (T30) decay range.",
-        "rt.g.h3_2": "2. Sabine vs. Eyring Equations",
-        "rt.g.p_2": "Sabine's classic formula estimates RT60 ≈ (0.161 · V) / (S · ᾱ) in metric units (or (0.049 · V) / (S · ᾱ) with V in ft³ and S in ft²), assuming relatively low average absorption and diffuse sound fields. Eyring's equation refines this for higher average absorption by using -S · ln(1 - ᾱ) as equivalent absorption area, preventing Sabine from overestimating reverberation when surfaces become heavily absorptive.",
-        "rt.g.h3_3": "3. Critical Distance and Schroeder Crossover Frequency",
-        "rt.g.p_3": "Critical distance (dc) marks where direct sound from a source equals the reverberant field energy in level; sitting inside dc increases direct-to-reverberant clarity for mixing and critical listening. The Schroeder frequency—approximated by f_s ≈ 2000 · √(RT60 / V) with V in m³—separates the modal low-frequency region below f_s from the higher-frequency statistical wave regime above it."
+        "rt.title": "RT60 Reverberation Time Calculator (Sabine & Eyring)",
+        "rt.subtitle": "Estimate reverberation time (RT60), frequency curve vs. room target, before/after treatment impact, and per-surface absorption breakdown.",
+        "rt.len": "Length (Lx)",
+        "rt.wid": "Width (Ly)",
+        "rt.hei": "Height (Lz)",
+        "rt.formula": "Calculation Formula",
+        "rt.form.sabine": "Sabine (0.161 · V / A_tot)",
+        "rt.form.eyring": "Eyring (0.161 · V / (-S · ln(1 - ᾱ)))",
+        "rt.roomType": "Room Type Target & Tolerance",
+        "rt.type.studio": "Recording / Control Studio (~0.35 s)",
+        "rt.type.cinema": "Home Cinema (~0.45 s)",
+        "rt.type.office": "Office / Meeting (~0.60 s)",
+        "rt.type.classroom": "Classroom / Lecture (~0.75 s)",
+        "rt.type.rehearsal": "Rehearsal Room (~0.65 s)",
+        "rt.type.custom": "Custom Target (s)",
+        "rt.targetInput": "Target RT60 (s)",
+        "rt.wallsAlpha": "Walls Absorption (α_walls)",
+        "rt.ceilAlpha": "Ceiling Absorption (α_ceil)",
+        "rt.floorAlpha": "Floor Absorption (α_floor)",
+        "rt.stat.rt60": "Baseline RT60",
+        "rt.stat.vol": "Room Volume",
+        "rt.stat.abs": "Total Absorption (Sabins)",
+        "rt.stat.avgAlpha": "Mean Absorption (ᾱ)",
+        "rt.curve.heading": "RT60 vs. Frequency Curve & Target Tolerance Band",
+        "rt.curve.title": "RT60 Across Octave Bands (Cyan = Before, Emerald = After Layer, Amber Band = Target ±25%)",
+        "rt.sim.heading": "Before & After Acoustic Treatment Simulator (Second Layer)",
+        "rt.sim.layerType": "Treatment Type",
+        "rt.sim.abs": "Broadband Absorber Panel",
+        "rt.sim.dif": "Acoustic Diffuser / Hybrid",
+        "rt.sim.surface": "Target Surface for Layer",
+        "rt.surf.walls": "Walls",
+        "rt.surf.ceiling": "Ceiling",
+        "rt.surf.floor": "Floor",
+        "rt.sim.area": "Added Panel Area",
+        "rt.sim.alpha": "Added Layer α (0.05 – 1.0)",
+        "rt.cmp.before": "Before Treatment (RT60)",
+        "rt.cmp.after": "After Treatment (RT60)",
+        "rt.cmp.needed": "Area Needed for Target",
+        "rt.cmp.targetReached": "Target already met or exceeded",
+        "rt.cmp.moreAbsNeeded": "Higher α or larger surface needed",
+        "rt.brk.heading": "Surface Absorption Breakdown & Reflection Balance",
+        "rt.th.surf": "Surface",
+        "rt.th.area": "Area",
+        "rt.th.alpha": "Eff. α",
+        "rt.th.sabins": "Absorption (Sabins)",
+        "rt.th.share": "Share & Reflection Note",
+        "rt.note.highRefl": "High reflection / low absorption",
+        "rt.note.modAbs": "Moderate absorption",
+        "rt.note.highAbs": "Strong absorption contributor",
+        "rt.summary": "Balance broadband low-mid absorption with controlled reflections so decay stays even across frequencies.",
+        "rt.badge": "Sabine · Eyring · Target Band",
+        "rt.g.h2": "RT60 Reverberation Guide: Equations, Frequency Curves, Treatment Simulation & Surface Balance",
+        "rt.g.h3_1": "1. Sabine vs. Eyring Reverberation Equations",
+        "rt.g.p_1": "Sabine's formula works well for rooms with lower-to-moderate mean absorption, whereas Eyring's logarithmic form becomes more accurate in heavily damped rooms where mean absorption exceeds roughly 0.25–0.30.",
+        "rt.g.h3_2": "2. Frequency Curve, Target Bands, Treatment Simulation & Surface Breakdown",
+        "rt.g.p_2": "Reverberation time varies across octave bands because porous absorbers and room boundaries behave differently at low, mid, and high frequencies. Comparing the RT60 vs. frequency curve against a room target and tolerance band—such as a control room (~0.35 s), home cinema (~0.45 s), office (~0.60 s), rehearsal room (~0.65 s), or classroom (~0.75 s)—helps spot boomy low-end decay or harsh mid-high flutter. Adding a second treatment layer shows before/after RT60 and how much surface area of that material is estimated to reach the target, while the surface breakdown highlights which surfaces contribute the most absorption and which still reflect excess energy."
       },
       es: {
-        "rt.title": "Calculadora de Tiempo de Reverberación RT60",
-        "rt.subtitle": "Estimá el tiempo de caída de 60 dB (RT60) con Sabine y Eyring, absorción automática según tipo de pared, distancia crítica y frecuencia de Schroeder.",
-        "rt.length": "Largo de sala",
-        "rt.width": "Ancho de sala",
-        "rt.height": "Altura de techo",
-        "rt.wallType": "Tipo de pared / cerramiento",
-        "rt.wall.concrete": "Hormigón / Ladrillo / Revoque (α ≈ 0.05)",
-        "rt.wall.drywall": "Durlock / Tabiquería estándar (α ≈ 0.14)",
-        "rt.wall.wood": "Revestimiento de madera / Listones (α ≈ 0.25)",
-        "rt.wall.treated": "Paneles acústicos de banda ancha (α ≈ 0.55)",
-        "rt.wall.studioHeavy": "Tratamiento pesado de estudio y trampas (α ≈ 0.78)",
-        "rt.preset": "Objetivo de uso de la sala",
-        "rt.preset.control": "Sala de control / mezcla (~0.25–0.40 s)",
-        "rt.preset.vocal": "Cabina vocal / toma (~0.15–0.30 s)",
-        "rt.preset.live": "Sala en vivo / ensamble (~0.50–0.90 s)",
-        "rt.stat.sabine": "RT60 (Sabine)",
-        "rt.stat.eyring": "RT60 (Eyring)",
-        "rt.stat.dc": "Distancia crítica (dc, Q=2)",
-        "rt.stat.schroeder": "Frecuencia de Schroeder",
-        "rt.th.metric": "Parámetro acústico",
-        "rt.th.value": "Valor calculado",
-        "rt.th.interp": "Interpretación técnica",
-        "rt.row.alpha": "Coeficiente de absorción asignado (α)",
-        "rt.row.vol": "Volumen total de sala (V)",
-        "rt.row.area": "Superficie total envolvente (S)",
-        "rt.row.aSabine": "Absorción equivalente (Sabine A)",
-        "rt.row.aEyring": "Absorción equivalente (Eyring Ae)",
-        "rt.row.t20": "T20 equivalente (caída de 20 dB)",
-        "rt.interp.alpha": "Calculado automáticamente según el tipo de pared elegido",
-        "rt.interp.vol": "Determina el espaciado modal y el decaimiento base",
-        "rt.interp.area": "Suma de piso, techo y cuatro paredes",
-        "rt.interp.abs": "Área absorbente equivalente por ciclo de reflexión",
-        "rt.interp.t20": "Tiempo para caer 20 dB (RT60 / 3)",
-        "rt.target.label": "Objetivo",
-        "rt.advice.dry": "El decaimiento está por debajo del rango objetivo: la sala puede sentirse demasiado seca o sin cola natural.",
-        "rt.advice.live": "El decaimiento supera el rango objetivo: sumar absorción de banda ancha o trampas de graves ayudará a controlarlo.",
-        "rt.advice.ok": "El RT60 actual se ubica dentro del rango objetivo para el uso elegido.",
-        "rt.g.h2": "Física de la Reverberación: Sabine, Eyring, Distancia Crítica y Schroeder",
-        "rt.g.h3_1": "1. Qué mide el RT60",
-        "rt.g.p_1": "El RT60 es el tiempo en segundos que tarda el nivel de presión sonora en caer 60 dB tras detener la fuente. Como medir 60 dB completos en estudios con ruido de fondo suele ser difícil, en la práctica se extrapola desde mediciones de 20 dB (T20) o 30 dB (T30).",
-        "rt.g.h3_2": "2. Ecuaciones de Sabine y Eyring",
-        "rt.g.p_2": "La fórmula clásica de Sabine estima RT60 ≈ (0.161 · V) / (S · ᾱ) en unidades métricas (o (0.049 · V) / (S · ᾱ) con V en ft³ y S en ft²), suponiendo absorción baja y campo difuso. Eyring ajusta el cálculo para absorciones mayores usando -S · ln(1 - ᾱ), evitando que Sabine sobreestime el tiempo de reverberación en salas muy tratadas.",
-        "rt.g.h3_3": "3. Distancia crítica y frecuencia de Schroeder",
-        "rt.g.p_3": "La distancia crítica (dc) indica dónde el sonido directo iguala al campo reverberante; escuchar dentro de dc mejora la claridad directa para mezcla. La frecuencia de Schroeder—aproximada por f_s ≈ 2000 · √(RT60 / V) con V en m³—marca la transición entre el régimen modal de bajas frecuencias y el régimen difuso/estadístico superior."
+        "rt.title": "Calculadora de Tiempo de Reverberación RT60 (Sabine y Eyring)",
+        "rt.subtitle": "Estimá el RT60, curva por frecuencia vs. objetivo de sala, simulación Antes/Después de tratamiento y desglose por superficie.",
+        "rt.len": "Largo (Lx)",
+        "rt.wid": "Ancho (Ly)",
+        "rt.hei": "Alto (Lz)",
+        "rt.formula": "Fórmula de cálculo",
+        "rt.form.sabine": "Sabine (0,161 · V / A_tot)",
+        "rt.form.eyring": "Eyring (0,161 · V / (-S · ln(1 - ᾱ)))",
+        "rt.roomType": "Tipo de sala, objetivo y tolerancia",
+        "rt.type.studio": "Estudio / Control (~0,35 s)",
+        "rt.type.cinema": "Home Cinema (~0,45 s)",
+        "rt.type.office": "Oficina / Reunión (~0,60 s)",
+        "rt.type.classroom": "Aula / Auditorio (~0,75 s)",
+        "rt.type.rehearsal": "Sala de ensayo (~0,65 s)",
+        "rt.type.custom": "Objetivo personalizado (s)",
+        "rt.targetInput": "RT60 objetivo (s)",
+        "rt.wallsAlpha": "Absorción muros (α_muros)",
+        "rt.ceilAlpha": "Absorción techo (α_techo)",
+        "rt.floorAlpha": "Absorción piso (α_piso)",
+        "rt.stat.rt60": "RT60 base (Antes)",
+        "rt.stat.vol": "Volumen de sala",
+        "rt.stat.abs": "Absorción total (Sabines)",
+        "rt.stat.avgAlpha": "Absorción media (ᾱ)",
+        "rt.curve.heading": "Curva RT60 vs. Frecuencia y Banda de Tolerancia Objetivo",
+        "rt.curve.title": "RT60 por Bandas de Octava (Celeste = Antes, Verde = Después, Banda Ámbar = Objetivo ±25%)",
+        "rt.sim.heading": "Simulador \"Antes y Después\" de Tratamiento (Segunda Capa)",
+        "rt.sim.layerType": "Tipo de tratamiento",
+        "rt.sim.abs": "Panel absorbente banda ancha",
+        "rt.sim.dif": "Difusor acústico / Híbrido",
+        "rt.sim.surface": "Superficie donde aplicar capa",
+        "rt.surf.walls": "Muros / Paredes",
+        "rt.surf.ceiling": "Techo",
+        "rt.surf.floor": "Piso",
+        "rt.sim.area": "Área de paneles agregados",
+        "rt.sim.alpha": "α de segunda capa (0,05 – 1,0)",
+        "rt.cmp.before": "Antes del tratamiento (RT60)",
+        "rt.cmp.after": "Después del tratamiento (RT60)",
+        "rt.cmp.needed": "Superficie necesaria para objetivo",
+        "rt.cmp.targetReached": "Objetivo alcanzado o por debajo",
+        "rt.cmp.moreAbsNeeded": "Requiere mayor α o más superficie",
+        "rt.brk.heading": "Desglose de Absorción por Superficie y Exceso de Reflexión",
+        "rt.th.surf": "Superficie",
+        "rt.th.area": "Área",
+        "rt.th.alpha": "α efectivo",
+        "rt.th.sabins": "Absorción (Sabines)",
+        "rt.th.share": "Aporte y nivel de reflexión",
+        "rt.note.highRefl": "Alta reflexión / poca absorción",
+        "rt.note.modAbs": "Absorción moderada",
+        "rt.note.highAbs": "Mayor aporte de absorción",
+        "rt.summary": "Buscá un decaimiento parejo en frecuencia combinando absorción efectiva con reflexiones controladas.",
+        "rt.badge": "Sabine · Eyring · Banda Objetivo",
+        "rt.g.h2": "Guía de RT60: Ecuaciones, Curvas por Frecuencia, Simulación de Tratamiento y Desglose",
+        "rt.g.h3_1": "1. Ecuaciones de Sabine y Eyring",
+        "rt.g.p_1": "La fórmula de Sabine es clásica en salas con absorción baja o moderada, mientras que Eyring resulta más precisa en recintos muy absorbentes donde el coeficiente medio supera ~0,25–0,30.",
+        "rt.g.h3_2": "2. Curva en frecuencia, simulación Antes/Después y desglose por superficie",
+        "rt.g.p_2": "El RT60 cambia según la banda de frecuencia. Comparar la curva contra el objetivo y su banda de tolerancia—para estudio (~0,35 s), home cinema (~0,45 s), oficina (~0,60 s), sala de ensayo (~0,65 s) o aula (~0,75 s)—permite detectar excesos en graves o agudos. La simulación de segunda capa muestra el cambio real y cuántos m² (o ft²) hacen falta para acercarte al objetivo, mientras el desglose indica qué superficie absorbe más y dónde sigue habiendo más reflexión."
       },
       pt: {
-        "rt.title": "Calculadora de Tempo de Reverberação RT60",
-        "rt.subtitle": "Estime o tempo de decaimento de 60 dB (RT60) com Sabine e Eyring, absorção automática por tipo de parede, distância crítica e frequência de Schroeder.",
-        "rt.length": "Comprimento da sala",
-        "rt.width": "Largura da sala",
-        "rt.height": "Altura do teto",
-        "rt.wallType": "Tipo de parede / superfície",
-        "rt.wall.concrete": "Concreto / Tijolo / Reboco (α ≈ 0.05)",
-        "rt.wall.drywall": "Drywall / Estrutura padrão (α ≈ 0.14)",
-        "rt.wall.wood": "Painel de madeira / Ripado (α ≈ 0.25)",
-        "rt.wall.treated": "Painéis acústicos de banda larga (α ≈ 0.55)",
-        "rt.wall.studioHeavy": "Absorção pesada de estúdio e bass traps (α ≈ 0.78)",
-        "rt.preset": "Uso pretendido da sala",
-        "rt.preset.control": "Sala de controle / mixagem (~0.25–0.40 s)",
-        "rt.preset.vocal": "Cabine de voz / gravação (~0.15–0.30 s)",
-        "rt.preset.live": "Sala ao vivo / conjunto (~0.50–0.90 s)",
-        "rt.stat.sabine": "RT60 (Sabine)",
-        "rt.stat.eyring": "RT60 (Eyring)",
-        "rt.stat.dc": "Distância crítica (dc, Q=2)",
-        "rt.stat.schroeder": "Frequência de Schroeder",
-        "rt.th.metric": "Parâmetro acústico",
-        "rt.th.value": "Valor calculado",
-        "rt.th.interp": "Interpretação técnica",
-        "rt.row.alpha": "Coeficiente de absorção atribuído (α)",
-        "rt.row.vol": "Volume total da sala (V)",
-        "rt.row.area": "Área superficial total (S)",
-        "rt.row.aSabine": "Absorção equivalente (Sabine A)",
-        "rt.row.aEyring": "Absorção equivalente (Eyring Ae)",
-        "rt.row.t20": "T20 equivalente (queda de 20 dB)",
-        "rt.interp.alpha": "Selecionado automaticamente conforme o tipo de parede",
-        "rt.interp.vol": "Influencia o espaçamento modal e o decaimento base",
-        "rt.interp.area": "Soma de piso, teto e quatro paredes",
-        "rt.interp.abs": "Área absortiva equivalente por ciclo de reflexão",
-        "rt.interp.t20": "Tempo para queda de 20 dB (RT60 / 3)",
-        "rt.target.label": "Alvo",
-        "rt.advice.dry": "Decaimento abaixo da faixa alvo: a sala pode soar excessivamente seca.",
-        "rt.advice.live": "Decaimento acima da faixa alvo: absorção de banda larga e bass traps ajudam a controlar.",
-        "rt.advice.ok": "O RT60 atual está alinhado com a faixa alvo para este uso.",
-        "rt.g.h2": "Física da Reverberação: Sabine, Eyring, Distância Crítica e Schroeder",
-        "rt.g.h3_1": "1. O que o RT60 mede",
-        "rt.g.p_1": "RT60 é o tempo em segundos para o nível sonoro cair 60 dB após o corte da fonte, frequentemente extrapolado a partir de T20 ou T30.",
-        "rt.g.h3_2": "2. Equações de Sabine e Eyring",
-        "rt.g.p_2": "Sabine calcula RT60 ≈ (0.161 · V) / (S · ᾱ) no sistema métrico; Eyring usa -S · ln(1 - ᾱ) para maior precisão em salas com absorção mais elevada.",
-        "rt.g.h3_3": "3. Distância crítica e frequência de Schroeder",
-        "rt.g.p_3": "A distância crítica (dc) marca o equilíbrio entre som direto e campo reverberante; a frequência de Schroeder f_s ≈ 2000 · √(RT60 / V) separa a região modal da região difusa."
+        "rt.title": "Calculadora de Tempo de Reverberação RT60 (Sabine e Eyring)",
+        "rt.subtitle": "Estime o RT60, curva por frequência vs. alvo, simulação Antes/Depois e detalhamento por superfície.",
+        "rt.len": "Comprimento (Lx)",
+        "rt.wid": "Largura (Ly)",
+        "rt.hei": "Altura (Lz)",
+        "rt.formula": "Fórmula de cálculo",
+        "rt.form.sabine": "Sabine (0,161 · V / A_tot)",
+        "rt.form.eyring": "Eyring (0,161 · V / (-S · ln(1 - ᾱ)))",
+        "rt.roomType": "Tipo de sala, alvo e tolerância",
+        "rt.type.studio": "Estúdio / Controle (~0,35 s)",
+        "rt.type.cinema": "Home Cinema (~0,45 s)",
+        "rt.type.office": "Escritório (~0,60 s)",
+        "rt.type.classroom": "Sala de aula (~0,75 s)",
+        "rt.type.rehearsal": "Sala de ensaio (~0,65 s)",
+        "rt.type.custom": "Alvo personalizado (s)",
+        "rt.targetInput": "RT60 alvo (s)",
+        "rt.wallsAlpha": "Absorção paredes (α_paredes)",
+        "rt.ceilAlpha": "Absorção teto (α_teto)",
+        "rt.floorAlpha": "Absorção piso (α_piso)",
+        "rt.stat.rt60": "RT60 inicial",
+        "rt.stat.vol": "Volume da sala",
+        "rt.stat.abs": "Absorção total (Sabins)",
+        "rt.stat.avgAlpha": "Absorção média (ᾱ)",
+        "rt.curve.heading": "Curva RT60 vs. Frequência e Faixa de Tolerância",
+        "rt.curve.title": "RT60 por Frequência (Azul = Antes, Verde = Depois, Faixa = Alvo ±25%)",
+        "rt.sim.heading": "Simulador \"Antes e Depois\" de Tratamento",
+        "rt.sim.layerType": "Tipo de tratamento",
+        "rt.sim.abs": "Painel absorvedor banda larga",
+        "rt.sim.dif": "Difusor acústico / Híbrido",
+        "rt.sim.surface": "Superfície da camada extra",
+        "rt.surf.walls": "Paredes",
+        "rt.surf.ceiling": "Teto",
+        "rt.surf.floor": "Piso",
+        "rt.sim.area": "Área adicionada",
+        "rt.sim.alpha": "α da camada extra (0,05 – 1,0)",
+        "rt.cmp.before": "Antes do tratamento (RT60)",
+        "rt.cmp.after": "Depois do tratamento (RT60)",
+        "rt.cmp.needed": "Área necessária para o alvo",
+        "rt.cmp.targetReached": "Alvo atingido ou abaixo",
+        "rt.cmp.moreAbsNeeded": "Exige maior α ou mais área",
+        "rt.brk.heading": "Detalhamento de Absorção por Superfície",
+        "rt.th.surf": "Superfície",
+        "rt.th.area": "Área",
+        "rt.th.alpha": "α efetivo",
+        "rt.th.sabins": "Absorção (Sabins)",
+        "rt.th.share": "Participação e reflexão",
+        "rt.note.highRefl": "Alta reflexão / baixa absorção",
+        "rt.note.modAbs": "Absorção moderada",
+        "rt.note.highAbs": "Maior contribuição de absorção",
+        "rt.summary": "Equilibre absorção e reflexão entre graves, médios e agudos para manter resposta uniforme.",
+        "rt.badge": "Sabine · Eyring · Faixa Alvo",
+        "rt.g.h2": "Guia de RT60: Equações, Curvas, Simulação de Tratamento e Superfícies",
+        "rt.g.h3_1": "1. Equações de Sabine e Eyring",
+        "rt.g.p_1": "Sabine é indicado para absorção baixa a moderada; Eyring refina a estimativa quando a absorção média é elevada.",
+        "rt.g.h3_2": "2. Curva em frequência, antes/depois e superfícies",
+        "rt.g.p_2": "Compare a curva em frequência com o alvo da sala (estúdio, home cinema, escritório, sala de ensaio ou sala de aula), simule a segunda camada e veja quais superfícies mais absorvem ou refletem."
       },
       it: {
-        "rt.title": "Calcolatore Tempo di Riverbero RT60",
-        "rt.subtitle": "Stima il decadimento di 60 dB (RT60) con Sabine ed Eyring, assorbimento automatico per tipo di parete, distanza critica e frequenza di Schroeder.",
-        "rt.length": "Lunghezza stanza",
-        "rt.width": "Larghezza stanza",
-        "rt.height": "Altezza soffitto",
-        "rt.wallType": "Tipo di parete / superficie",
-        "rt.wall.concrete": "Calcestruzzo / Mattone / Intonaco (α ≈ 0.05)",
-        "rt.wall.drywall": "Cartongesso / Struttura standard (α ≈ 0.14)",
-        "rt.wall.wood": "Rivestimento in legno / Doghe (α ≈ 0.25)",
-        "rt.wall.treated": "Pannelli acustici a banda larga (α ≈ 0.55)",
-        "rt.wall.studioHeavy": "Assorbimento pesante da studio e bass trap (α ≈ 0.78)",
-        "rt.preset": "Destinazione d'uso",
-        "rt.preset.control": "Regia / mixing (~0.25–0.40 s)",
-        "rt.preset.vocal": "Cabina voce / ripresa (~0.15–0.30 s)",
-        "rt.preset.live": "Sala live / ensemble (~0.50–0.90 s)",
-        "rt.stat.sabine": "RT60 (Sabine)",
-        "rt.stat.eyring": "RT60 (Eyring)",
-        "rt.stat.dc": "Distanza critica (dc, Q=2)",
-        "rt.stat.schroeder": "Frequenza di Schroeder",
-        "rt.th.metric": "Parametro acustico",
-        "rt.th.value": "Valore calcolato",
-        "rt.th.interp": "Interpretazione tecnica",
-        "rt.row.alpha": "Coefficiente di assorbimento assegnato (α)",
-        "rt.row.vol": "Volume totale stanza (V)",
-        "rt.row.area": "Superficie totale (S)",
-        "rt.row.aSabine": "Assorbimento equivalente (Sabine A)",
-        "rt.row.aEyring": "Assorbimento equivalente (Eyring Ae)",
-        "rt.row.t20": "T20 equivalente (calo di 20 dB)",
-        "rt.interp.alpha": "Impostato automaticamente in base al tipo di parete",
-        "rt.interp.vol": "Incide su spaziatura modale e decadimento base",
-        "rt.interp.area": "Somma di pavimento, soffitto e quattro pareti",
-        "rt.interp.abs": "Area assorbente equivalente per ciclo di riflessione",
-        "rt.interp.t20": "Tempo per un calo di 20 dB (RT60 / 3)",
-        "rt.target.label": "Target",
-        "rt.advice.dry": "Decadimento sotto il target: l'ambiente può risultare troppo asciutto.",
-        "rt.advice.live": "Decadimento sopra il target: assorbimento a banda larga e bass trap aiutano a controllarlo.",
-        "rt.advice.ok": "L'RT60 attuale rientra nel range target per l'uso selezionato.",
-        "rt.g.h2": "Fisica del Riverbero: Sabine, Eyring, Distanza Critica e Schroeder",
-        "rt.g.h3_1": "1. Cosa misura l'RT60",
-        "rt.g.p_1": "L'RT60 è il tempo in secondi necessario affinché il livello sonoro cali di 60 dB dopo l'interruzione della sorgente, spesso stimato da T20 o T30.",
-        "rt.g.h3_2": "2. Formule di Sabine ed Eyring",
-        "rt.g.p_2": "Sabine stima RT60 ≈ (0.161 · V) / (S · ᾱ) in unità metriche; Eyring impiega -S · ln(1 - ᾱ) per migliorare la stima con assorbimento più elevato.",
-        "rt.g.h3_3": "3. Distanza critica e frequenza di Schroeder",
-        "rt.g.p_3": "La distanza critica (dc) indica dove suono diretto e campo riverberante si equivalgono; la frequenza di Schroeder f_s ≈ 2000 · √(RT60 / V) separa il regime modale da quello diffuso."
+        "rt.title": "Calcolatore Tempo di Riverbero RT60 (Sabine e Eyring)",
+        "rt.subtitle": "Stima RT60, curva in frequenza vs. target, simulazione Prima/Dopo e dettaglio per superficie.",
+        "rt.len": "Lunghezza (Lx)",
+        "rt.wid": "Larghezza (Ly)",
+        "rt.hei": "Altezza (Lz)",
+        "rt.formula": "Formula di calcolo",
+        "rt.form.sabine": "Sabine (0,161 · V / A_tot)",
+        "rt.form.eyring": "Eyring (0,161 · V / (-S · ln(1 - ᾱ)))",
+        "rt.roomType": "Tipo stanza, target e tolleranza",
+        "rt.type.studio": "Studio / Regia (~0,35 s)",
+        "rt.type.cinema": "Home Cinema (~0,45 s)",
+        "rt.type.office": "Ufficio (~0,60 s)",
+        "rt.type.classroom": "Aula (~0,75 s)",
+        "rt.type.rehearsal": "Sala prove (~0,65 s)",
+        "rt.type.custom": "Target personalizzato (s)",
+        "rt.targetInput": "RT60 target (s)",
+        "rt.wallsAlpha": "Assorbimento pareti (α_pareti)",
+        "rt.ceilAlpha": "Assorbimento soffitto (α_soffitto)",
+        "rt.floorAlpha": "Assorbimento pavimento (α_pavimento)",
+        "rt.stat.rt60": "RT60 iniziale",
+        "rt.stat.vol": "Volume stanza",
+        "rt.stat.abs": "Assorbimento totale (Sabin)",
+        "rt.stat.avgAlpha": "Assorbimento medio (ᾱ)",
+        "rt.curve.heading": "Curva RT60 vs. Frequenza e Fascia di Tolleranza",
+        "rt.curve.title": "RT60 in Frequenza (Azzurro = Prima, Verde = Dopo, Fascia = Target ±25%)",
+        "rt.sim.heading": "Simulatore \"Prima e Dopo\" Trattamento",
+        "rt.sim.layerType": "Tipo di trattamento",
+        "rt.sim.abs": "Pannello assorbente banda larga",
+        "rt.sim.dif": "Diffusore acustico / Ibrido",
+        "rt.sim.surface": "Superficie per secondo strato",
+        "rt.surf.walls": "Pareti",
+        "rt.surf.ceiling": "Soffitto",
+        "rt.surf.floor": "Pavimento",
+        "rt.sim.area": "Superficie aggiunta",
+        "rt.sim.alpha": "α secondo strato (0,05 – 1,0)",
+        "rt.cmp.before": "Prima del trattamento (RT60)",
+        "rt.cmp.after": "Dopo del trattamento (RT60)",
+        "rt.cmp.needed": "Superficie necessaria per target",
+        "rt.cmp.targetReached": "Target raggiunto o inferiore",
+        "rt.cmp.moreAbsNeeded": "Serve α maggiore o più superficie",
+        "rt.brk.heading": "Dettaglio Assorbimento per Superficie",
+        "rt.th.surf": "Superficie",
+        "rt.th.area": "Area",
+        "rt.th.alpha": "α effettivo",
+        "rt.th.sabins": "Assorbimento (Sabin)",
+        "rt.th.share": "Quota e riflessione",
+        "rt.note.highRefl": "Alta riflessione / basso assorbimento",
+        "rt.note.modAbs": "Assorbimento moderato",
+        "rt.note.highAbs": "Maggiore contributo di assorbimento",
+        "rt.summary": "Mantieni un decadimento equilibrato sulle varie bande combinando assorbimento e riflessioni.",
+        "rt.badge": "Sabine · Eyring · Fascia Target",
+        "rt.g.h2": "Guida RT60: Equazioni, Curve, Simulazione Trattamento e Superfici",
+        "rt.g.h3_1": "1. Equazioni di Sabine e Eyring",
+        "rt.g.p_1": "Sabine si adatta a stanze con assorbimento basso o medio; Eyring è più preciso con assorbimento elevato.",
+        "rt.g.h3_2": "2. Curva in frequenza, prima/dopo e superfici",
+        "rt.g.p_2": "Confronta la curva con il target della stanza (studio, home cinema, ufficio, sala prove o aula), simula il secondo strato e verifica il contributo di ogni superficie."
       },
       ja: {
-        "rt.title": "RT60 残響時間計算機",
-        "rt.subtitle": "壁種別ごとの自動吸音率、サビニ式・アイリング式、臨界距離、シュレーダー周波数から60 dB減衰時間（RT60）を算出します。",
-        "rt.length": "部屋の奥行き (Length)",
-        "rt.width": "部屋の幅 (Width)",
-        "rt.height": "天井高 (Height)",
-        "rt.wallType": "壁・境界の種類",
-        "rt.wall.concrete": "コンクリート・レンガ・漆喰 (α ≈ 0.05)",
-        "rt.wall.drywall": "標準石膏ボード・軽量壁 (α ≈ 0.14)",
-        "rt.wall.wood": "木製パネル・ルーバー (α ≈ 0.25)",
-        "rt.wall.treated": "広帯域吸音パネル (α ≈ 0.55)",
-        "rt.wall.studioHeavy": "高吸音スタジオ仕様・ベーストラップ (α ≈ 0.78)",
-        "rt.preset": "用途ターゲット",
-        "rt.preset.control": "コントロール・ミックスルーム (~0.25–0.40 s)",
-        "rt.preset.vocal": "ボーカル・収録ブース (~0.15–0.30 s)",
-        "rt.preset.live": "ライブ・アンサンブル室 (~0.50–0.90 s)",
-        "rt.stat.sabine": "RT60 (サビニ式)",
-        "rt.stat.eyring": "RT60 (アイリング式)",
-        "rt.stat.dc": "臨界距離 (dc, Q=2)",
-        "rt.stat.schroeder": "シュレーダー周波数",
-        "rt.th.metric": "音響パラメータ",
-        "rt.th.value": "計算値",
-        "rt.th.interp": "技術的解釈",
-        "rt.row.alpha": "自動設定された吸音率 (α)",
-        "rt.row.vol": "部屋容積 (V)",
-        "rt.row.area": "総表面積 (S)",
-        "rt.row.aSabine": "等価吸音力 (Sabine A)",
-        "rt.row.aEyring": "等価吸音力 (Eyring Ae)",
-        "rt.row.t20": "等価 T20（20 dB減衰）",
-        "rt.interp.alpha": "選択した壁・表面構造から自動反映",
-        "rt.interp.vol": "モード間隔と基本残響時間を決定",
-        "rt.interp.area": "床・天井・4壁面の合計面積",
-        "rt.interp.abs": "反射サイクルごとの実効吸音面積",
-        "rt.interp.t20": "20 dB減衰までの時間（RT60 / 3）",
-        "rt.target.label": "目標値",
-        "rt.advice.dry": "残響時間が目標範囲より短めです。デッドになりすぎる可能性があります。",
-        "rt.advice.live": "残響時間が目標範囲より長めです。広帯域吸音やベーストラップで調整できます。",
-        "rt.advice.ok": "現在のRT60は選択した用途の目標範囲に適合しています。",
-        "rt.g.h2": "残響の物理：サビニ式・アイリング式・臨界距離・シュレーダー周波数",
-        "rt.g.h3_1": "1. RT60とは",
-        "rt.g.p_1": "RT60は音源停止後に音圧レベルが60 dB減衰するまでの時間（秒）で、実測ではT20やT30から換算することも一般的です。",
-        "rt.g.h3_2": "2. サビニ式とアイリング式",
-        "rt.g.p_2": "サビニ式はメートル法で RT60 ≈ (0.161 · V) / (S · ᾱ) を与えます。吸音率が高い場合はアイリング式 -S · ln(1 - ᾱ) により過大評価を抑えます。",
-        "rt.g.h3_3": "3. 臨界距離とシュレーダー周波数",
-        "rt.g.p_3": "臨界距離（dc）は直接音と残響音が等しくなる距離で、シュレーダー周波数 f_s ≈ 2000 · √(RT60 / V) はモード領域と拡散音場領域の境界を示します。"
+        "rt.title": "RT60 残響時間計算機（セービン・アイリング式）",
+        "rt.subtitle": "RT60の算出、周波数カーブと目標帯域、施工前後の比較、面別吸音内訳を表示します。",
+        "rt.len": "長さ (Lx)",
+        "rt.wid": "幅 (Ly)",
+        "rt.hei": "高さ (Lz)",
+        "rt.formula": "計算式",
+        "rt.form.sabine": "セービン式 (0.161 · V / A_tot)",
+        "rt.form.eyring": "アイリング式 (0.161 · V / (-S · ln(1 - ᾱ)))",
+        "rt.roomType": "部屋用途と目標・許容範囲",
+        "rt.type.studio": "スタジオ／コントロールルーム（約0.35 s）",
+        "rt.type.cinema": "ホームシアター（約0.45 s）",
+        "rt.type.office": "オフィス（約0.60 s）",
+        "rt.type.classroom": "教室（約0.75 s）",
+        "rt.type.rehearsal": "リハーサル室（約0.65 s）",
+        "rt.type.custom": "カスタム目標値（s）",
+        "rt.targetInput": "目標 RT60 (s)",
+        "rt.wallsAlpha": "壁 吸音率 (α_壁)",
+        "rt.ceilAlpha": "天井 吸音率 (α_天井)",
+        "rt.floorAlpha": "床 吸音率 (α_床)",
+        "rt.stat.rt60": "基準 RT60",
+        "rt.stat.vol": "室容積",
+        "rt.stat.abs": "総吸音力（Sabin）",
+        "rt.stat.avgAlpha": "平均吸音率 (ᾱ)",
+        "rt.curve.heading": "RT60 周波数カーブと目標許容帯域",
+        "rt.curve.title": "周波数別 RT60（水色＝施工前、緑＝施工後、帯＝目標 ±25%）",
+        "rt.sim.heading": "吸音・拡散 施工前／施工後シミュレーター（第2層）",
+        "rt.sim.layerType": "対策種別",
+        "rt.sim.abs": "広帯域吸音パネル",
+        "rt.sim.dif": "音響ディフューザー／ハイブリッド",
+        "rt.sim.surface": "追加する面",
+        "rt.surf.walls": "壁",
+        "rt.surf.ceiling": "天井",
+        "rt.surf.floor": "床",
+        "rt.sim.area": "追加面積",
+        "rt.sim.alpha": "追加層の α (0.05 – 1.0)",
+        "rt.cmp.before": "施工前 RT60",
+        "rt.cmp.after": "施工後 RT60",
+        "rt.cmp.needed": "目標到達に必要な面積",
+        "rt.cmp.targetReached": "目標値以下を達成済み",
+        "rt.cmp.moreAbsNeeded": "さらに高い α または面積が必要",
+        "rt.brk.heading": "面別 吸音内訳と反射バランス",
+        "rt.th.surf": "面",
+        "rt.th.area": "面積",
+        "rt.th.alpha": "実効 α",
+        "rt.th.sabins": "吸音力（Sabin）",
+        "rt.th.share": "比率と反射傾向",
+        "rt.note.highRefl": "反射多め／吸音少なめ",
+        "rt.note.modAbs": "中程度の吸音",
+        "rt.note.highAbs": "高い吸音寄与",
+        "rt.summary": "低域から高域まで残響バランスを整えるため、吸音と反射の配分を調整しましょう。",
+        "rt.badge": "Sabine · Eyring · 目標帯域",
+        "rt.g.h2": "RT60 解説：計算式・周波数カーブ・施工シミュレーション・面別内訳",
+        "rt.g.h3_1": "1. セービン式とアイリング式",
+        "rt.g.p_1": "吸音率が低〜中程度ならセービン式、平均吸音率が高い部屋ではアイリング式が適します。",
+        "rt.g.h3_2": "2. 周波数カーブ・施工前後・面別内訳",
+        "rt.g.p_2": "用途別目標帯域と周波数カーブを比較し、追加層の面積と面別吸音率を確認して残響を調整します。"
       }
     });
 
-    const WALL_ALPHA = {
-      concrete: 0.05,
-      drywall: 0.14,
-      wood: 0.25,
-      treated: 0.55,
-      studioHeavy: 0.78
+    const PRESET_TARGETS = {
+      studio: 0.35,
+      cinema: 0.45,
+      office: 0.60,
+      classroom: 0.75,
+      rehearsal: 0.65
     };
 
     const lenInput = document.getElementById("lenInput");
     const widInput = document.getElementById("widInput");
     const heiInput = document.getElementById("heiInput");
-    const wallTypeSelect = document.getElementById("wallTypeSelect");
-    const presetSelect = document.getElementById("presetSelect");
+    const formulaSelect = document.getElementById("formulaSelect");
+    const roomTypeSelect = document.getElementById("roomTypeSelect");
+    const targetRtInput = document.getElementById("targetRtInput");
+    const wallsAlphaInput = document.getElementById("wallsAlphaInput");
+    const ceilAlphaInput = document.getElementById("ceilAlphaInput");
+    const floorAlphaInput = document.getElementById("floorAlphaInput");
 
-    const sabineStat = document.getElementById("sabineStat");
-    const eyringStat = document.getElementById("eyringStat");
-    const dcStat = document.getElementById("dcStat");
-    const schroederStat = document.getElementById("schroederStat");
-    const rtTableBody = document.getElementById("rtTableBody");
-    const rtAdviceText = document.getElementById("rtAdviceText");
-    const rtTargetBadge = document.getElementById("rtTargetBadge");
+    const treatTypeSelect = document.getElementById("treatTypeSelect");
+    const treatSurfaceSelect = document.getElementById("treatSurfaceSelect");
+    const treatAreaInput = document.getElementById("treatAreaInput");
+    const treatAlphaInput = document.getElementById("treatAlphaInput");
 
-    const rtCanvas = document.getElementById("rtCanvas");
-    const rtCtx = rtCanvas.getContext("2d");
+    const rt60Stat = document.getElementById("rt60Stat");
+    const volStat = document.getElementById("volStat");
+    const absStat = document.getElementById("absStat");
+    const avgAlphaStat = document.getElementById("avgAlphaStat");
 
-    const PRESETS = {
-      control: { min: 0.25, max: 0.40, label: "0.25–0.40 s" },
-      vocal:   { min: 0.15, max: 0.30, label: "0.15–0.30 s" },
-      live:    { min: 0.50, max: 0.90, label: "0.50–0.90 s" }
-    };
+    const beforeRtVal = document.getElementById("beforeRtVal");
+    const beforeStatusSub = document.getElementById("beforeStatusSub");
+    const afterRtVal = document.getElementById("afterRtVal");
+    const afterDeltaSub = document.getElementById("afterDeltaSub");
+    const neededAreaVal = document.getElementById("neededAreaVal");
+    const neededSub = document.getElementById("neededSub");
+    const surfaceBreakdownBody = document.getElementById("surfaceBreakdownBody");
+    const rtSummaryText = document.getElementById("rtSummaryText");
+    const rtBadge = document.getElementById("rtBadge");
 
-    function drawDecayCurve(rtSabine, rtEyring, maxTime) {
-      const w = rtCanvas.width;
-      const h = rtCanvas.height;
-      rtCtx.clearRect(0, 0, w, h);
+    const curveCanvas = document.getElementById("rt60CurveCanvas");
+    const curveCtx = curveCanvas.getContext("2d");
 
-      const padL = 48, padR = 24, padT = 24, padB = 36;
+    function calcRt60FromAbs(volumeM3, totalAreaM2, totalSabins, avgAlpha, formula) {
+      if (totalSabins <= 0.001) return 9.99;
+      if (formula === "eyring") {
+        const clampedAlpha = Math.min(0.95, Math.max(0.01, avgAlpha));
+        const denom = -totalAreaM2 * Math.log(1 - clampedAlpha);
+        return denom > 0.001 ? (0.161 * volumeM3) / denom : 9.99;
+      }
+      return (0.161 * volumeM3) / totalSabins;
+    }
+
+    function calcNeededAreaM2(volumeM3, totalAreaM2, baseSabins, surfAreaM2, baseSurfAlpha, layerAlpha, targetRt, formula) {
+      if (targetRt <= 0.05) return 0;
+      const requiredSabins = (0.161 * volumeM3) / targetRt;
+      if (baseSabins >= requiredSabins) return null; // Already at or below target RT60
+
+      const maxAttachableArea = Math.min(surfAreaM2, 200);
+      const step = 0.25;
+      for (let a = 0; a <= maxAttachableArea; a += step) {
+        const effSurfAlpha = Math.min(0.99, baseSurfAlpha + (a / Math.max(0.1, surfAreaM2)) * layerAlpha * (1 - baseSurfAlpha * 0.4));
+        const addedSabins = a * layerAlpha * 0.85;
+        const testSabins = baseSabins + addedSabins;
+        const testAvgAlpha = Math.min(0.95, testSabins / Math.max(0.1, totalAreaM2));
+        const rtTest = calcRt60FromAbs(volumeM3, totalAreaM2, testSabins, testAvgAlpha, formula);
+        if (rtTest <= targetRt) return a;
+        void effSurfAlpha;
+      }
+      return -1; // Needs more than available surface or higher alpha
+    }
+
+    function drawRt60Curve(baseRt, afterRt, targetRt) {
+      const w = curveCanvas.width;
+      const h = curveCanvas.height;
+      curveCtx.clearRect(0, 0, w, h);
+
+      const padL = 48, padR = 24, padT = 32, padB = 30;
       const plotW = w - padL - padR;
       const plotH = h - padT - padB;
-      const tMax = Math.max(1.0, maxTime);
+      const baseY = padT + plotH;
 
-      const xForT = t => padL + (Math.min(t, tMax) / tMax) * plotW;
-      const yForDb = db => padT + (Math.abs(db) / 60) * plotH;
+      curveCtx.fillStyle = "#cbd5e1";
+      curveCtx.font = "12px system-ui, sans-serif";
+      curveCtx.fillText(WavingI18N.t("rt.curve.title"), padL, 16);
 
-      rtCtx.strokeStyle = "rgba(148, 163, 184, 0.16)";
-      rtCtx.fillStyle = "#94a3b8";
-      rtCtx.font = "11px system-ui, sans-serif";
-      [0, -20, -40, -60].forEach(db => {
-        const y = yForDb(db);
-        rtCtx.beginPath();
-        rtCtx.moveTo(padL, y);
-        rtCtx.lineTo(padL + plotW, y);
-        rtCtx.stroke();
-        rtCtx.fillText(`${db} dB`, 6, y + 4);
+      const bands = ["125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz", "4 kHz"];
+      const beforeFactors = [1.28, 1.12, 1.00, 0.94, 0.88, 0.78];
+      const afterFactors = [1.14, 0.96, 0.84, 0.78, 0.74, 0.66];
+
+      const beforePts = beforeFactors.map(f => Math.min(3.5, Math.max(0.05, baseRt * f)));
+      const afterPts = afterFactors.map(f => Math.min(3.5, Math.max(0.05, afterRt * f)));
+      const maxYVal = Math.max(1.2, targetRt * 1.45, ...beforePts, ...afterPts);
+
+      const yFor = val => baseY - (Math.min(maxYVal, val) / maxYVal) * plotH;
+
+      // Tolerance band around targetRt (+/- 25%)
+      const bandTop = yFor(targetRt * 1.25);
+      const bandBot = yFor(targetRt * 0.75);
+      curveCtx.fillStyle = "rgba(250, 204, 21, 0.14)";
+      curveCtx.fillRect(padL, bandTop, plotW, Math.max(4, bandBot - bandTop));
+
+      // Target dashed line
+      const yTarget = yFor(targetRt);
+      curveCtx.save();
+      curveCtx.strokeStyle = "#facc15";
+      curveCtx.setLineDash([5, 4]);
+      curveCtx.beginPath();
+      curveCtx.moveTo(padL, yTarget);
+      curveCtx.lineTo(padL + plotW, yTarget);
+      curveCtx.stroke();
+      curveCtx.restore();
+
+      // Axis & labels
+      curveCtx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+      curveCtx.beginPath();
+      curveCtx.moveTo(padL, baseY);
+      curveCtx.lineTo(padL + plotW, baseY);
+      curveCtx.stroke();
+
+      curveCtx.fillStyle = "#94a3b8";
+      curveCtx.font = "11px system-ui, sans-serif";
+      curveCtx.fillText(`${maxYVal.toFixed(1)}s`, 8, padT + 6);
+      curveCtx.fillText("0.0s", 14, baseY);
+
+      const xFor = idx => padL + (idx / (bands.length - 1)) * plotW;
+      bands.forEach((bLabel, idx) => {
+        curveCtx.fillText(bLabel, Math.max(padL, xFor(idx) - 18), baseY + 18);
       });
 
-      const steps = 4;
-      for (let i = 0; i <= steps; i++) {
-        const t = (tMax * i) / steps;
-        const x = xForT(t);
-        rtCtx.beginPath();
-        rtCtx.moveTo(x, padT);
-        rtCtx.lineTo(x, padT + plotH);
-        rtCtx.stroke();
-        rtCtx.fillText(`${t.toFixed(2)}s`, x - 12, padT + plotH + 20);
+      // Before curve
+      curveCtx.strokeStyle = "#38bdf8";
+      curveCtx.lineWidth = 2.2;
+      curveCtx.beginPath();
+      beforePts.forEach((val, idx) => {
+        const x = xFor(idx);
+        const y = yFor(val);
+        if (idx === 0) curveCtx.moveTo(x, y);
+        else curveCtx.lineTo(x, y);
+      });
+      curveCtx.stroke();
+
+      // After curve
+      curveCtx.strokeStyle = "#34d399";
+      curveCtx.lineWidth = 2.2;
+      curveCtx.beginPath();
+      afterPts.forEach((val, idx) => {
+        const x = xFor(idx);
+        const y = yFor(val);
+        if (idx === 0) curveCtx.moveTo(x, y);
+        else curveCtx.lineTo(x, y);
+      });
+      curveCtx.stroke();
+    }
+
+    function formatAreaDisplay(areaM2) {
+      if (WavingApp.getUnit() === "imperial") {
+        const sqFt = areaM2 * WavingApp.M_TO_FT * WavingApp.M_TO_FT;
+        return `${sqFt.toFixed(1)} ft²`;
       }
-
-      function plotSeries(rtVal, color, dashed) {
-        if (!isFinite(rtVal) || rtVal <= 0) return;
-        const slopeDbPerSec = -60 / rtVal;
-        rtCtx.save();
-        rtCtx.strokeStyle = color;
-        rtCtx.lineWidth = 2.5;
-        if (dashed) rtCtx.setLineDash([6, 4]);
-        rtCtx.beginPath();
-        const samples = 80;
-        for (let i = 0; i <= samples; i++) {
-          const t = (tMax * i) / samples;
-          const db = Math.max(-60, slopeDbPerSec * t);
-          const x = xForT(t);
-          const y = yForDb(db);
-          if (i === 0) rtCtx.moveTo(x, y);
-          else rtCtx.lineTo(x, y);
-        }
-        rtCtx.stroke();
-        rtCtx.restore();
-      }
-
-      plotSeries(rtSabine, "#38bdf8", false);
-      plotSeries(rtEyring, "#34d399", true);
-
-      rtCtx.fillStyle = "#38bdf8";
-      rtCtx.fillText(`Sabine (${rtSabine.toFixed(2)} s)`, padL + 10, padT + 14);
-      rtCtx.fillStyle = "#34d399";
-      rtCtx.fillText(`Eyring (${rtEyring.toFixed(2)} s)`, padL + 135, padT + 14);
+      return `${areaM2.toFixed(1)} m²`;
     }
 
     function update() {
-      const L = Math.max(0.5, WavingApp.toMeters(parseFloat(lenInput.value) || 5.2));
-      const W = Math.max(0.5, WavingApp.toMeters(parseFloat(widInput.value) || 4.0));
-      const H = Math.max(0.5, WavingApp.toMeters(parseFloat(heiInput.value) || 2.8));
-      const alpha = WALL_ALPHA[wallTypeSelect.value] ?? 0.14;
+      const lx = Math.max(0.5, WavingApp.toMeters(parseFloat(lenInput.value) || 5.50));
+      const ly = Math.max(0.5, WavingApp.toMeters(parseFloat(widInput.value) || 4.20));
+      const lz = Math.max(0.5, WavingApp.toMeters(parseFloat(heiInput.value) || 2.80));
+      const formula = formulaSelect.value;
 
-      const volM3 = L * W * H;
-      const areaM2 = 2 * (L * W + L * H + W * H);
-      const aSabineM2 = areaM2 * alpha;
-      const aEyringM2 = -areaM2 * Math.log(1 - alpha);
+      if (roomTypeSelect.value !== "custom" && PRESET_TARGETS[roomTypeSelect.value]) {
+        targetRtInput.value = PRESET_TARGETS[roomTypeSelect.value].toFixed(2);
+      }
+      const targetRt = Math.max(0.1, parseFloat(targetRtInput.value) || 0.35);
 
-      const rtSabine = (0.161 * volM3) / Math.max(0.01, aSabineM2);
-      const rtEyring = (0.161 * volM3) / Math.max(0.01, aEyringM2);
+      const aWalls = Math.min(1.0, Math.max(0.01, parseFloat(wallsAlphaInput.value) || 0.12));
+      const aCeil = Math.min(1.0, Math.max(0.01, parseFloat(ceilAlphaInput.value) || 0.20));
+      const aFloor = Math.min(1.0, Math.max(0.01, parseFloat(floorAlphaInput.value) || 0.08));
 
-      const dcM = 0.057 * Math.sqrt(volM3 / Math.max(0.05, rtEyring));
-      const schroederHz = 2000 * Math.sqrt(rtEyring / Math.max(0.1, volM3));
+      const volumeM3 = lx * ly * lz;
+      const areaWallsM2 = 2 * (lx + ly) * lz;
+      const areaCeilM2 = lx * ly;
+      const areaFloorM2 = lx * ly;
+      const totalAreaM2 = areaWallsM2 + areaCeilM2 + areaFloorM2;
 
-      sabineStat.textContent = `${rtSabine.toFixed(2)} s`;
-      eyringStat.textContent = `${rtEyring.toFixed(2)} s`;
-      dcStat.textContent = `${WavingApp.fromMeters(dcM).toFixed(2)} ${WavingApp.unitLabel()}`;
-      schroederStat.textContent = `${Math.round(schroederHz)} Hz`;
+      const sabWalls = areaWallsM2 * aWalls;
+      const sabCeil = areaCeilM2 * aCeil;
+      const sabFloor = areaFloorM2 * aFloor;
+      const baseSabins = sabWalls + sabCeil + sabFloor;
+      const baseAvgAlpha = baseSabins / totalAreaM2;
+      const baseRt = calcRt60FromAbs(volumeM3, totalAreaM2, baseSabins, baseAvgAlpha, formula);
 
-      const isMetric = WavingApp.getUnit() === "metric";
-      const volDisp = isMetric
-        ? `${volM3.toFixed(1)} m³`
-        : `${(volM3 * Math.pow(WavingApp.M_TO_FT, 3)).toFixed(0)} ft³`;
-      const areaDisp = isMetric
-        ? `${areaM2.toFixed(1)} m²`
-        : `${(areaM2 * Math.pow(WavingApp.M_TO_FT, 2)).toFixed(0)} ft²`;
-      const aSabineDisp = isMetric
-        ? `${aSabineM2.toFixed(2)} m² sabin`
-        : `${(aSabineM2 * Math.pow(WavingApp.M_TO_FT, 2)).toFixed(1)} sabin`;
-      const aEyringDisp = isMetric
-        ? `${aEyringM2.toFixed(2)} m² sabin`
-        : `${(aEyringM2 * Math.pow(WavingApp.M_TO_FT, 2)).toFixed(1)} sabin`;
+      // Second layer simulation
+      const layerType = treatTypeSelect.value;
+      const layerSurf = treatSurfaceSelect.value;
+      const rawAddedArea = Math.max(0, parseFloat(treatAreaInput.value) || 0);
+      const addedAreaM2 = WavingApp.getUnit() === "imperial"
+        ? rawAddedArea / (WavingApp.M_TO_FT * WavingApp.M_TO_FT)
+        : rawAddedArea;
+      const rawLayerAlpha = Math.min(1.0, Math.max(0.05, parseFloat(treatAlphaInput.value) || 0.80));
+      const effLayerAlpha = layerType === "diffuser" ? Math.min(0.45, rawLayerAlpha * 0.45) : rawLayerAlpha;
 
-      rtTableBody.innerHTML = `
-        <tr>
-          <td><strong>${WavingI18N.t("rt.row.alpha")}</strong></td>
-          <td>${alpha.toFixed(2)}</td>
-          <td>${WavingI18N.t("rt.interp.alpha")}</td>
-        </tr>
-        <tr>
-          <td><strong>${WavingI18N.t("rt.row.vol")}</strong></td>
-          <td>${volDisp}</td>
-          <td>${WavingI18N.t("rt.interp.vol")}</td>
-        </tr>
-        <tr>
-          <td><strong>${WavingI18N.t("rt.row.area")}</strong></td>
-          <td>${areaDisp}</td>
-          <td>${WavingI18N.t("rt.interp.area")}</td>
-        </tr>
-        <tr>
-          <td><strong>${WavingI18N.t("rt.row.aSabine")}</strong></td>
-          <td>${aSabineDisp}</td>
-          <td>${WavingI18N.t("rt.interp.abs")}</td>
-        </tr>
-        <tr>
-          <td><strong>${WavingI18N.t("rt.row.aEyring")}</strong></td>
-          <td>${aEyringDisp}</td>
-          <td>${WavingI18N.t("rt.interp.abs")}</td>
-        </tr>
-        <tr>
-          <td><strong>${WavingI18N.t("rt.row.t20")}</strong></td>
-          <td>${(rtEyring / 3).toFixed(2)} s</td>
-          <td>${WavingI18N.t("rt.interp.t20")}</td>
-        </tr>
-      `;
+      const surfAreaMap = { walls: areaWallsM2, ceiling: areaCeilM2, floor: areaFloorM2 };
+      const targetSurfAreaM2 = surfAreaMap[layerSurf] || areaWallsM2;
+      const clampedLayerM2 = Math.min(addedAreaM2, targetSurfAreaM2);
+      const extraSabins = clampedLayerM2 * effLayerAlpha;
 
-      const preset = PRESETS[presetSelect.value] || PRESETS.control;
-      rtTargetBadge.textContent = `${WavingI18N.t("rt.target.label")}: ${preset.label}`;
-      if (rtEyring < preset.min) {
-        rtAdviceText.textContent = WavingI18N.t("rt.advice.dry");
-      } else if (rtEyring > preset.max) {
-        rtAdviceText.textContent = WavingI18N.t("rt.advice.live");
+      const afterSabins = baseSabins + extraSabins;
+      const afterAvgAlpha = afterSabins / totalAreaM2;
+      const afterRt = calcRt60FromAbs(volumeM3, totalAreaM2, afterSabins, afterAvgAlpha, formula);
+
+      const neededM2 = calcNeededAreaM2(
+        volumeM3,
+        totalAreaM2,
+        baseSabins,
+        targetSurfAreaM2,
+        layerSurf === "walls" ? aWalls : (layerSurf === "ceiling" ? aCeil : aFloor),
+        effLayerAlpha,
+        targetRt,
+        formula
+      );
+
+      // Stats
+      rt60Stat.textContent = `${baseRt.toFixed(2)} s`;
+      if (WavingApp.getUnit() === "imperial") {
+        const volFt3 = volumeM3 * Math.pow(WavingApp.M_TO_FT, 3);
+        volStat.textContent = `${volFt3.toFixed(1)} ft³`;
       } else {
-        rtAdviceText.textContent = WavingI18N.t("rt.advice.ok");
+        volStat.textContent = `${volumeM3.toFixed(1)} m³`;
+      }
+      absStat.textContent = `${baseSabins.toFixed(1)}`;
+      avgAlphaStat.textContent = `${baseAvgAlpha.toFixed(2)}`;
+
+      // Before / After cards
+      beforeRtVal.textContent = `${baseRt.toFixed(2)} s`;
+      beforeStatusSub.textContent = `Target: ${targetRt.toFixed(2)} s`;
+
+      afterRtVal.textContent = `${afterRt.toFixed(2)} s`;
+      const deltaRt = afterRt - baseRt;
+      afterDeltaSub.textContent = `${deltaRt <= 0 ? "" : "+"}${deltaRt.toFixed(2)} s`;
+
+      if (neededM2 === null) {
+        neededAreaVal.textContent = "0.0 " + (WavingApp.getUnit() === "imperial" ? "ft²" : "m²");
+        neededSub.textContent = WavingI18N.t("rt.cmp.targetReached");
+      } else if (neededM2 < 0) {
+        neededAreaVal.textContent = "—";
+        neededSub.textContent = WavingI18N.t("rt.cmp.moreAbsNeeded");
+      } else {
+        neededAreaVal.textContent = formatAreaDisplay(neededM2);
+        neededSub.textContent = `≤ ${targetRt.toFixed(2)} s`;
       }
 
-      const maxPlotTime = Math.max(1.2, Math.ceil(Math.max(rtSabine, rtEyring) * 1.25 * 10) / 10);
-      drawDecayCurve(rtSabine, rtEyring, maxPlotTime);
+      // Surface breakdown table
+      const rows = [
+        {
+          label: WavingI18N.t("rt.surf.walls"),
+          areaM2: areaWallsM2,
+          alpha: layerSurf === "walls" ? Math.min(0.99, (sabWalls + extraSabins) / Math.max(0.1, areaWallsM2)) : aWalls,
+          sabins: layerSurf === "walls" ? sabWalls + extraSabins : sabWalls
+        },
+        {
+          label: WavingI18N.t("rt.surf.ceiling"),
+          areaM2: areaCeilM2,
+          alpha: layerSurf === "ceiling" ? Math.min(0.99, (sabCeil + extraSabins) / Math.max(0.1, areaCeilM2)) : aCeil,
+          sabins: layerSurf === "ceiling" ? sabCeil + extraSabins : sabCeil
+        },
+        {
+          label: WavingI18N.t("rt.surf.floor"),
+          areaM2: areaFloorM2,
+          alpha: layerSurf === "floor" ? Math.min(0.99, (sabFloor + extraSabins) / Math.max(0.1, areaFloorM2)) : aFloor,
+          sabins: layerSurf === "floor" ? sabFloor + extraSabins : sabFloor
+        }
+      ];
+
+      surfaceBreakdownBody.innerHTML = rows.map(r => {
+        const sharePct = afterSabins > 0 ? ((r.sabins / afterSabins) * 100).toFixed(0) : "0";
+        const note = r.alpha < 0.15
+          ? WavingI18N.t("rt.note.highRefl")
+          : (r.alpha < 0.35 ? WavingI18N.t("rt.note.modAbs") : WavingI18N.t("rt.note.highAbs"));
+        return `
+          <tr>
+            <td><strong>${r.label}</strong></td>
+            <td>${formatAreaDisplay(r.areaM2)}</td>
+            <td>${r.alpha.toFixed(2)}</td>
+            <td>${r.sabins.toFixed(1)}</td>
+            <td>${sharePct}% · ${note}</td>
+          </tr>
+        `;
+      }).join("");
+
+      rtSummaryText.textContent = WavingI18N.t("rt.summary");
+      rtBadge.textContent = WavingI18N.t("rt.badge");
+
+      drawRt60Curve(baseRt, afterRt, targetRt);
     }
 
     WavingApp.onUnitChange((nextUnit, prevUnit) => {
       const toM = v => prevUnit === "metric" ? v : v / WavingApp.M_TO_FT;
-      lenInput.value = WavingApp.fromMeters(toM(parseFloat(lenInput.value) || 5.2)).toFixed(2);
-      widInput.value = WavingApp.fromMeters(toM(parseFloat(widInput.value) || 4.0)).toFixed(2);
-      heiInput.value = WavingApp.fromMeters(toM(parseFloat(heiInput.value) || 2.8)).toFixed(2);
+      [lenInput, widInput, heiInput].forEach(inp => {
+        const val = parseFloat(inp.value) || 3.0;
+        inp.value = WavingApp.fromMeters(toM(val)).toFixed(2);
+      });
+      const areaVal = parseFloat(treatAreaInput.value) || 0;
+      const areaM2 = prevUnit === "metric" ? areaVal : areaVal / (WavingApp.M_TO_FT * WavingApp.M_TO_FT);
+      treatAreaInput.value = nextUnit === "imperial"
+        ? (areaM2 * WavingApp.M_TO_FT * WavingApp.M_TO_FT).toFixed(1)
+        : areaM2.toFixed(1);
       update();
     });
 
@@ -600,11 +920,15 @@
 
     document.addEventListener("DOMContentLoaded", () => {
       if (WavingApp.getUnit() === "imperial") {
-        lenInput.value = WavingApp.fromMeters(5.2).toFixed(2);
-        widInput.value = WavingApp.fromMeters(4.0).toFixed(2);
-        heiInput.value = WavingApp.fromMeters(2.8).toFixed(2);
+        lenInput.value = WavingApp.fromMeters(5.50).toFixed(2);
+        widInput.value = WavingApp.fromMeters(4.20).toFixed(2);
+        heiInput.value = WavingApp.fromMeters(2.80).toFixed(2);
       }
-      [lenInput, widInput, heiInput, wallTypeSelect, presetSelect].forEach(el => el.addEventListener("input", update));
+      [
+        lenInput, widInput, heiInput, formulaSelect, roomTypeSelect, targetRtInput,
+        wallsAlphaInput, ceilAlphaInput, floorAlphaInput,
+        treatTypeSelect, treatSurfaceSelect, treatAreaInput, treatAlphaInput
+      ].forEach(el => el.addEventListener("input", update));
       update();
     });
   </script>
