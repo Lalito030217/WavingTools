@@ -1,59 +1,48 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SBIR Calculator — WavingTools</title>
+  <title>SBIR Calculator (Speaker Boundary Interference) — WavingTools</title>
+  <meta name="description" content="Calculate Speaker Boundary Interference Response (SBIR) cancellations and reinforcements across all 6 room boundaries with temperature-adjusted speed of sound." />
   <link rel="stylesheet" href="../assets/styles.css" />
   <style>
-    .sbir-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 14px;
-      margin-top: 14px;
-    }
-    .summary-strip {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      margin: 16px 0;
-    }
-    .stat {
-      padding: 12px 14px;
+    .eq-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin: 14px 0;
+      padding: 12px 16px;
       border-radius: 10px;
-      background: rgba(15, 23, 42, 0.55);
+      background: rgba(15, 23, 42, 0.65);
       border: 1px solid rgba(148, 163, 184, 0.22);
-    }
-    .stat .k {
-      font-size: 0.78rem;
-      color: #94a3b8;
-      margin-bottom: 4px;
-    }
-    .stat .v {
-      font-size: 1.15rem;
-      font-weight: 700;
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 1.06rem;
       color: #f8fafc;
+      overflow-x: auto;
+    }
+    .eq-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.15;
+    }
+    .eq-frac > span:first-child {
+      padding: 0 5px 2px;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    .eq-frac > span:last-child {
+      padding: 2px 5px 0;
     }
     .sub-heading {
-      margin-top: 22px;
+      margin-top: 20px;
       margin-bottom: 8px;
       font-size: 1.02rem;
       color: #e2e8f0;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 8px;
-      font-size: 0.9rem;
-    }
-    th, td {
-      padding: 9px 10px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
-      text-align: left;
-    }
-    th {
-      color: #cbd5e1;
-      font-weight: 600;
     }
   </style>
 </head>
@@ -61,159 +50,406 @@
   <div class="wrap">
     <header class="topbar">
       <a class="brand" href="../index.html">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round">
+            <path d="M2 12h3l2-6 4 12 4-9 2 3h5"/>
+          </svg>
+        </span>
         <span>WAVINGTOOLS</span>
         <span class="brand-badge">SBIR</span>
       </a>
+
       <div class="nav-right">
-        <a class="back-link" href="../index.html">← All Tools</a>
+        <a class="back-link" href="../index.html" data-i18n="nav.allTools">← All Tools</a>
+
+        <div class="lang-switcher" role="group" aria-label="Language selector">
+          <button class="lang-btn active" type="button" data-lang="en" title="English" aria-label="English">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#1e3a8a"/>
+              <path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#ffffff" stroke-width="1.3"/>
+              <rect width="11" height="9" fill="#1e3a8a"/>
+              <circle cx="3.5" cy="3" r="0.8" fill="#ffffff"/>
+              <circle cx="7.5" cy="3" r="0.8" fill="#ffffff"/>
+              <circle cx="5.5" cy="6" r="0.8" fill="#ffffff"/>
+            </svg>
+          </button>
+          <button class="lang-btn" type="button" data-lang="es" title="Español" aria-label="Español">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="4" y="0" fill="#dc2626"/>
+              <rect width="24" height="8" y="4" fill="#facc15"/>
+              <rect width="24" height="4" y="12" fill="#dc2626"/>
+            </svg>
+          </button>
+          <button class="lang-btn" type="button" data-lang="pt" title="Português" aria-label="Português">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#16a34a"/>
+              <polygon points="12,2 21,8 12,14 3,8" fill="#facc15"/>
+              <circle cx="12" cy="8" r="3.4" fill="#1d4ed8"/>
+            </svg>
+          </button>
+          <button class="lang-btn" type="button" data-lang="it" title="Italiano" aria-label="Italiano">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="8" height="16" x="0" fill="#16a34a"/>
+              <rect width="8" height="16" x="8" fill="#ffffff"/>
+              <rect width="8" height="16" x="16" fill="#dc2626"/>
+            </svg>
+          </button>
+          <button class="lang-btn" type="button" data-lang="ja" title="日本語" aria-label="日本語">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#ffffff"/>
+              <circle cx="12" cy="8" r="4.2" fill="#dc2626"/>
+            </svg>
+          </button>
+        </div>
+
         <div class="unit-toggle" role="group" aria-label="Unit system">
-          <button id="btnMetric" class="active" type="button">Metric (m)</button>
-          <button id="btnImperial" type="button">Imperial (ft)</button>
+          <button id="btnMetric" class="active" type="button" data-i18n="unit.metric">Metric (m)</button>
+          <button id="btnImperial" type="button" data-i18n="unit.imperial">Imperial (ft)</button>
         </div>
       </div>
     </header>
 
     <section class="hero">
-      <h1>SBIR — Speaker Boundary Interference Response</h1>
-      <p>Interferencia hacia los 6 límites de la sala, cancelaciones $\lambda/4$ y múltiplos impares ($3f$, $5f$), refuerzos ($c / 2d$) y velocidad del sonido según temperatura.</p>
+      <h1 data-i18n="sbir.title">SBIR — Speaker Boundary Interference Response</h1>
+      <p data-i18n="sbir.subtitle">Calculate quarter-wavelength cancellations (λ/4), odd harmonics (3f, 5f), reinforcements (c / 2d), and distances across all 6 room boundaries.</p>
     </section>
 
     <section class="card">
-      <div class="sbir-grid">
+      <div class="grid-inputs">
         <label>
-          <span>Largo de sala (Lx) (<span class="u-len">m</span>)</span>
+          <span><span data-i18n="sbir.dist">Boundary Distance (d)</span> (<span class="u-len">m</span>)</span>
+          <input id="distInput" type="number" step="0.02" min="0.05" max="20" value="0.90" />
+        </label>
+        <label>
+          <span><span data-i18n="sbir.roomLen">Room Length (Lx)</span> (<span class="u-len">m</span>)</span>
           <input id="roomLenInput" type="number" step="0.05" min="1" max="50" value="5.50" />
         </label>
         <label>
-          <span>Ancho de sala (Ly) (<span class="u-len">m</span>)</span>
+          <span><span data-i18n="sbir.roomWid">Room Width (Ly)</span> (<span class="u-len">m</span>)</span>
           <input id="roomWidInput" type="number" step="0.05" min="1" max="50" value="4.20" />
         </label>
         <label>
-          <span>Alto de sala (Lz) (<span class="u-len">m</span>)</span>
+          <span><span data-i18n="sbir.roomHei">Room Height (Lz)</span> (<span class="u-len">m</span>)</span>
           <input id="roomHeiInput" type="number" step="0.05" min="1" max="20" value="2.80" />
         </label>
         <label>
-          <span>Woofer a pared frontal (d_front) (<span class="u-len">m</span>)</span>
-          <input id="dFrontInput" type="number" step="0.02" min="0.05" max="30" value="0.90" />
-        </label>
-        <label>
-          <span>Woofer a pared lateral izq. (d_left) (<span class="u-len">m</span>)</span>
+          <span><span data-i18n="sbir.dLeft">Woofer to Left Wall</span> (<span class="u-len">m</span>)</span>
           <input id="dLeftInput" type="number" step="0.02" min="0.05" max="30" value="1.10" />
         </label>
         <label>
-          <span>Altura centro acústico woofer (d_floor) (<span class="u-len">m</span>)</span>
+          <span><span data-i18n="sbir.dFloor">Woofer Height (Floor)</span> (<span class="u-len">m</span>)</span>
           <input id="dFloorInput" type="number" step="0.02" min="0.05" max="15" value="1.05" />
         </label>
         <label>
-          <span>Temperatura (°C)</span>
-          <input id="tempCInput" type="number" step="0.5" min="-20" max="50" value="20" />
+          <span data-i18n="sbir.temp">Temperature (°C)</span>
+          <input id="tempInput" type="number" step="0.5" min="-20" max="50" value="20" />
         </label>
       </div>
 
       <div class="summary-strip">
         <div class="stat">
-          <div class="k">Velocidad del sonido (c)</div>
-          <div class="v" id="speedOfSoundStat">-</div>
+          <div class="k" data-i18n="sbir.stat.null">Primary Null (λ/4)</div>
+          <div class="v" id="nullFreqStat">-</div>
         </div>
         <div class="stat">
-          <div class="k">Distancia pared trasera (d_rear)</div>
-          <div class="v" id="dRearStat">-</div>
+          <div class="k" data-i18n="sbir.stat.peak">First Reinforcement (c / 2d)</div>
+          <div class="v" id="peakFreqStat">-</div>
         </div>
         <div class="stat">
-          <div class="k">Distancia pared lateral der. (d_right)</div>
-          <div class="v" id="dRightStat">-</div>
+          <div class="k" data-i18n="sbir.stat.c">Speed of Sound (c)</div>
+          <div class="v" id="speedStat">-</div>
         </div>
         <div class="stat">
-          <div class="k">Distancia al techo (d_ceil)</div>
-          <div class="v" id="dCeilStat">-</div>
+          <div class="k" data-i18n="sbir.stat.path">Path Difference (2d)</div>
+          <div class="v" id="pathDiffStat">-</div>
         </div>
       </div>
 
-      <h3 class="sub-heading">6 Límites: Cancelaciones $\lambda/4$, Múltiplos Impares ($3f$, $5f$) y Refuerzos ($c / 2d$)</h3>
+      <h3 class="sub-heading" data-i18n="sbir.six.heading">All 6 Room Boundaries: λ/4 Cancellations, Odd Harmonics (3f, 5f) & Reinforcements (c / 2d)</h3>
       <table>
         <thead>
           <tr>
-            <th>Límite</th>
-            <th>Distancia ($d$)</th>
-            <th>Cancelación $\lambda/4$ ($f_c$)</th>
-            <th>3° Armónico ($3f_c$)</th>
-            <th>5° Armónico ($5f_c$)</th>
-            <th>Refuerzo ($c / 2d$)</th>
+            <th data-i18n="sbir.th.bound">Boundary</th>
+            <th data-i18n="sbir.th.d">Distance (d)</th>
+            <th data-i18n="sbir.th.null1">Null f (λ/4)</th>
+            <th data-i18n="sbir.th.null3">3f Null</th>
+            <th data-i18n="sbir.th.null5">5f Null</th>
+            <th data-i18n="sbir.th.reinf">Reinforcement (c / 2d)</th>
           </tr>
         </thead>
-        <tbody id="sbirBoundariesBody"></tbody>
+        <tbody id="sixBoundariesBody"></tbody>
       </table>
+
+      <div class="cta-box">
+        <div id="sbirSummaryText"></div>
+        <span class="cta-btn" id="sbirBadge"></span>
+      </div>
     </section>
+
+    <article class="card guide">
+      <h2 data-i18n="sbir.g.h2">SBIR Guide: Boundary Reflections, Quarter-Wavelength Cancellations & 6-Wall Analysis</h2>
+
+      <h3 data-i18n="sbir.g.h3_1">1. Quarter-Wavelength Nulls, Odd Multiples & Reinforcements</h3>
+      <div class="eq-box" role="math" aria-label="SBIR null and reinforcement equations">
+        <span><i>f</i><sub>null, n</sub> =</span>
+        <span class="eq-frac"><span>(2<i>n</i> &minus; 1) &middot; <i>c</i></span><span>4<i>d</i></span></span>
+        <span>&nbsp;&nbsp;|&nbsp;&nbsp; <i>f</i><sub>reinf</sub> =</span>
+        <span class="eq-frac"><span><i>c</i></span><span>2<i>d</i></span></span>
+      </div>
+      <p data-i18n="sbir.g.p_1">
+        When a reflected wave travels an extra distance of 2d and arrives inverted or phase-shifted relative to the direct wave, destructive cancellations occur at f = c / (4d) and odd multiples (3f, 5f), while constructive reinforcements occur around f = c / (2d). Ambient temperature adjusts the speed of sound (c ≈ 331.3 + 0.606 · T).
+      </p>
+
+      <h3 data-i18n="sbir.g.h3_2">2. All Six Room Boundaries</h3>
+      <p data-i18n="sbir.g.p_2">
+        Each monitor or subwoofer interacts with six room surfaces: front wall, left wall, right wall (width minus left distance), rear wall (length minus front distance), floor, and ceiling (height minus floor distance).
+      </p>
+    </article>
+
+    <footer>
+      <span data-i18n="footer.tagline">100% Client-Side · Acoustic & Studio Engineering Utilities</span>
+      <a class="back-link" href="../index.html" data-i18n="nav.backHome">Back to Home</a>
+    </footer>
   </div>
 
+  <script src="../assets/app.js"></script>
+  <script src="../assets/i18n.js"></script>
   <script>
-    const M_TO_FT = 3.280839895;
-    let currentUnit = "metric";
+    WavingI18N.extend({
+      en: {
+        "sbir.title": "SBIR — Speaker Boundary Interference Response",
+        "sbir.subtitle": "Calculate quarter-wavelength cancellations (λ/4), odd harmonics (3f, 5f), reinforcements (c / 2d), and distances across all 6 room boundaries.",
+        "sbir.dist": "Front Wall Distance (d_front)",
+        "sbir.roomLen": "Room Length (Lx)",
+        "sbir.roomWid": "Room Width (Ly)",
+        "sbir.roomHei": "Room Height (Lz)",
+        "sbir.dLeft": "Woofer to Left Wall",
+        "sbir.dFloor": "Woofer Height (Floor)",
+        "sbir.temp": "Temperature (°C)",
+        "sbir.stat.null": "Primary Null (λ/4)",
+        "sbir.stat.peak": "First Reinforcement (c / 2d)",
+        "sbir.stat.c": "Speed of Sound (c)",
+        "sbir.stat.path": "Path Difference (2d)",
+        "sbir.six.heading": "All 6 Room Boundaries: λ/4 Cancellations, Odd Harmonics (3f, 5f) & Reinforcements (c / 2d)",
+        "sbir.th.bound": "Boundary",
+        "sbir.th.d": "Distance (d)",
+        "sbir.th.null1": "Null f (λ/4)",
+        "sbir.th.null3": "3f Null",
+        "sbir.th.null5": "5f Null",
+        "sbir.th.reinf": "Reinforcement (c / 2d)",
+        "sbir.b.front": "Front Wall",
+        "sbir.b.left": "Left Wall",
+        "sbir.b.right": "Right Wall",
+        "sbir.b.rear": "Rear Wall",
+        "sbir.b.floor": "Floor",
+        "sbir.b.ceil": "Ceiling",
+        "sbir.summary": "Varying boundary distances spreads nulls and reinforcements instead of stacking them at one frequency.",
+        "sbir.badge": "6 Boundaries · λ/4 & 3f/5f",
+        "sbir.g.h2": "SBIR Guide: Boundary Reflections, Quarter-Wavelength Cancellations & 6-Wall Analysis",
+        "sbir.g.h3_1": "1. Quarter-Wavelength Nulls, Odd Multiples & Reinforcements",
+        "sbir.g.p_1": "When a reflected wave travels an extra distance of 2d and arrives out of phase with the direct wave, cancellations occur at f = c / (4d) and odd multiples (3f, 5f), while reinforcements occur around f = c / (2d). Temperature adjusts the speed of sound (c ≈ 331.3 + 0.606 · T).",
+        "sbir.g.h3_2": "2. All Six Room Boundaries",
+        "sbir.g.p_2": "Each monitor or subwoofer interacts with front, left, right, rear, floor, and ceiling boundaries."
+      },
+      es: {
+        "sbir.title": "SBIR — Respuesta de Interferencia por Límites de Sala",
+        "sbir.subtitle": "Calculá cancelaciones de cuarto de onda (λ/4), múltiplos impares (3f, 5f), refuerzos (c / 2d) y distancias a los 6 límites de la sala.",
+        "sbir.dist": "Distancia a pared frontal (d_frontal)",
+        "sbir.roomLen": "Largo de sala (Lx)",
+        "sbir.roomWid": "Ancho de sala (Ly)",
+        "sbir.roomHei": "Alto de sala (Lz)",
+        "sbir.dLeft": "Woofer a pared lateral izq.",
+        "sbir.dFloor": "Altura woofer al piso",
+        "sbir.temp": "Temperatura (°C)",
+        "sbir.stat.null": "Cancelación principal (λ/4)",
+        "sbir.stat.peak": "Primer refuerzo (c / 2d)",
+        "sbir.stat.c": "Velocidad del sonido (c)",
+        "sbir.stat.path": "Diferencia de camino (2d)",
+        "sbir.six.heading": "Los 6 Límites de la Sala: Cancelaciones λ/4, Múltiplos Impares (3f, 5f) y Refuerzos (c / 2d)",
+        "sbir.th.bound": "Límite",
+        "sbir.th.d": "Distancia (d)",
+        "sbir.th.null1": "Cancelación f (λ/4)",
+        "sbir.th.null3": "3f Cancelación",
+        "sbir.th.null5": "5f Cancelación",
+        "sbir.th.reinf": "Refuerzo (c / 2d)",
+        "sbir.b.front": "Pared frontal",
+        "sbir.b.left": "Pared lateral izquierda",
+        "sbir.b.right": "Pared lateral derecha",
+        "sbir.b.rear": "Pared trasera",
+        "sbir.b.floor": "Piso",
+        "sbir.b.ceil": "Techo",
+        "sbir.summary": "Evitar distancias idénticas entre límites reparte cancelaciones y refuerzos en distintas frecuencias.",
+        "sbir.badge": "6 Límites · λ/4 y 3f/5f",
+        "sbir.g.h2": "Guía SBIR: Reflexiones en Límites, Cancelaciones λ/4 y Análisis en los 6 Planos",
+        "sbir.g.h3_1": "1. Cancelaciones λ/4, múltiplos impares y refuerzos",
+        "sbir.g.p_1": "Al recorrer una diferencia de camino de 2d, aparecen cancelaciones en f = c / (4d) y sus múltiplos impares (3f, 5f), y refuerzos en f = c / (2d), ajustando la velocidad del sonido según la temperatura (c ≈ 331,3 + 0,606 · T).",
+        "sbir.g.h3_2": "2. Los 6 límites de la sala",
+        "sbir.g.p_2": "El centro acústico del woofer rebota contra pared frontal, lateral izquierda, lateral derecha, trasera, piso y techo."
+      },
+      pt: {
+        "sbir.title": "SBIR — Interferência por Limites da Sala",
+        "sbir.subtitle": "Calcule cancelamentos em quarto de onda (λ/4), múltiplos ímpares (3f, 5f), reforços (c / 2d) e distâncias aos 6 limites da sala.",
+        "sbir.dist": "Distância parede frontal (d)",
+        "sbir.roomLen": "Comprimento da sala (Lx)",
+        "sbir.roomWid": "Largura da sala (Ly)",
+        "sbir.roomHei": "Altura da sala (Lz)",
+        "sbir.dLeft": "Woofer à parede esquerda",
+        "sbir.dFloor": "Altura do woofer ao piso",
+        "sbir.temp": "Temperatura (°C)",
+        "sbir.stat.null": "Cancelamento principal (λ/4)",
+        "sbir.stat.peak": "Primeiro reforço (c / 2d)",
+        "sbir.stat.c": "Velocidade do som (c)",
+        "sbir.stat.path": "Diferença de caminho (2d)",
+        "sbir.six.heading": "6 Limites da Sala: Cancelamentos λ/4, Ímpares (3f, 5f) e Reforços (c / 2d)",
+        "sbir.th.bound": "Limite",
+        "sbir.th.d": "Distância (d)",
+        "sbir.th.null1": "Cancelamento f (λ/4)",
+        "sbir.th.null3": "3f Cancelamento",
+        "sbir.th.null5": "5f Cancelamento",
+        "sbir.th.reinf": "Reforço (c / 2d)",
+        "sbir.b.front": "Parede frontal",
+        "sbir.b.left": "Parede lateral esquerda",
+        "sbir.b.right": "Parede lateral direita",
+        "sbir.b.rear": "Parede traseira",
+        "sbir.b.floor": "Piso",
+        "sbir.b.ceil": "Teto",
+        "sbir.summary": "Variar distâncias evita concentrar cancelamentos e reforços na mesma frequência.",
+        "sbir.badge": "6 Limites · λ/4 e 3f/5f",
+        "sbir.g.h2": "Guia SBIR: Reflexões nos Limites, Quarto de Onda e 6 Superfícies",
+        "sbir.g.h3_1": "1. Cancelamentos λ/4, múltiplos ímpares e reforços",
+        "sbir.g.p_1": "Com diferença de caminho 2d, ocorrem cancelamentos em f = c / (4d), 3f, 5f e reforços em f = c / (2d) conforme a temperatura.",
+        "sbir.g.h3_2": "2. Os 6 limites da sala",
+        "sbir.g.p_2": "Inclui parede frontal, esquerda, direita, traseira, piso e teto."
+      },
+      it: {
+        "sbir.title": "SBIR — Interferenza da Superfici di Confine",
+        "sbir.subtitle": "Calcola cancellazioni a un quarto d'onda (λ/4), multipli dispari (3f, 5f), rinforzi (c / 2d) e distanze sui 6 lati.",
+        "sbir.dist": "Distanza parete frontale (d)",
+        "sbir.roomLen": "Lunghezza stanza (Lx)",
+        "sbir.roomWid": "Larghezza stanza (Ly)",
+        "sbir.roomHei": "Altezza stanza (Lz)",
+        "sbir.dLeft": "Woofer a parete sinistra",
+        "sbir.dFloor": "Altezza woofer da pavimento",
+        "sbir.temp": "Temperatura (°C)",
+        "sbir.stat.null": "Cancellazione principale (λ/4)",
+        "sbir.stat.peak": "Primo rinforzo (c / 2d)",
+        "sbir.stat.c": "Velocità del suono (c)",
+        "sbir.stat.path": "Differenza di cammino (2d)",
+        "sbir.six.heading": "6 Confini della Stanza: Cancellazioni λ/4, Dispari (3f, 5f) e Rinforzi (c / 2d)",
+        "sbir.th.bound": "Confine",
+        "sbir.th.d": "Distanza (d)",
+        "sbir.th.null1": "Cancellazione f (λ/4)",
+        "sbir.th.null3": "3f Cancellazione",
+        "sbir.th.null5": "5f Cancellazione",
+        "sbir.th.reinf": "Rinforzo (c / 2d)",
+        "sbir.b.front": "Parete frontale",
+        "sbir.b.left": "Parete laterale sinistra",
+        "sbir.b.right": "Parete laterale destra",
+        "sbir.b.rear": "Parete posteriore",
+        "sbir.b.floor": "Pavimento",
+        "sbir.b.ceil": "Soffitto",
+        "sbir.summary": "Distribuire le distanze evita di sommare cancellazioni e rinforzi sulle stesse frequenze.",
+        "sbir.badge": "6 Confini · λ/4 e 3f/5f",
+        "sbir.g.h2": "Guida SBIR: Riflessioni sui Confini, Quarto d'Onda e 6 Superfici",
+        "sbir.g.h3_1": "1. Cancellazioni λ/4, multipli dispari e rinforzi",
+        "sbir.g.p_1": "Con differenza di cammino 2d si hanno cancellazioni a f = c / (4d), 3f, 5f e rinforzi a f = c / (2d) in funzione della temperatura.",
+        "sbir.g.h3_2": "2. I 6 confini della stanza",
+        "sbir.g.p_2": "Analizza parete frontale, sinistra, destra, posteriore, pavimento e soffitto."
+      },
+      ja: {
+        "sbir.title": "SBIR — スピーカー境界干渉計算機",
+        "sbir.subtitle": "1/4波長キャンセル（λ/4）、奇数倍（3f, 5f）、強め合い（c / 2d）、および6面境界までの距離を算出します。",
+        "sbir.dist": "フロント壁までの距離 (d)",
+        "sbir.roomLen": "部屋の長さ (Lx)",
+        "sbir.roomWid": "部屋の幅 (Ly)",
+        "sbir.roomHei": "部屋の高さ (Lz)",
+        "sbir.dLeft": "左壁までの距離",
+        "sbir.dFloor": "床からの高さ",
+        "sbir.temp": "気温 (°C)",
+        "sbir.stat.null": "基本キャンセル（λ/4）",
+        "sbir.stat.peak": "最初の強め合い（c / 2d）",
+        "sbir.stat.c": "音速 (c)",
+        "sbir.stat.path": "経路差 (2d)",
+        "sbir.six.heading": "6面境界の λ/4 キャンセル・奇数倍（3f, 5f）・強め合い（c / 2d）",
+        "sbir.th.bound": "境界",
+        "sbir.th.d": "距離 (d)",
+        "sbir.th.null1": "キャンセル f (λ/4)",
+        "sbir.th.null3": "3f キャンセル",
+        "sbir.th.null5": "5f キャンセル",
+        "sbir.th.reinf": "強め合い (c / 2d)",
+        "sbir.b.front": "フロント壁",
+        "sbir.b.left": "左壁",
+        "sbir.b.right": "右壁",
+        "sbir.b.rear": "リア壁",
+        "sbir.b.floor": "床",
+        "sbir.b.ceil": "天井",
+        "sbir.summary": "各境界までの距離を変えることで、特定の周波数に干渉が集中するのを抑えられます。",
+        "sbir.badge": "6境界 · λ/4 & 3f/5f",
+        "sbir.g.h2": "SBIR 解説：境界反射・1/4波長キャンセル・6面分析",
+        "sbir.g.h3_1": "1. 1/4波長キャンセル・奇数倍・強め合い",
+        "sbir.g.p_1": "経路差 2d により f = c / (4d) や 3f, 5f でキャンセル、f = c / (2d) 付近で強め合いが生じます。音速は気温で変化します。",
+        "sbir.g.h3_2": "2. 部屋の6面境界",
+        "sbir.g.p_2": "フロント壁・左壁・右壁・リア壁・床・天井の6面を計算します。"
+      }
+    });
 
+    const distInput = document.getElementById("distInput");
     const roomLenInput = document.getElementById("roomLenInput");
     const roomWidInput = document.getElementById("roomWidInput");
     const roomHeiInput = document.getElementById("roomHeiInput");
-    const dFrontInput = document.getElementById("dFrontInput");
     const dLeftInput = document.getElementById("dLeftInput");
     const dFloorInput = document.getElementById("dFloorInput");
-    const tempCInput = document.getElementById("tempCInput");
+    const tempInput = document.getElementById("tempInput");
 
-    const speedOfSoundStat = document.getElementById("speedOfSoundStat");
-    const dRearStat = document.getElementById("dRearStat");
-    const dRightStat = document.getElementById("dRightStat");
-    const dCeilStat = document.getElementById("dCeilStat");
-    const sbirBoundariesBody = document.getElementById("sbirBoundariesBody");
+    const nullFreqStat = document.getElementById("nullFreqStat");
+    const peakFreqStat = document.getElementById("peakFreqStat");
+    const speedStat = document.getElementById("speedStat");
+    const pathDiffStat = document.getElementById("pathDiffStat");
+    const sixBoundariesBody = document.getElementById("sixBoundariesBody");
+    const sbirSummaryText = document.getElementById("sbirSummaryText");
+    const sbirBadge = document.getElementById("sbirBadge");
 
-    const btnMetric = document.getElementById("btnMetric");
-    const btnImperial = document.getElementById("btnImperial");
-
-    function toMeters(val) {
-      return currentUnit === "imperial" ? val / M_TO_FT : val;
-    }
-
-    function fromMeters(val) {
-      return currentUnit === "imperial" ? val * M_TO_FT : val;
-    }
-
-    function formatDist(distM) {
-      if (currentUnit === "imperial") {
-        return `${(distM * M_TO_FT).toFixed(2)} ft (${distM.toFixed(2)} m)`;
+    function formatLen(valM) {
+      if (WavingApp.getUnit() === "imperial") {
+        return `${(valM * WavingApp.M_TO_FT).toFixed(2)} ft`;
       }
-      return `${distM.toFixed(2)} m`;
+      return `${valM.toFixed(2)} m`;
     }
 
-    function updateSbir() {
-      const lx = Math.max(0.5, toMeters(parseFloat(roomLenInput.value) || 5.50));
-      const ly = Math.max(0.5, toMeters(parseFloat(roomWidInput.value) || 4.20));
-      const lz = Math.max(0.5, toMeters(parseFloat(roomHeiInput.value) || 2.80));
+    function update() {
+      const dFront = Math.max(0.02, WavingApp.toMeters(parseFloat(distInput.value) || 0.90));
+      const lx = Math.max(0.5, WavingApp.toMeters(parseFloat(roomLenInput.value) || 5.50));
+      const ly = Math.max(0.5, WavingApp.toMeters(parseFloat(roomWidInput.value) || 4.20));
+      const lz = Math.max(0.5, WavingApp.toMeters(parseFloat(roomHeiInput.value) || 2.80));
+      const dLeft = Math.max(0.02, WavingApp.toMeters(parseFloat(dLeftInput.value) || 1.10));
+      const dFloor = Math.max(0.02, WavingApp.toMeters(parseFloat(dFloorInput.value) || 1.05));
 
-      const dFront = Math.max(0.02, toMeters(parseFloat(dFrontInput.value) || 0.90));
-      const dLeft = Math.max(0.02, toMeters(parseFloat(dLeftInput.value) || 1.10));
-      const dFloor = Math.max(0.02, toMeters(parseFloat(dFloorInput.value) || 1.05));
-
-      const dRear = Math.max(0.02, lx - dFront);
       const dRight = Math.max(0.02, ly - dLeft);
+      const dRear = Math.max(0.02, lx - dFront);
       const dCeil = Math.max(0.02, lz - dFloor);
 
-      const tempC = parseFloat(tempCInput.value);
-      const safeTemp = Number.isFinite(tempC) ? tempC : 20;
-      const c = 331.3 + 0.606 * safeTemp;
+      const tempC = Number.isFinite(parseFloat(tempInput.value)) ? parseFloat(tempInput.value) : 20;
+      const c = 331.3 + 0.606 * tempC;
 
-      speedOfSoundStat.textContent = `${c.toFixed(1)} m/s`;
-      dRearStat.textContent = formatDist(dRear);
-      dRightStat.textContent = formatDist(dRight);
-      dCeilStat.textContent = formatDist(dCeil);
+      const fNull = c / (4 * dFront);
+      const fPeak = c / (2 * dFront);
+      const pathDiffM = 2 * dFront;
+
+      nullFreqStat.textContent = `${fNull.toFixed(1)} Hz`;
+      peakFreqStat.textContent = `${fPeak.toFixed(1)} Hz`;
+      speedStat.textContent = `${c.toFixed(1)} m/s`;
+      pathDiffStat.textContent = formatLen(pathDiffM);
 
       const boundaries = [
-        { name: "Pared frontal", d: dFront },
-        { name: "Pared lateral izquierda", d: dLeft },
-        { name: "Pared lateral derecha", d: dRight },
-        { name: "Pared trasera", d: dRear },
-        { name: "Piso", d: dFloor },
-        { name: "Techo", d: dCeil }
+        { name: WavingI18N.t("sbir.b.front"), d: dFront },
+        { name: WavingI18N.t("sbir.b.left"), d: dLeft },
+        { name: WavingI18N.t("sbir.b.right"), d: dRight },
+        { name: WavingI18N.t("sbir.b.rear"), d: dRear },
+        { name: WavingI18N.t("sbir.b.floor"), d: dFloor },
+        { name: WavingI18N.t("sbir.b.ceil"), d: dCeil }
       ];
 
-      sbirBoundariesBody.innerHTML = boundaries.map(b => {
+      sixBoundariesBody.innerHTML = boundaries.map(b => {
         const fc = c / (4 * b.d);
         const fc3 = 3 * fc;
         const fc5 = 5 * fc;
@@ -221,7 +457,7 @@
         return `
           <tr>
             <td><strong>${b.name}</strong></td>
-            <td>${formatDist(b.d)}</td>
+            <td>${formatLen(b.d)}</td>
             <td>${fc.toFixed(1)} Hz</td>
             <td>${fc3.toFixed(1)} Hz</td>
             <td>${fc5.toFixed(1)} Hz</td>
@@ -229,33 +465,35 @@
           </tr>
         `;
       }).join("");
+
+      sbirSummaryText.textContent = WavingI18N.t("sbir.summary");
+      sbirBadge.textContent = WavingI18N.t("sbir.badge");
     }
 
-    function setUnit(nextUnit) {
-      if (nextUnit === currentUnit) return;
-      const inputs = [roomLenInput, roomWidInput, roomHeiInput, dFrontInput, dLeftInput, dFloorInput];
-      inputs.forEach(inp => {
-        const valM = toMeters(parseFloat(inp.value) || 1);
-        inp.value = nextUnit === "imperial"
-          ? (valM * M_TO_FT).toFixed(2)
-          : valM.toFixed(2);
+    WavingApp.onUnitChange((_nextUnit, prevUnit) => {
+      const toM = v => prevUnit === "metric" ? v : v / WavingApp.M_TO_FT;
+      [distInput, roomLenInput, roomWidInput, roomHeiInput, dLeftInput, dFloorInput].forEach(inp => {
+        const val = parseFloat(inp.value) || 1.0;
+        inp.value = WavingApp.fromMeters(toM(val)).toFixed(2);
       });
-      currentUnit = nextUnit;
-      btnMetric.classList.toggle("active", currentUnit === "metric");
-      btnImperial.classList.toggle("active", currentUnit === "imperial");
-      document.querySelectorAll(".u-len").forEach(el => {
-        el.textContent = currentUnit === "imperial" ? "ft" : "m";
-      });
-      updateSbir();
-    }
+      update();
+    });
 
-    btnMetric.addEventListener("click", () => setUnit("metric"));
-    btnImperial.addEventListener("click", () => setUnit("imperial"));
+    window.addEventListener("waving:langchange", update);
 
-    [roomLenInput, roomWidInput, roomHeiInput, dFrontInput, dLeftInput, dFloorInput, tempCInput]
-      .forEach(el => el.addEventListener("input", updateSbir));
-
-    updateSbir();
+    document.addEventListener("DOMContentLoaded", () => {
+      if (WavingApp.getUnit() === "imperial") {
+        distInput.value = WavingApp.fromMeters(0.90).toFixed(2);
+        roomLenInput.value = WavingApp.fromMeters(5.50).toFixed(2);
+        roomWidInput.value = WavingApp.fromMeters(4.20).toFixed(2);
+        roomHeiInput.value = WavingApp.fromMeters(2.80).toFixed(2);
+        dLeftInput.value = WavingApp.fromMeters(1.10).toFixed(2);
+        dFloorInput.value = WavingApp.fromMeters(1.05).toFixed(2);
+      }
+      [distInput, roomLenInput, roomWidInput, roomHeiInput, dLeftInput, dFloorInput, tempInput]
+        .forEach(el => el.addEventListener("input", update));
+      update();
+    });
   </script>
 </body>
 </html>
