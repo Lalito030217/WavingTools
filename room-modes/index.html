@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Room Modes Calculator (Axial, Tangential & Oblique) — WavingTools</title>
-  <meta name="description" content="Calculate 1D axial, 2D tangential, and 3D oblique room modes with (nx, ny, nz) indices and configurable air temperature or speed of sound." />
+  <meta name="description" content="Calculate 1D axial, 2D tangential, and 3D oblique room modes, Schroeder frequency, and speed of sound effects." />
   <link rel="stylesheet" href="../assets/styles.css" />
 </head>
 <body>
@@ -35,7 +35,7 @@
             </svg>
           </button>
           <button class="lang-btn" type="button" data-lang="es" title="Español" aria-label="Español">
-            <svg class="flag-svg" viewBox="0 0 24 16" aria-label="Español">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
               <rect width="24" height="4" y="0" fill="#dc2626"/>
               <rect width="24" height="8" y="4" fill="#facc15"/>
               <rect width="24" height="4" y="12" fill="#dc2626"/>
@@ -72,7 +72,7 @@
 
     <section class="hero">
       <h1 data-i18n="rm.title">Room Modes Calculator (Axial, Tangential & Oblique)</h1>
-      <p data-i18n="rm.subtitle">Compute rectangular room eigenfrequencies across 1D axial, 2D tangential, and 3D oblique modes with (nx, ny, nz) indices and configurable speed of sound.</p>
+      <p data-i18n="rm.subtitle">Compute rectangular room eigenfrequencies across 1D axial, 2D tangential, and 3D oblique modes, Schroeder crossover frequency, and speed of sound.</p>
     </section>
 
     <section class="card">
@@ -106,6 +106,10 @@
           <input id="customCInput" type="number" step="0.1" min="300" max="380" value="343.4" />
         </label>
         <label>
+          <span data-i18n="rm.rt60Est">Estimated RT60 for Schroeder (s)</span>
+          <input id="rt60Input" type="number" step="0.05" min="0.1" max="5.0" value="0.45" />
+        </label>
+        <label>
           <span data-i18n="rm.maxFreq">Upper Frequency Limit (Hz)</span>
           <input id="maxFreqInput" type="number" step="5" min="40" max="500" value="200" />
         </label>
@@ -122,6 +126,10 @@
 
       <div class="summary-strip">
         <div class="stat">
+          <div class="k" data-i18n="rm.stat.schroeder">Schroeder Frequency (fₛ)</div>
+          <div class="v" id="schroederStat">-</div>
+        </div>
+        <div class="stat">
           <div class="k" data-i18n="rm.stat.c">Active Speed of Sound (c)</div>
           <div class="v" id="cStat">-</div>
         </div>
@@ -132,10 +140,6 @@
         <div class="stat">
           <div class="k" data-i18n="rm.stat.axialCount">Axial Modes in Range</div>
           <div class="v" id="axialCountStat">-</div>
-        </div>
-        <div class="stat">
-          <div class="k" data-i18n="rm.stat.totalCount">Filtered Modes Shown</div>
-          <div class="v" id="totalCountStat">-</div>
         </div>
       </div>
 
@@ -160,9 +164,21 @@
     </section>
 
     <article class="card guide">
-      <h2 data-i18n="rm.g.h2">Room Modes Guide: Axial (1D), Tangential (2D), Oblique (3D) & Speed of Sound</h2>
+      <h2 data-i18n="rm.g.h2">Room Modes Guide: Axial, Tangential, Oblique Modes, Schroeder Frequency & Practical Examples</h2>
+
+      <h3 data-i18n="rm.g.h3_1">1. Axial (1D), Tangential (2D) and Oblique (3D) Modes & Speed of Sound</h3>
       <p data-i18n="rm.g.p_1">
-        In a rectangular enclosure of length Lx, width Ly, and height Lz, standing waves form at modal frequencies f(nx, ny, nz) = (c / 2) · sqrt((nx/Lx)² + (ny/Ly)² + (nz/Lz)²), where nx, ny, and nz are non-negative integers (not all zero). Axial modes (1D) have two zero indices—such as (1,0,0), (0,1,0), or (0,0,1)—reflecting between one pair of parallel boundaries and typically producing the strongest peaks and nulls in low frequencies. Tangential modes (2D) have one zero index and involve four boundaries, while oblique modes (3D) have three non-zero indices involving all six boundaries and generally carry lower individual energy than axial modes. Adjusting temperature (°C) or speed of sound c directly shifts every calculated mode frequency proportionally.
+        In a rectangular room with length Lx, width Ly, and height Lz, standing waves form at modal eigenfrequencies f(nx, ny, nz) = (c / 2) · sqrt((nx/Lx)² + (ny/Ly)² + (nz/Lz)²), where nx, ny, and nz are non-negative integers not all equal to zero. Axial modes (1D) have two zero indices—such as (1,0,0), (0,1,0), or (0,0,1)—reflecting between a single pair of parallel walls, floor, or ceiling and typically generating the strongest peaks and nulls in low frequencies. Tangential modes (2D) have one zero index and involve four boundaries, while oblique modes (3D) have three non-zero indices involving all six boundaries and generally carry lower individual energy than axial modes. Air temperature (°C) alters the speed of sound c (approximately 331.3 + 0.606 · T in m/s, or 343.0 m/s as a standard 20 °C reference), shifting every modal frequency proportionally.
+      </p>
+
+      <h3 data-i18n="rm.g.h3_2">2. Schroeder Frequency: Transition from Discrete Modes to Diffuse Field</h3>
+      <p data-i18n="rm.g.p_2">
+        As frequency rises in a room, modal density increases rapidly and adjacent modes overlap in bandwidth. The Schroeder frequency—approximated by f_S ≈ 2000 · sqrt(RT60 / V), where RT60 is reverberation time in seconds and V is room volume in cubic meters—marks an approximate crossover threshold. Below f_S, low-frequency behavior is dominated by distinct room modes, strong position-dependent peaks and cancellations, and localized pressure buildup near boundaries. Above f_S, modal overlap is much higher and the sound field behaves more like a diffuse or reverberant field where statistical room acoustics, early reflections, and directional absorption/diffusion become more descriptive than isolated eigenmodes.
+      </p>
+
+      <h3 data-i18n="rm.g.h3_3">3. Practical Examples in Control Rooms, Home Studios and Positioning</h3>
+      <p data-i18n="rm.g.p_3">
+        Consider a compact home control room measuring 4.50 m × 3.40 m × 2.60 m (volume V ≈ 39.78 m³) with an estimated RT60 around 0.40 s and c ≈ 343.4 m/s at 20 °C. Its Schroeder frequency is roughly 2000 · sqrt(0.40 / 39.78) ≈ 201 Hz, meaning below ~200 Hz individual room modes strongly shape bass response, while above that threshold overlap increases toward a more diffuse character. In a larger mixing or tracking room of 6.50 m × 4.80 m × 3.20 m (V ≈ 99.84 m³) with RT60 ≈ 0.50 s, f_S drops to around 142 Hz because larger volume lowers modal spacing and Schroeder transition frequency. In practice, if a strong (1,0,0) axial mode sits around 33–38 Hz, sitting at a pressure null along the length axis can make that note sound thin at the mix chair even when it booms near the back wall; combining corner/boundary bass trapping with careful monitor and listening-position placement helps tame discrete modal extremes before relying on heavy EQ.
       </p>
     </article>
 
@@ -178,7 +194,7 @@
     WavingI18N.extend({
       en: {
         "rm.title": "Room Modes Calculator (Axial, Tangential & Oblique)",
-        "rm.subtitle": "Compute rectangular room eigenfrequencies across 1D axial, 2D tangential, and 3D oblique modes with (nx, ny, nz) indices and configurable speed of sound.",
+        "rm.subtitle": "Compute rectangular room eigenfrequencies across 1D axial, 2D tangential, and 3D oblique modes, Schroeder crossover frequency, and speed of sound.",
         "rm.len": "Length (Lx)",
         "rm.wid": "Width (Ly)",
         "rm.hei": "Height (Lz)",
@@ -188,16 +204,17 @@
         "rm.sp.std343": "Fixed 343.0 m/s (20 °C Reference)",
         "rm.sp.custom": "Custom Speed (m/s)",
         "rm.customC": "Speed of Sound c (m/s)",
+        "rm.rt60Est": "Estimated RT60 for Schroeder (s)",
         "rm.maxFreq": "Upper Frequency Limit (Hz)",
         "rm.filter": "Mode Filter",
         "rm.flt.all": "All Modes (Axial, Tangential, Oblique)",
         "rm.flt.axial": "Axial Only (1D — Strongest)",
         "rm.flt.tangential": "Tangential Only (2D)",
         "rm.flt.oblique": "Oblique Only (3D)",
+        "rm.stat.schroeder": "Schroeder Frequency (fₛ)",
         "rm.stat.c": "Active Speed of Sound (c)",
         "rm.stat.f1": "Lowest Axial Mode (f₁)",
         "rm.stat.axialCount": "Axial Modes in Range",
-        "rm.stat.totalCount": "Filtered Modes Shown",
         "rm.th.freq": "Frequency (Hz)",
         "rm.th.tuple": "Indices (nx, ny, nz)",
         "rm.th.type": "Mode Type",
@@ -211,12 +228,17 @@
         "rm.chart.title": "Modal Spectrum Distribution (Axial highlighted in cyan)",
         "rm.summary": "Axial modes typically dominate low-frequency buildup; use bass trapping and speaker/listener positioning to manage strong axial peaks and nulls.",
         "rm.badge": "1D Axial > 2D Tangential > 3D Oblique",
-        "rm.g.h2": "Room Modes Guide: Axial (1D), Tangential (2D), Oblique (3D) & Speed of Sound",
-        "rm.g.p_1": "In a rectangular enclosure of length Lx, width Ly, and height Lz, standing waves form at modal frequencies f(nx, ny, nz) = (c / 2) · sqrt((nx/Lx)² + (ny/Ly)² + (nz/Lz)²), where nx, ny, and nz are non-negative integers (not all zero). Axial modes (1D) have two zero indices—such as (1,0,0), (0,1,0), or (0,0,1)—reflecting between one pair of parallel boundaries and typically producing the strongest peaks and nulls in low frequencies. Tangential modes (2D) have one zero index and involve four boundaries, while oblique modes (3D) have three non-zero indices involving all six boundaries and generally carry lower individual energy than axial modes. Adjusting temperature (°C) or speed of sound c directly shifts every calculated mode frequency proportionally."
+        "rm.g.h2": "Room Modes Guide: Axial, Tangential, Oblique Modes, Schroeder Frequency & Practical Examples",
+        "rm.g.h3_1": "1. Axial (1D), Tangential (2D) and Oblique (3D) Modes & Speed of Sound",
+        "rm.g.p_1": "In a rectangular room with length Lx, width Ly, and height Lz, standing waves form at modal eigenfrequencies f(nx, ny, nz) = (c / 2) · sqrt((nx/Lx)² + (ny/Ly)² + (nz/Lz)²), where nx, ny, and nz are non-negative integers not all equal to zero. Axial modes (1D) have two zero indices—such as (1,0,0), (0,1,0), or (0,0,1)—reflecting between a single pair of parallel walls, floor, or ceiling and typically generating the strongest peaks and nulls in low frequencies. Tangential modes (2D) have one zero index and involve four boundaries, while oblique modes (3D) have three non-zero indices involving all six boundaries and generally carry lower individual energy than axial modes. Air temperature (°C) alters the speed of sound c (approximately 331.3 + 0.606 · T in m/s, or 343.0 m/s as a standard 20 °C reference), shifting every modal frequency proportionally.",
+        "rm.g.h3_2": "2. Schroeder Frequency: Transition from Discrete Modes to Diffuse Field",
+        "rm.g.p_2": "As frequency rises in a room, modal density increases rapidly and adjacent modes overlap in bandwidth. The Schroeder frequency—approximated by f_S ≈ 2000 · sqrt(RT60 / V), where RT60 is reverberation time in seconds and V is room volume in cubic meters—marks an approximate crossover threshold. Below f_S, low-frequency behavior is dominated by distinct room modes, strong position-dependent peaks and cancellations, and localized pressure buildup near boundaries. Above f_S, modal overlap is much higher and the sound field behaves more like a diffuse or reverberant field where statistical room acoustics, early reflections, and directional absorption/diffusion become more descriptive than isolated eigenmodes.",
+        "rm.g.h3_3": "3. Practical Examples in Control Rooms, Home Studios and Positioning",
+        "rm.g.p_3": "Consider a compact home control room measuring 4.50 m × 3.40 m × 2.60 m (volume V ≈ 39.78 m³) with an estimated RT60 around 0.40 s and c ≈ 343.4 m/s at 20 °C. Its Schroeder frequency is roughly 2000 · sqrt(0.40 / 39.78) ≈ 201 Hz, meaning below ~200 Hz individual room modes strongly shape bass response, while above that threshold overlap increases toward a more diffuse character. In a larger mixing or tracking room of 6.50 m × 4.80 m × 3.20 m (V ≈ 99.84 m³) with RT60 ≈ 0.50 s, f_S drops to around 142 Hz because larger volume lowers modal spacing and Schroeder transition frequency. In practice, if a strong (1,0,0) axial mode sits around 33–38 Hz, sitting at a pressure null along the length axis can make that note sound thin at the mix chair even when it booms near the back wall; combining corner/boundary bass trapping with careful monitor and listening-position placement helps tame discrete modal extremes before relying on heavy EQ."
       },
       es: {
         "rm.title": "Calculadora de Modos Propios de Sala (Axiales, Tangenciales y Oblicuos)",
-        "rm.subtitle": "Calculá frecuencias modales en 1D (axiales), 2D (tangenciales) y 3D (oblicuos) con su terna (nx, ny, nz) y velocidad del sonido configurable.",
+        "rm.subtitle": "Calculá frecuencias modales en 1D (axiales), 2D (tangenciales) y 3D (oblicuos), frecuencia de Schroeder y velocidad del sonido.",
         "rm.len": "Largo (Lx)",
         "rm.wid": "Ancho (Ly)",
         "rm.hei": "Alto (Lz)",
@@ -226,16 +248,17 @@
         "rm.sp.std343": "Fija 343,0 m/s (referencia 20 °C)",
         "rm.sp.custom": "Velocidad personalizada (m/s)",
         "rm.customC": "Velocidad del sonido c (m/s)",
+        "rm.rt60Est": "RT60 estimado para Schroeder (s)",
         "rm.maxFreq": "Límite superior de frecuencia (Hz)",
         "rm.filter": "Filtro de modos",
         "rm.flt.all": "Todos (Axiales, Tangenciales, Oblicuos)",
         "rm.flt.axial": "Solo Axiales (1D — Más intensos)",
         "rm.flt.tangential": "Solo Tangenciales (2D)",
         "rm.flt.oblique": "Solo Oblicuos (3D)",
+        "rm.stat.schroeder": "Frecuencia de Schroeder (fₛ)",
         "rm.stat.c": "Velocidad del sonido (c)",
         "rm.stat.f1": "Modo axial más bajo (f₁)",
         "rm.stat.axialCount": "Modos axiales en rango",
-        "rm.stat.totalCount": "Modos mostrados",
         "rm.th.freq": "Frecuencia (Hz)",
         "rm.th.tuple": "Terna (nx, ny, nz)",
         "rm.th.type": "Tipo de modo",
@@ -249,12 +272,17 @@
         "rm.chart.title": "Distribución Modal en Frecuencia (Axiales destacados en celeste)",
         "rm.summary": "Los modos axiales suelen ser los más intensos en graves; combiná absorción en esquinas/paredes y posición de escucha para controlar picos y valles.",
         "rm.badge": "Axial 1D > Tangencial 2D > Oblicuo 3D",
-        "rm.g.h2": "Guía de Modos de Sala: Axiales (1D), Tangenciales (2D), Oblicuos (3D) y Velocidad del Sonido",
-        "rm.g.p_1": "En una sala rectangular de largo Lx, ancho Ly y alto Lz, las ondas estacionarias aparecen en f(nx, ny, nz) = (c / 2) · sqrt((nx/Lx)² + (ny/Ly)² + (nz/Lz)²), con enteros nx, ny, nz ≥ 0 (no todos nulos). Los modos axiales (1D) tienen dos índices en cero—como (1,0,0), (0,1,0) o (0,0,1)—y son los más intensos porque rebotan entre dos superficies paralelas. Los tangenciales (2D) tienen un cero y comprometen cuatro caras, mientras que los oblicuos (3D) tienen tres índices distintos de cero sobre las seis caras y menor intensidad relativa individual. Variar la temperatura (°C) o la velocidad c desplaza proporcionalmente todas las frecuencias calculadas."
+        "rm.g.h2": "Guía de Modos de Sala: Axiales, Tangenciales, Oblicuos, Frecuencia de Schroeder y Ejemplos Prácticos",
+        "rm.g.h3_1": "1. Modos axiales (1D), tangenciales (2D) y oblicuos (3D) y velocidad del sonido",
+        "rm.g.p_1": "En un recinto rectangular de largo Lx, ancho Ly y alto Lz, las ondas estacionarias se producen en las frecuencias propias f(nx, ny, nz) = (c / 2) · sqrt((nx/Lx)² + (ny/Ly)² + (nz/Lz)²), con enteros nx, ny, nz ≥ 0 (no todos nulos). Los modos axiales (1D) tienen dos índices en cero—como (1,0,0), (0,1,0) o (0,0,1)—y rebotan entre un par de superficies paralelas, por lo que suelen generar los picos y cancelaciones más intensos en graves. Los modos tangenciales (2D) tienen un índice cero e involucran cuatro caras, mientras que los oblicuos (3D) tienen tres índices distintos de cero sobre las seis caras y presentan menor energía individual que los axiales. La temperatura del aire (°C) modifica la velocidad c (cerca de 331,3 + 0,606 · T en m/s, o 343,0 m/s como referencia estándar a 20 °C), desplazando proporcionalmente todas las frecuencias modales.",
+        "rm.g.h3_2": "2. Frecuencia de Schroeder: transición de modos discretos a campo difuso",
+        "rm.g.p_2": "A medida que sube la frecuencia dentro de una sala, aumenta la densidad modal y los modos cercanos comienzan a solaparse. La frecuencia de Schroeder—aproximada por f_S ≈ 2000 · sqrt(RT60 / V), donde RT60 es el tiempo de reverberación en segundos y V el volumen de la sala en metros cúbicos—indica un umbral aproximado de transición. Por debajo de f_S, el comportamiento acústico está dominado por modos discretos, fuertes variaciones espaciales de presión según el punto de escucha y refuerzos cerca de fronteras. Por encima de f_S, el solapamiento modal es mayor y la respuesta se acerca más a un campo difuso o reverberante, donde cobran peso el comportamiento estadístico de la sala, las reflexiones tempranas y la absorción o difusión direccional.",
+        "rm.g.h3_3": "3. Ejemplos prácticos en salas de control, home studio y posicionamiento",
+        "rm.g.p_3": "Tomemos como ejemplo una sala pequeña de control de 4,50 m × 3,40 m × 2,60 m (volumen V ≈ 39,78 m³) con un RT60 estimado de 0,40 s y c ≈ 343,4 m/s a 20 °C: su frecuencia de Schroeder ronda los 2000 · sqrt(0,40 / 39,78) ≈ 201 Hz, por lo que debajo de ~200 Hz los modos individuales definen fuertemente los graves y por encima empieza a predominar un campo más difuso. En cambio, en una sala mayor de 6,50 m × 4,80 m × 3,20 m (V ≈ 99,84 m³) con RT60 ≈ 0,50 s, f_S baja a unos 142 Hz al aumentar el volumen y acercarse más los modos. En la práctica, si un modo axial (1,0,0) cae cerca de 33–38 Hz, sentarse en un nodo o valle de presión sobre el eje longitudinal puede hacer que esa nota se escuche débil en el puesto de mezcla aunque retumbe cerca de la pared trasera; combinar trampas de graves en esquinas/paredes con una buena ubicación de monitores y oyente ayuda a controlar los extremos modales antes de compensar con ecualización."
       },
       pt: {
         "rm.title": "Calculadora de Modos de Sala (Axiais, Tangenciais e Oblíquos)",
-        "rm.subtitle": "Calcule frequências modais 1D (axiais), 2D (tangenciais) e 3D (oblíquos) com índices (nx, ny, nz) e velocidade do som configurável.",
+        "rm.subtitle": "Calcule frequências modais 1D (axiais), 2D (tangenciais) e 3D (oblíquos), frequência de Schroeder e velocidade do som.",
         "rm.len": "Comprimento (Lx)",
         "rm.wid": "Largura (Ly)",
         "rm.hei": "Altura (Lz)",
@@ -264,16 +292,17 @@
         "rm.sp.std343": "Fixa 343,0 m/s (referência 20 °C)",
         "rm.sp.custom": "Velocidade personalizada (m/s)",
         "rm.customC": "Velocidade do som c (m/s)",
+        "rm.rt60Est": "RT60 estimado para Schroeder (s)",
         "rm.maxFreq": "Limite superior de frequência (Hz)",
         "rm.filter": "Filtro de modos",
         "rm.flt.all": "Todos (Axiais, Tangenciais, Oblíquos)",
         "rm.flt.axial": "Apenas Axiais (1D — Mais intensos)",
         "rm.flt.tangential": "Apenas Tangenciais (2D)",
         "rm.flt.oblique": "Apenas Oblíquos (3D)",
+        "rm.stat.schroeder": "Frequência de Schroeder (fₛ)",
         "rm.stat.c": "Velocidade do som (c)",
         "rm.stat.f1": "Menor modo axial (f₁)",
         "rm.stat.axialCount": "Modos axiais na faixa",
-        "rm.stat.totalCount": "Modos exibidos",
         "rm.th.freq": "Frequência (Hz)",
         "rm.th.tuple": "Índices (nx, ny, nz)",
         "rm.th.type": "Tipo de modo",
@@ -287,12 +316,17 @@
         "rm.chart.title": "Distribuição Modal em Frequência (Axiais em destaque)",
         "rm.summary": "Modos axiais costumam dominar os graves; ajuste posicionamento e tratamento acústico para reduzir picos e cancelamentos.",
         "rm.badge": "Axial 1D > Tangencial 2D > Oblíquo 3D",
-        "rm.g.h2": "Guia de Modos de Sala: Axiais (1D), Tangenciais (2D), Oblíquos (3D) e Velocidade do Som",
-        "rm.g.p_1": "Em salas retangulares de dimensões Lx, Ly e Lz, f(nx, ny, nz) = (c / 2) · sqrt((nx/Lx)² + (ny/Ly)² + (nz/Lz)²). Modos axiais (1D) têm dois zeros e são os mais intensos; tangenciais (2D) têm um zero; oblíquos (3D) têm três índices não nulos. Alterar temperatura (°C) ou c desloca proporcionalmente as frequências."
+        "rm.g.h2": "Guia de Modos de Sala: Axiais, Tangenciais, Oblíquos, Frequência de Schroeder e Exemplos",
+        "rm.g.h3_1": "1. Modos axiais (1D), tangenciais (2D), oblíquos (3D) e velocidade do som",
+        "rm.g.p_1": "Em salas retangulares de dimensões Lx, Ly e Lz, as frequências próprias são f(nx, ny, nz) = (c / 2) · sqrt((nx/Lx)² + (ny/Ly)² + (nz/Lz)²). Modos axiais (1D) têm dois zeros e costumam ser os mais intensos entre duas superfícies paralelas; modos tangenciais (2D) têm um zero e envolvem quatro superfícies; modos oblíquos (3D) têm três índices não nulos e seis superfícies. A temperatura (°C) altera c (cerca de 331,3 + 0,606 · T em m/s) e desloca proporcionalmente as frequências.",
+        "rm.g.h3_2": "2. Frequência de Schroeder: modos discretos vs. campo difuso",
+        "rm.g.p_2": "A frequência de Schroeder, dada aproximadamente por f_S ≈ 2000 · sqrt(RT60 / V) com RT60 em segundos e V em m³, indica o limiar aproximado de transição: abaixo de f_S predominam modos discretos e variações acentuadas por posição, enquanto acima de f_S há maior sobreposição modal e comportamento mais próximo de campo difuso ou reverberante.",
+        "rm.g.h3_3": "3. Exemplos práticos em estúdio e posicionamento",
+        "rm.g.p_3": "Em uma sala compacta de 4,50 m × 3,40 m × 2,60 m (V ≈ 39,78 m³) com RT60 de 0,40 s e c ≈ 343,4 m/s, f_S fica em torno de 201 Hz; em uma sala maior de 6,50 m × 4,80 m × 3,20 m (V ≈ 99,84 m³) com RT60 de 0,50 s, f_S cai para cerca de 142 Hz. Combinar absorção de graves nas esquinas com boa posição de monitores e ponto de escuta ajuda a controlar picos e cancelamentos modais."
       },
       it: {
         "rm.title": "Calcolatore Modi Propri Stanza (Assiali, Tangenziali e Obliqui)",
-        "rm.subtitle": "Calcola frequenze modali 1D (assiali), 2D (tangenziali) e 3D (obliqui) con terne (nx, ny, nz) e velocità del suono configurabile.",
+        "rm.subtitle": "Calcola frequenze modali 1D (assiali), 2D (tangenziali) e 3D (obliqui), frequenza di Schroeder e velocità del suono.",
         "rm.len": "Lunghezza (Lx)",
         "rm.wid": "Larghezza (Ly)",
         "rm.hei": "Altezza (Lz)",
@@ -302,16 +336,17 @@
         "rm.sp.std343": "Fissa 343,0 m/s (riferimento 20 °C)",
         "rm.sp.custom": "Velocità personalizzata (m/s)",
         "rm.customC": "Velocità del suono c (m/s)",
+        "rm.rt60Est": "RT60 stimato per Schroeder (s)",
         "rm.maxFreq": "Limite superiore frequenza (Hz)",
         "rm.filter": "Filtro modi",
         "rm.flt.all": "Tutti (Assiali, Tangenziali, Obliqui)",
         "rm.flt.axial": "Solo Assiali (1D — Più intensi)",
         "rm.flt.tangential": "Solo Tangenziali (2D)",
         "rm.flt.oblique": "Solo Obliqui (3D)",
+        "rm.stat.schroeder": "Frequenza di Schroeder (fₛ)",
         "rm.stat.c": "Velocità del suono (c)",
         "rm.stat.f1": "Modo assiale più basso (f₁)",
         "rm.stat.axialCount": "Modi assiali nell'intervallo",
-        "rm.stat.totalCount": "Modi mostrati",
         "rm.th.freq": "Frequenza (Hz)",
         "rm.th.tuple": "Terna (nx, ny, nz)",
         "rm.th.type": "Tipo di modo",
@@ -325,12 +360,17 @@
         "rm.chart.title": "Distribuzione Modale in Frequenza (Assiali evidenziati)",
         "rm.summary": "I modi assiali sono in genere i più intensi sulle basse frequenze; cura posizione e assorbimento per contenere picchi e cancellazioni.",
         "rm.badge": "Assiale 1D > Tangenziale 2D > Obliquo 3D",
-        "rm.g.h2": "Guida ai Modi della Stanza: Assiali (1D), Tangenziali (2D), Obliqui (3D) e Velocità del Suono",
-        "rm.g.p_1": "Per dimensioni Lx, Ly e Lz, f(nx, ny, nz) = (c / 2) · sqrt((nx/Lx)² + (ny/Ly)² + (nz/Lz)²). I modi assiali (1D) hanno due indici nulli e sono i più intensi; i tangenziali (2D) uno; gli obliqui (3D) tre indici non nulli. Variare temperatura (°C) o c sposta proporzionalmente tutte le frequenze."
+        "rm.g.h2": "Guida ai Modi della Stanza: Assiali, Tangenziali, Obliqui, Frequenza di Schroeder ed Esempi",
+        "rm.g.h3_1": "1. Modi assiali (1D), tangenziali (2D), obliqui (3D) e velocità del suono",
+        "rm.g.p_1": "In una stanza rettangolare (Lx, Ly, Lz), f(nx, ny, nz) = (c / 2) · sqrt((nx/Lx)² + (ny/Ly)² + (nz/Lz)²). I modi assiali (1D) hanno due indici nulli e sono i più intensi tra due pareti parallele; i tangenziali (2D) hanno un indice nullo e quattro superfici; gli obliqui (3D) tre indici non nulli e sei superfici. La temperatura (°C) varia c (circa 331,3 + 0,606 · T in m/s) spostando proporzionalmente le frequenze.",
+        "rm.g.h3_2": "2. Frequenza di Schroeder: modi discreti e campo diffuso",
+        "rm.g.p_2": "La frequenza di Schroeder, f_S ≈ 2000 · sqrt(RT60 / V) con RT60 in secondi e V in m³, indica la soglia indicativa in cui la risposta passa dal dominio di modi discreti a una maggiore sovrapposizione tipica del campo diffuso o riverberante.",
+        "rm.g.h3_3": "3. Esempi pratici in regia, home studio e posizionamento",
+        "rm.g.p_3": "In una regia compatta di 4,50 m × 3,40 m × 2,60 m (V ≈ 39,78 m³) con RT60 di 0,40 s e c ≈ 343,4 m/s, f_S vale circa 201 Hz; in una sala più ampia di 6,50 m × 4,80 m × 3,20 m (V ≈ 99,84 m³) con RT60 di 0,50 s, scende a circa 142 Hz. Trappole acustiche e posizionamento accurato di monitor e punto d'ascolto aiutano a gestire i picchi e i nulli modali."
       },
       ja: {
         "rm.title": "ルームモード計算機（軸モード・接線モード・斜めモード）",
-        "rm.subtitle": "部屋の寸法と音速（温度指定または任意値）から、1D軸・2D接線・3D斜めモードと (nx, ny, nz) を算出します。",
+        "rm.subtitle": "1D軸・2D接線・3D斜めモード、シュレーダー周波数、音速による変化を算出します。",
         "rm.len": "長さ (Lx)",
         "rm.wid": "幅 (Ly)",
         "rm.hei": "高さ (Lz)",
@@ -340,16 +380,17 @@
         "rm.sp.std343": "固定 343.0 m/s（20 °C基準）",
         "rm.sp.custom": "音速を手入力 (m/s)",
         "rm.customC": "音速 c (m/s)",
+        "rm.rt60Est": "シュレーダー用 推定RT60 (s)",
         "rm.maxFreq": "上限周波数 (Hz)",
         "rm.filter": "モード表示フィルタ",
         "rm.flt.all": "すべて（軸・接線・斜め）",
         "rm.flt.axial": "軸モードのみ（1D・最も強い）",
         "rm.flt.tangential": "接線モードのみ（2D）",
         "rm.flt.oblique": "斜めモードのみ（3D）",
+        "rm.stat.schroeder": "シュレーダー周波数 (fₛ)",
         "rm.stat.c": "現在の音速 (c)",
         "rm.stat.f1": "最低次 軸モード (f₁)",
         "rm.stat.axialCount": "範囲内の軸モード数",
-        "rm.stat.totalCount": "表示モード数",
         "rm.th.freq": "周波数 (Hz)",
         "rm.th.tuple": "指数 (nx, ny, nz)",
         "rm.th.type": "モード種別",
@@ -363,8 +404,13 @@
         "rm.chart.title": "モード周波数分布（軸モードを強調表示）",
         "rm.summary": "低域では軸モードが最も強く現れやすいため、配置と吸音対策でピーク／ディップを抑えるのが効果的です。",
         "rm.badge": "軸 1D ＞ 接線 2D ＞ 斜め 3D",
-        "rm.g.h2": "ルームモード解説：軸 (1D)・接線 (2D)・斜め (3D) と音速",
-        "rm.g.p_1": "直方体室（Lx, Ly, Lz）の固有周波数は f = (c / 2) · sqrt((nx/Lx)² + (ny/Ly)² + (nz/Lz)²) です。非零指数が1つの軸モード（1D）が最も強く、2つの接線モード（2D）、3つの斜めモード（3D）と続きます。気温や音速cが変わると周波数も比例して変化します。"
+        "rm.g.h2": "ルームモード解説：軸・接線・斜めモード、シュレーダー周波数と実例",
+        "rm.g.h3_1": "1. 軸 (1D)・接線 (2D)・斜め (3D) モードと音速",
+        "rm.g.p_1": "直方体室（Lx, Ly, Lz）の固有周波数は f = (c / 2) · sqrt((nx/Lx)² + (ny/Ly)² + (nz/Lz)²) です。1D軸モードが最も強く、2D接線モード、3D斜めモードと続きます。気温や音速cが変わると周波数も比例して変化します。",
+        "rm.g.h3_2": "2. シュレーダー周波数と拡散音場への移行",
+        "rm.g.p_2": "シュレーダー周波数 f_S ≈ 2000 · sqrt(RT60 / V)（Vは体積m³）は、個別モードが支配的な低域から、モード重なりが増えて拡散音場・残響音場に近づく目安の境界を示します。",
+        "rm.g.h3_3": "3. スタジオ寸法例とリスニング位置の考え方",
+        "rm.g.p_3": "4.50 m × 3.40 m × 2.60 m（V ≈ 39.78 m³、RT60 ≈ 0.40 s）では f_S は約201 Hz、6.50 m × 4.80 m × 3.20 m（V ≈ 99.84 m³、RT60 ≈ 0.50 s）では約142 Hzとなります。ベーストラップとモニター／リスニング位置調整の組み合わせが有効です。"
       }
     });
 
@@ -374,13 +420,14 @@
     const tempInput = document.getElementById("tempInput");
     const speedModeSelect = document.getElementById("speedModeSelect");
     const customCInput = document.getElementById("customCInput");
+    const rt60Input = document.getElementById("rt60Input");
     const maxFreqInput = document.getElementById("maxFreqInput");
     const typeFilterSelect = document.getElementById("typeFilterSelect");
 
+    const schroederStat = document.getElementById("schroederStat");
     const cStat = document.getElementById("cStat");
     const f1Stat = document.getElementById("f1Stat");
     const axialCountStat = document.getElementById("axialCountStat");
-    const totalCountStat = document.getElementById("totalCountStat");
     const modesTableBody = document.getElementById("modesTableBody");
     const modesSummaryText = document.getElementById("modesSummaryText");
     const modesBadge = document.getElementById("modesBadge");
@@ -438,7 +485,7 @@
       return modes.sort((a, b) => a.freq - b.freq);
     }
 
-    function drawSpectrum(modes, maxFreq) {
+    function drawSpectrum(modes, maxFreq, schroederHz) {
       const w = modesCanvas.width;
       const h = modesCanvas.height;
       modesCtx.clearRect(0, 0, w, h);
@@ -487,24 +534,43 @@
         modesCtx.lineTo(x, y);
         modesCtx.stroke();
       });
+
+      if (schroederHz > 0 && schroederHz <= maxFreq) {
+        const xs = padL + (schroederHz / maxFreq) * plotW;
+        modesCtx.save();
+        modesCtx.strokeStyle = "#facc15";
+        modesCtx.setLineDash([5, 4]);
+        modesCtx.lineWidth = 1.6;
+        modesCtx.beginPath();
+        modesCtx.moveTo(xs, padT);
+        modesCtx.lineTo(xs, baseY);
+        modesCtx.stroke();
+        modesCtx.fillStyle = "#facc15";
+        modesCtx.fillText(`fₛ ${Math.round(schroederHz)} Hz`, Math.min(xs + 6, w - 76), padT + 12);
+        modesCtx.restore();
+      }
     }
 
     function update() {
       const lx = Math.max(0.5, WavingApp.toMeters(parseFloat(lenInput.value) || 5.20));
       const ly = Math.max(0.5, WavingApp.toMeters(parseFloat(widInput.value) || 3.80));
       const lz = Math.max(0.5, WavingApp.toMeters(parseFloat(heiInput.value) || 2.70));
+      const rt60 = Math.min(5.0, Math.max(0.1, parseFloat(rt60Input.value) || 0.45));
       const maxFreq = Math.min(500, Math.max(20, parseFloat(maxFreqInput.value) || 200));
       const c = getSpeedOfSound();
+
+      const volumeM3 = lx * ly * lz;
+      const schroederHz = 2000 * Math.sqrt(rt60 / Math.max(0.1, volumeM3));
 
       const allInRange = computeModes(lx, ly, lz, c, maxFreq);
       const axialModes = allInRange.filter(m => m.type === "axial");
       const filterVal = typeFilterSelect.value;
       const filtered = filterVal === "all" ? allInRange : allInRange.filter(m => m.type === filterVal);
 
+      schroederStat.textContent = `${schroederHz.toFixed(0)} Hz`;
       cStat.textContent = `${c.toFixed(1)} m/s`;
       f1Stat.textContent = axialModes.length > 0 ? `${axialModes[0].freq.toFixed(1)} Hz` : "-";
       axialCountStat.textContent = `${axialModes.length}`;
-      totalCountStat.textContent = `${filtered.length}`;
 
       modesSummaryText.textContent = WavingI18N.t("rm.summary");
       modesBadge.textContent = WavingI18N.t("rm.badge");
@@ -524,7 +590,7 @@
         `;
       }).join("");
 
-      drawSpectrum(filtered, maxFreq);
+      drawSpectrum(filtered, maxFreq, schroederHz);
     }
 
     WavingApp.onUnitChange((nextUnit, prevUnit) => {
@@ -544,7 +610,7 @@
         widInput.value = WavingApp.fromMeters(3.80).toFixed(2);
         heiInput.value = WavingApp.fromMeters(2.70).toFixed(2);
       }
-      [lenInput, widInput, heiInput, tempInput, speedModeSelect, customCInput, maxFreqInput, typeFilterSelect]
+      [lenInput, widInput, heiInput, tempInput, speedModeSelect, customCInput, rt60Input, maxFreqInput, typeFilterSelect]
         .forEach(el => el.addEventListener("input", update));
       update();
     });
