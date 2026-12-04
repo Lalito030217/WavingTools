@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Room Mode & Standing Wave Calculator — WavingTools</title>
-  <meta name="description" content="Calculate axial room modes, standing wave pressure nodes, boundary conditions, room ratios, and 38% listening position in a 3D room simulation." />
+  <title>Room Modes Calculator (Axial, Tangential & Oblique) — WavingTools</title>
+  <meta name="description" content="Calculate 1D axial, 2D tangential, and 3D oblique room modes with (nx, ny, nz) indices and configurable air temperature or speed of sound." />
   <link rel="stylesheet" href="../assets/styles.css" />
 </head>
 <body>
@@ -35,7 +35,7 @@
             </svg>
           </button>
           <button class="lang-btn" type="button" data-lang="es" title="Español" aria-label="Español">
-            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-label="Español">
               <rect width="24" height="4" y="0" fill="#dc2626"/>
               <rect width="24" height="8" y="4" fill="#facc15"/>
               <rect width="24" height="4" y="12" fill="#dc2626"/>
@@ -71,111 +71,98 @@
     </header>
 
     <section class="hero">
-      <h1 data-i18n="rm.title">Room Mode & Standing Wave Calculator</h1>
-      <p data-i18n="rm.subtitle">Analyze axial room resonances, boundary conditions, room ratios, and the 38% listening position with an interactive 3D room view.</p>
+      <h1 data-i18n="rm.title">Room Modes Calculator (Axial, Tangential & Oblique)</h1>
+      <p data-i18n="rm.subtitle">Compute rectangular room eigenfrequencies across 1D axial, 2D tangential, and 3D oblique modes with (nx, ny, nz) indices and configurable speed of sound.</p>
     </section>
 
     <section class="card">
       <div class="grid-inputs">
         <label>
-          <span><span data-i18n="rm.length">Room Length</span> (<span class="u-len">m</span>)</span>
-          <input id="lenInput" type="number" step="0.05" min="1" max="50" value="4.80" />
+          <span><span data-i18n="rm.len">Length (Lx)</span> (<span class="u-len">m</span>)</span>
+          <input id="lenInput" type="number" step="0.05" min="1" max="50" value="5.20" />
         </label>
         <label>
-          <span><span data-i18n="rm.width">Room Width</span> (<span class="u-len">m</span>)</span>
-          <input id="widInput" type="number" step="0.05" min="1" max="50" value="3.60" />
+          <span><span data-i18n="rm.wid">Width (Ly)</span> (<span class="u-len">m</span>)</span>
+          <input id="widInput" type="number" step="0.05" min="1" max="50" value="3.80" />
         </label>
         <label>
-          <span><span data-i18n="rm.height">Ceiling Height</span> (<span class="u-len">m</span>)</span>
-          <input id="heiInput" type="number" step="0.05" min="1" max="20" value="2.70" />
+          <span><span data-i18n="rm.hei">Height (Lz)</span> (<span class="u-len">m</span>)</span>
+          <input id="heiInput" type="number" step="0.05" min="1" max="25" value="2.70" />
         </label>
         <label>
-          <span data-i18n="rm.wallType">Boundary / Wall Construction</span>
-          <select id="wallTypeSelect">
-            <option value="rigid" selected data-i18n="rm.wall.rigid">Rigid Masonry / Concrete (High reflection)</option>
-            <option value="drywall" data-i18n="rm.wall.drywall">Standard Drywall / Studs (Low-end flex)</option>
-            <option value="treated" data-i18n="rm.wall.treated">Heavy Acoustic Treatment (Damped)</option>
+          <span data-i18n="rm.temp">Air Temperature (°C)</span>
+          <input id="tempInput" type="number" step="0.5" min="-15" max="45" value="20.0" />
+        </label>
+        <label>
+          <span data-i18n="rm.speedMode">Speed of Sound (c) Mode</span>
+          <select id="speedModeSelect">
+            <option value="temp" selected data-i18n="rm.sp.temp">From Temperature (331.3 + 0.606·T)</option>
+            <option value="std343" data-i18n="rm.sp.std343">Fixed 343.0 m/s (20 °C Reference)</option>
+            <option value="custom" data-i18n="rm.sp.custom">Custom Speed (m/s)</option>
+          </select>
+        </label>
+        <label>
+          <span data-i18n="rm.customC">Speed of Sound c (m/s)</span>
+          <input id="customCInput" type="number" step="0.1" min="300" max="380" value="343.4" />
+        </label>
+        <label>
+          <span data-i18n="rm.maxFreq">Upper Frequency Limit (Hz)</span>
+          <input id="maxFreqInput" type="number" step="5" min="40" max="500" value="200" />
+        </label>
+        <label>
+          <span data-i18n="rm.filter">Mode Filter</span>
+          <select id="typeFilterSelect">
+            <option value="all" selected data-i18n="rm.flt.all">All Modes (Axial, Tangential, Oblique)</option>
+            <option value="axial" data-i18n="rm.flt.axial">Axial Only (1D — Strongest)</option>
+            <option value="tangential" data-i18n="rm.flt.tangential">Tangential Only (2D)</option>
+            <option value="oblique" data-i18n="rm.flt.oblique">Oblique Only (3D)</option>
           </select>
         </label>
       </div>
 
       <div class="summary-strip">
         <div class="stat">
-          <div class="k" data-i18n="rm.stat.lowest">Lowest Axial Mode</div>
-          <div class="v" id="lowestStat">-</div>
+          <div class="k" data-i18n="rm.stat.c">Active Speed of Sound (c)</div>
+          <div class="v" id="cStat">-</div>
         </div>
         <div class="stat">
-          <div class="k" data-i18n="rm.stat.listen">38% Listening Spot (from front wall)</div>
-          <div class="v" id="listenStat">-</div>
+          <div class="k" data-i18n="rm.stat.f1">Lowest Axial Mode (f₁)</div>
+          <div class="v" id="f1Stat">-</div>
         </div>
         <div class="stat">
-          <div class="k" data-i18n="rm.stat.ratio">Proportions & Ratio Rating</div>
-          <div class="v" id="ratioStat">-</div>
+          <div class="k" data-i18n="rm.stat.axialCount">Axial Modes in Range</div>
+          <div class="v" id="axialCountStat">-</div>
         </div>
         <div class="stat">
-          <div class="k" data-i18n="rm.stat.clusters">Modal Clusters (&lt; 5 Hz)</div>
-          <div class="v" id="clusterStat">-</div>
+          <div class="k" data-i18n="rm.stat.totalCount">Filtered Modes Shown</div>
+          <div class="v" id="totalCountStat">-</div>
         </div>
       </div>
 
-      <canvas id="modesCanvas" width="940" height="230"></canvas>
-
-      <div style="margin-top: 20px;">
-        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px;">
-          <span style="font-size: 0.85rem; font-weight: 600; color: var(--muted);" data-i18n="rm.sim.title">
-            3D Room Simulation & 38% Listening Sweet Spot (drag or slide to rotate)
-          </span>
-          <label style="flex-direction:row; align-items:center; gap:8px; font-size:0.8rem;">
-            <span data-i18n="rm.sim.rotate">Rotate 3D:</span>
-            <input id="yawSlider" type="range" min="-180" max="180" value="-38" style="width:140px; padding:0;" />
-          </label>
-        </div>
-        <canvas id="room3dCanvas" width="940" height="320" style="cursor:grab;"></canvas>
-      </div>
+      <canvas id="modesCanvas" width="940" height="220"></canvas>
 
       <table>
         <thead>
           <tr>
             <th data-i18n="rm.th.freq">Frequency (Hz)</th>
-            <th data-i18n="rm.th.axis">Axis</th>
-            <th data-i18n="rm.th.order">Harmonic Order (n)</th>
-            <th data-i18n="rm.th.note">Acoustic Behavior</th>
+            <th data-i18n="rm.th.tuple">Indices (nx, ny, nz)</th>
+            <th data-i18n="rm.th.type">Mode Type</th>
+            <th data-i18n="rm.th.notes">Acoustic Weighting</th>
           </tr>
         </thead>
         <tbody id="modesTableBody"></tbody>
       </table>
 
-      <div id="clusterWarning" class="cta-box" style="display:none;">
-        <div data-i18n="rm.warningText">
-          Modal stacking detected: Two or more axial modes sit within 5 Hz of each other, causing bass peaks or nulls. Corner bass traps help smooth low-end decay.
-        </div>
-        <a class="cta-btn" href="#bass-traps" onclick="event.preventDefault();" data-i18n="rm.ctaBtn">
-          Corner Bass Trap Guide
-        </a>
+      <div class="cta-box">
+        <div id="modesSummaryText"></div>
+        <span class="cta-btn" id="modesBadge"></span>
       </div>
     </section>
 
     <article class="card guide">
-      <h2 data-i18n="rm.g.h2">Physics of Standing Waves, Boundary Conditions & Room Proportions</h2>
-
-      <h3 data-i18n="rm.g.h3_1">1. Wave Equation and Standing Waves in a Rectangular Enclosure</h3>
+      <h2 data-i18n="rm.g.h2">Room Modes Guide: Axial (1D), Tangential (2D), Oblique (3D) & Speed of Sound</h2>
       <p data-i18n="rm.g.p_1">
-        In a closed rectangular room of length L, width W, and height H, sound propagation at low frequencies is governed by the three-dimensional acoustic wave equation. When waves travel between parallel surfaces and reflect back upon themselves, interference produces stationary spatial patterns of pressure maxima (antinodes) and minima (nodes) known as standing waves or room modes. For axial modes—which bounce between a single pair of parallel walls—the resonant frequencies are given by f = (n · c) / (2 · d), where c is the speed of sound (~343 m/s or ~1125 ft/s at room temperature), d is the dimension along that axis, and n = 1, 2, 3... is the mode order.
-      </p>
-
-      <h3 data-i18n="rm.g.h3_2">2. Boundary Conditions: Rigid Walls, Panel Flex, and Absorption</h3>
-      <p data-i18n="rm.g.p_2">
-        Physical walls are never infinitely rigid across the entire audio spectrum. At an ideal rigid boundary, normal particle velocity approaches zero while acoustic pressure reaches a maximum (a pressure antinode right at the wall surface). In real rooms, lightweight drywall or wood-framed partitions can flex slightly at very low frequencies, shifting or damping certain resonances, whereas porous absorbers and bass traps dissipate acoustic energy where particle velocity is high or where pressure gradients build up. Changing the boundary condition alters both decay sharpness and how strongly low-frequency modes build up in the room.
-      </p>
-
-      <h3 data-i18n="rm.g.h3_3">3. Axial, Tangential, and Oblique Modes</h3>
-      <p data-i18n="rm.g.p_3">
-        A rectangular room supports three families of modes: axial modes (involving two parallel surfaces, carrying the highest energy), tangential modes (reflecting off four surfaces with two indices non-zero), and oblique modes (involving all six surfaces with three non-zero indices). Because axial modes lose energy to fewer boundary reflections per cycle, they typically have the longest decay times and the strongest impact on perceived bass unevenness below the room's Schroeder transition frequency.
-      </p>
-
-      <h3 data-i18n="rm.g.h3_4">4. Optimal Room Proportions and the 38% Listening Position</h3>
-      <p data-i18n="rm.g.p_4">
-        Cube-shaped or near-square rooms concentrate multiple resonances at nearly identical frequencies, creating severe peaks and cancellations. Well-proportioned rooms spread modal frequencies more evenly across the low-end spectrum so no single frequency dominates excessively. Even in a well-proportioned room, sitting at 50% of the room length places the listener near major pressure nulls for odd axial modes; positioning the listening spot near 38% of the room length from the front wall helps avoid extreme longitudinal nulls while maintaining stereo symmetry.
+        In a rectangular enclosure of length Lx, width Ly, and height Lz, standing waves form at modal frequencies f(nx, ny, nz) = (c / 2) · sqrt((nx/Lx)² + (ny/Ly)² + (nz/Lz)²), where nx, ny, and nz are non-negative integers (not all zero). Axial modes (1D) have two zero indices—such as (1,0,0), (0,1,0), or (0,0,1)—reflecting between one pair of parallel boundaries and typically producing the strongest peaks and nulls in low frequencies. Tangential modes (2D) have one zero index and involve four boundaries, while oblique modes (3D) have three non-zero indices involving all six boundaries and generally carry lower individual energy than axial modes. Adjusting temperature (°C) or speed of sound c directly shifts every calculated mode frequency proportionally.
       </p>
     </article>
 
@@ -190,563 +177,362 @@
   <script>
     WavingI18N.extend({
       en: {
-        "rm.title": "Room Mode & Standing Wave Calculator",
-        "rm.subtitle": "Analyze axial room resonances, boundary conditions, room ratios, and the 38% listening position with an interactive 3D room view.",
-        "rm.length": "Room Length",
-        "rm.width": "Room Width",
-        "rm.height": "Ceiling Height",
-        "rm.wallType": "Boundary / Wall Construction",
-        "rm.wall.rigid": "Rigid Masonry / Concrete (High reflection)",
-        "rm.wall.drywall": "Standard Drywall / Studs (Low-end flex)",
-        "rm.wall.treated": "Heavy Acoustic Treatment (Damped)",
-        "rm.stat.lowest": "Lowest Axial Mode",
-        "rm.stat.listen": "38% Listening Spot (from front wall)",
-        "rm.stat.ratio": "Proportions & Ratio Rating",
-        "rm.stat.clusters": "Modal Clusters (< 5 Hz)",
-        "rm.ratio.even": "Balanced spread",
-        "rm.ratio.moderate": "Fair spread",
-        "rm.ratio.clustered": "Prone to bunching",
+        "rm.title": "Room Modes Calculator (Axial, Tangential & Oblique)",
+        "rm.subtitle": "Compute rectangular room eigenfrequencies across 1D axial, 2D tangential, and 3D oblique modes with (nx, ny, nz) indices and configurable speed of sound.",
+        "rm.len": "Length (Lx)",
+        "rm.wid": "Width (Ly)",
+        "rm.hei": "Height (Lz)",
+        "rm.temp": "Air Temperature (°C)",
+        "rm.speedMode": "Speed of Sound (c) Mode",
+        "rm.sp.temp": "From Temperature (331.3 + 0.606·T)",
+        "rm.sp.std343": "Fixed 343.0 m/s (20 °C Reference)",
+        "rm.sp.custom": "Custom Speed (m/s)",
+        "rm.customC": "Speed of Sound c (m/s)",
+        "rm.maxFreq": "Upper Frequency Limit (Hz)",
+        "rm.filter": "Mode Filter",
+        "rm.flt.all": "All Modes (Axial, Tangential, Oblique)",
+        "rm.flt.axial": "Axial Only (1D — Strongest)",
+        "rm.flt.tangential": "Tangential Only (2D)",
+        "rm.flt.oblique": "Oblique Only (3D)",
+        "rm.stat.c": "Active Speed of Sound (c)",
+        "rm.stat.f1": "Lowest Axial Mode (f₁)",
+        "rm.stat.axialCount": "Axial Modes in Range",
+        "rm.stat.totalCount": "Filtered Modes Shown",
         "rm.th.freq": "Frequency (Hz)",
-        "rm.th.axis": "Axis",
-        "rm.th.order": "Harmonic Order (n)",
-        "rm.th.note": "Acoustic Behavior",
-        "rm.axis.L": "Length",
-        "rm.axis.W": "Width",
-        "rm.axis.H": "Height",
-        "rm.note.n1": "1st order · Null at 50% center",
-        "rm.note.n2": "2nd order · Peak at 50%, nulls at 25% & 75%",
-        "rm.note.n3": "3rd order · Complex nodes along axis",
-        "rm.cluster.none": "None (Well spaced)",
-        "rm.warningText": "Modal stacking detected: Two or more axial modes sit within 5 Hz of each other, causing bass peaks or nulls. Corner bass traps help smooth low-end decay.",
-        "rm.ctaBtn": "Corner Bass Trap Guide",
-        "rm.sim.title": "3D Room Simulation & 38% Listening Sweet Spot (drag or slide to rotate)",
-        "rm.sim.rotate": "Rotate 3D:",
-        "rm.sim.frontWall": "FRONT WALL",
-        "rm.sim.sweetSpot": "38% Sweet Spot",
-        "rm.sim.monitors": "L / R Monitors",
-        "rm.g.h2": "Physics of Standing Waves, Boundary Conditions & Room Proportions",
-        "rm.g.h3_1": "1. Wave Equation and Standing Waves in a Rectangular Enclosure",
-        "rm.g.p_1": "In a closed rectangular room of length L, width W, and height H, sound propagation at low frequencies is governed by the three-dimensional acoustic wave equation. When waves travel between parallel surfaces and reflect back upon themselves, interference produces stationary spatial patterns of pressure maxima (antinodes) and minima (nodes) known as standing waves or room modes. For axial modes—which bounce between a single pair of parallel walls—the resonant frequencies are given by f = (n · c) / (2 · d), where c is the speed of sound (~343 m/s or ~1125 ft/s at room temperature), d is the dimension along that axis, and n = 1, 2, 3... is the mode order.",
-        "rm.g.h3_2": "2. Boundary Conditions: Rigid Walls, Panel Flex, and Absorption",
-        "rm.g.p_2": "Physical walls are never infinitely rigid across the entire audio spectrum. At an ideal rigid boundary, normal particle velocity approaches zero while acoustic pressure reaches a maximum (a pressure antinode right at the wall surface). In real rooms, lightweight drywall or wood-framed partitions can flex slightly at very low frequencies, shifting or damping certain resonances, whereas porous absorbers and bass traps dissipate acoustic energy where particle velocity is high or where pressure gradients build up. Changing the boundary condition alters both decay sharpness and how strongly low-frequency modes build up in the room.",
-        "rm.g.h3_3": "3. Axial, Tangential, and Oblique Modes",
-        "rm.g.p_3": "A rectangular room supports three families of modes: axial modes (involving two parallel surfaces, carrying the highest energy), tangential modes (reflecting off four surfaces with two indices non-zero), and oblique modes (involving all six surfaces with three non-zero indices). Because axial modes lose energy to fewer boundary reflections per cycle, they typically have the longest decay times and the strongest impact on perceived bass unevenness below the room's Schroeder transition frequency.",
-        "rm.g.h3_4": "4. Optimal Room Proportions and the 38% Listening Position",
-        "rm.g.p_4": "Cube-shaped or near-square rooms concentrate multiple resonances at nearly identical frequencies, creating severe peaks and cancellations. Well-proportioned rooms spread modal frequencies more evenly across the low-end spectrum so no single frequency dominates excessively. Even in a well-proportioned room, sitting at 50% of the room length places the listener near major pressure nulls for odd axial modes; positioning the listening spot near 38% of the room length from the front wall helps avoid extreme longitudinal nulls while maintaining stereo symmetry."
+        "rm.th.tuple": "Indices (nx, ny, nz)",
+        "rm.th.type": "Mode Type",
+        "rm.th.notes": "Acoustic Weighting",
+        "rm.type.axial": "Axial (1D)",
+        "rm.type.tangential": "Tangential (2D)",
+        "rm.type.oblique": "Oblique (3D)",
+        "rm.note.axial": "Primary / strongest boundary coupling (2 walls)",
+        "rm.note.tangential": "Secondary strength / 4-surface wave path",
+        "rm.note.oblique": "Lower relative energy / 6-surface 3D path",
+        "rm.chart.title": "Modal Spectrum Distribution (Axial highlighted in cyan)",
+        "rm.summary": "Axial modes typically dominate low-frequency buildup; use bass trapping and speaker/listener positioning to manage strong axial peaks and nulls.",
+        "rm.badge": "1D Axial > 2D Tangential > 3D Oblique",
+        "rm.g.h2": "Room Modes Guide: Axial (1D), Tangential (2D), Oblique (3D) & Speed of Sound",
+        "rm.g.p_1": "In a rectangular enclosure of length Lx, width Ly, and height Lz, standing waves form at modal frequencies f(nx, ny, nz) = (c / 2) · sqrt((nx/Lx)² + (ny/Ly)² + (nz/Lz)²), where nx, ny, and nz are non-negative integers (not all zero). Axial modes (1D) have two zero indices—such as (1,0,0), (0,1,0), or (0,0,1)—reflecting between one pair of parallel boundaries and typically producing the strongest peaks and nulls in low frequencies. Tangential modes (2D) have one zero index and involve four boundaries, while oblique modes (3D) have three non-zero indices involving all six boundaries and generally carry lower individual energy than axial modes. Adjusting temperature (°C) or speed of sound c directly shifts every calculated mode frequency proportionally."
       },
       es: {
-        "rm.title": "Calculadora de Modos de Sala y Ondas Estacionarias",
-        "rm.subtitle": "Analizá resonancias axiales, condiciones de frontera, proporciones de sala y el punto de escucha al 38% en una simulación 3D.",
-        "rm.length": "Largo de sala",
-        "rm.width": "Ancho de sala",
-        "rm.height": "Altura de techo",
-        "rm.wallType": "Condición de frontera / Tipo de pared",
-        "rm.wall.rigid": "Mampostería / Hormigón rígido (Alta reflexión)",
-        "rm.wall.drywall": "Durlock / Tabiquería liviana (Flexión en graves)",
-        "rm.wall.treated": "Tratamiento acústico pesado (Amortiguado)",
-        "rm.stat.lowest": "Modo axial más grave",
-        "rm.stat.listen": "Punto de escucha 38% (desde pared frontal)",
-        "rm.stat.ratio": "Proporciones y evaluación de ratio",
-        "rm.stat.clusters": "Acumulación modal (< 5 Hz)",
-        "rm.ratio.even": "Distribución equilibrada",
-        "rm.ratio.moderate": "Distribución aceptable",
-        "rm.ratio.clustered": "Propenso a acumulación",
+        "rm.title": "Calculadora de Modos Propios de Sala (Axiales, Tangenciales y Oblicuos)",
+        "rm.subtitle": "Calculá frecuencias modales en 1D (axiales), 2D (tangenciales) y 3D (oblicuos) con su terna (nx, ny, nz) y velocidad del sonido configurable.",
+        "rm.len": "Largo (Lx)",
+        "rm.wid": "Ancho (Ly)",
+        "rm.hei": "Alto (Lz)",
+        "rm.temp": "Temperatura del aire (°C)",
+        "rm.speedMode": "Modo de velocidad del sonido (c)",
+        "rm.sp.temp": "Desde temperatura (331,3 + 0,606·T)",
+        "rm.sp.std343": "Fija 343,0 m/s (referencia 20 °C)",
+        "rm.sp.custom": "Velocidad personalizada (m/s)",
+        "rm.customC": "Velocidad del sonido c (m/s)",
+        "rm.maxFreq": "Límite superior de frecuencia (Hz)",
+        "rm.filter": "Filtro de modos",
+        "rm.flt.all": "Todos (Axiales, Tangenciales, Oblicuos)",
+        "rm.flt.axial": "Solo Axiales (1D — Más intensos)",
+        "rm.flt.tangential": "Solo Tangenciales (2D)",
+        "rm.flt.oblique": "Solo Oblicuos (3D)",
+        "rm.stat.c": "Velocidad del sonido (c)",
+        "rm.stat.f1": "Modo axial más bajo (f₁)",
+        "rm.stat.axialCount": "Modos axiales en rango",
+        "rm.stat.totalCount": "Modos mostrados",
         "rm.th.freq": "Frecuencia (Hz)",
-        "rm.th.axis": "Eje",
-        "rm.th.order": "Armónico (n)",
-        "rm.th.note": "Comportamiento acústico",
-        "rm.axis.L": "Largo",
-        "rm.axis.W": "Ancho",
-        "rm.axis.H": "Alto",
-        "rm.note.n1": "1.º orden · Nodo de presión al 50% (centro)",
-        "rm.note.n2": "2.º orden · Pico al 50%, nodos al 25% y 75%",
-        "rm.note.n3": "3.º orden · Múltiples nodos en el eje",
-        "rm.cluster.none": "Ninguno (Bien espaciados)",
-        "rm.warningText": "Acumulación modal detectada: dos o más modos axiales están a menos de 5 Hz entre sí, generando picos o cancelaciones en graves. Las trampas de graves en esquinas ayudan a controlarlos.",
-        "rm.ctaBtn": "Guía de trampas de graves",
-        "rm.sim.title": "Simulación 3D de Sala y Punto Ideal al 38% (arrastrá o deslizá para girar)",
-        "rm.sim.rotate": "Girar 3D:",
-        "rm.sim.frontWall": "PARED FRONTAL",
-        "rm.sim.sweetSpot": "Punto ideal (38%)",
-        "rm.sim.monitors": "Monitores L / R",
-        "rm.g.h2": "Física de Ondas Estacionarias, Condiciones de Frontera y Proporciones",
-        "rm.g.h3_1": "1. Ecuación de onda y ondas estacionarias en un recinto rectangular",
-        "rm.g.p_1": "En una sala rectangular cerrada de largo L, ancho W y alto H, la propagación en bajas frecuencias responde a la ecuación tridimensional de ondas acústicas. Cuando las ondas viajan entre superficies paralelas y se reflejan sobre sí mismas, la interferencia genera patrones espaciales estacionarios de máximos (antinodos) y mínimos (nodos) de presión conocidos como ondas estacionarias o modos de sala. Para los modos axiales —que rebotan entre un par de paredes paralelas—, las frecuencias de resonancia vienen dadas por f = (n · c) / (2 · d), donde c es la velocidad del sonido (~343 m/s o ~1125 ft/s), d es la dimensión en ese eje y n = 1, 2, 3... es el orden del modo.",
-        "rm.g.h3_2": "2. Condiciones de frontera: paredes rígidas, flexión y absorción",
-        "rm.g.p_2": "Las paredes reales nunca son infinitamente rígidas en todo el espectro audible. En una frontera rígida ideal, la velocidad normal de partícula tiende a cero mientras que la presión acústica alcanza un máximo (antinodo de presión sobre la superficie). En salas reales, tabiques livianos de placa de yeso o madera pueden flectar en bajas frecuencias, modificando o amortiguando ciertas resonancias, mientras que los absorbentes porosos y trampas de graves disipan energía acústica. El tipo de frontera condiciona tanto el decaimiento como la intensidad de la acumulación modal.",
-        "rm.g.h3_3": "3. Modos axiales, tangenciales y oblicuos",
-        "rm.g.p_3": "Un recinto rectangular admite tres familias de modos: axiales (dos superficies paralelas, mayor energía), tangenciales (cuatro superficies, dos índices no nulos) y oblicuos (seis superficies, tres índices no nulos). Como los modos axiales sufren menos reflexiones por ciclo, suelen presentar los tiempos de decaimiento más largos y el mayor impacto en la irregularidad de graves por debajo de la frecuencia de Schroeder.",
-        "rm.g.h3_4": "4. Proporciones óptimas de sala y posición de escucha al 38%",
-        "rm.g.p_4": "Las salas cúbicas o casi cuadradas concentran varias resonancias en frecuencias muy cercanas, provocando picos y cancelaciones severas. Las proporciones equilibradas reparten mejor los modos en el rango grave para evitar acumulaciones excesivas. Incluso con buenas proporciones, ubicarse al 50% del largo sitúa el punto de escucha cerca de nodos de presión de modos impares; colocarlo en torno al 38% del largo desde la pared frontal ayuda a evitar los principales nodos longitudinales manteniendo la simetría estéreo."
+        "rm.th.tuple": "Terna (nx, ny, nz)",
+        "rm.th.type": "Tipo de modo",
+        "rm.th.notes": "Intensidad / acoplamiento",
+        "rm.type.axial": "Axial (1D)",
+        "rm.type.tangential": "Tangencial (2D)",
+        "rm.type.oblique": "Oblicuo (3D)",
+        "rm.note.axial": "Mayor intensidad / 2 superficies paralelas",
+        "rm.note.tangential": "Intensidad intermedia / 4 superficies",
+        "rm.note.oblique": "Menor energía individual / 6 superficies",
+        "rm.chart.title": "Distribución Modal en Frecuencia (Axiales destacados en celeste)",
+        "rm.summary": "Los modos axiales suelen ser los más intensos en graves; combiná absorción en esquinas/paredes y posición de escucha para controlar picos y valles.",
+        "rm.badge": "Axial 1D > Tangencial 2D > Oblicuo 3D",
+        "rm.g.h2": "Guía de Modos de Sala: Axiales (1D), Tangenciales (2D), Oblicuos (3D) y Velocidad del Sonido",
+        "rm.g.p_1": "En una sala rectangular de largo Lx, ancho Ly y alto Lz, las ondas estacionarias aparecen en f(nx, ny, nz) = (c / 2) · sqrt((nx/Lx)² + (ny/Ly)² + (nz/Lz)²), con enteros nx, ny, nz ≥ 0 (no todos nulos). Los modos axiales (1D) tienen dos índices en cero—como (1,0,0), (0,1,0) o (0,0,1)—y son los más intensos porque rebotan entre dos superficies paralelas. Los tangenciales (2D) tienen un cero y comprometen cuatro caras, mientras que los oblicuos (3D) tienen tres índices distintos de cero sobre las seis caras y menor intensidad relativa individual. Variar la temperatura (°C) o la velocidad c desplaza proporcionalmente todas las frecuencias calculadas."
       },
       pt: {
-        "rm.title": "Calculadora de Modos da Sala e Ondas Estacionárias",
-        "rm.subtitle": "Analise ressonâncias axiais, condições de contorno, proporções da sala e o ponto de escuta em 38% em simulação 3D.",
-        "rm.length": "Comprimento da sala",
-        "rm.width": "Largura da sala",
-        "rm.height": "Altura do teto",
-        "rm.wallType": "Condição de contorno / Parede",
-        "rm.wall.rigid": "Alvenaria / Concreto rígido (Alta reflexão)",
-        "rm.wall.drywall": "Drywall / Estrutura leve (Flexão em graves)",
-        "rm.wall.treated": "Tratamento acústico denso (Amortecido)",
-        "rm.stat.lowest": "Modo axial mais grave",
-        "rm.stat.listen": "Ponto de audição 38% (da parede frontal)",
-        "rm.stat.ratio": "Proporções e avaliação de ratio",
-        "rm.stat.clusters": "Acúmulo modal (< 5 Hz)",
-        "rm.ratio.even": "Distribuição equilibrada",
-        "rm.ratio.moderate": "Distribuição razoável",
-        "rm.ratio.clustered": "Propenso a acúmulo",
+        "rm.title": "Calculadora de Modos de Sala (Axiais, Tangenciais e Oblíquos)",
+        "rm.subtitle": "Calcule frequências modais 1D (axiais), 2D (tangenciais) e 3D (oblíquos) com índices (nx, ny, nz) e velocidade do som configurável.",
+        "rm.len": "Comprimento (Lx)",
+        "rm.wid": "Largura (Ly)",
+        "rm.hei": "Altura (Lz)",
+        "rm.temp": "Temperatura do ar (°C)",
+        "rm.speedMode": "Modo da velocidade do som (c)",
+        "rm.sp.temp": "Pela temperatura (331,3 + 0,606·T)",
+        "rm.sp.std343": "Fixa 343,0 m/s (referência 20 °C)",
+        "rm.sp.custom": "Velocidade personalizada (m/s)",
+        "rm.customC": "Velocidade do som c (m/s)",
+        "rm.maxFreq": "Limite superior de frequência (Hz)",
+        "rm.filter": "Filtro de modos",
+        "rm.flt.all": "Todos (Axiais, Tangenciais, Oblíquos)",
+        "rm.flt.axial": "Apenas Axiais (1D — Mais intensos)",
+        "rm.flt.tangential": "Apenas Tangenciais (2D)",
+        "rm.flt.oblique": "Apenas Oblíquos (3D)",
+        "rm.stat.c": "Velocidade do som (c)",
+        "rm.stat.f1": "Menor modo axial (f₁)",
+        "rm.stat.axialCount": "Modos axiais na faixa",
+        "rm.stat.totalCount": "Modos exibidos",
         "rm.th.freq": "Frequência (Hz)",
-        "rm.th.axis": "Eixo",
-        "rm.th.order": "Ordem harmônica (n)",
-        "rm.th.note": "Comportamento acústico",
-        "rm.axis.L": "Comprimento",
-        "rm.axis.W": "Largura",
-        "rm.axis.H": "Altura",
-        "rm.note.n1": "1ª ordem · Nó de pressão em 50% (centro)",
-        "rm.note.n2": "2ª ordem · Pico em 50%, nós em 25% e 75%",
-        "rm.note.n3": "3ª ordem · Nós múltiplos ao longo do eixo",
-        "rm.cluster.none": "Nenhum (Bem espaçados)",
-        "rm.warningText": "Acúmulo modal detectado: dois ou mais modos axiais estão a menos de 5 Hz de distância, causando picos ou cancelamentos nos graves.",
-        "rm.ctaBtn": "Guia de Bass Traps",
-        "rm.sim.title": "Simulação 3D da Sala e Ponto Ideal de 38% (arraste para girar)",
-        "rm.sim.rotate": "Girar 3D:",
-        "rm.sim.frontWall": "PAREDE FRONTAL",
-        "rm.sim.sweetSpot": "Sweet Spot (38%)",
-        "rm.sim.monitors": "Monitores L / R",
-        "rm.g.h2": "Física das Ondas Estacionárias, Condições de Contorno e Proporções",
-        "rm.g.h3_1": "1. Equação da onda e ondas estacionárias em sala retangular",
-        "rm.g.p_1": "Em uma sala retangular fechada de comprimento L, largura W e altura H, a propagação em baixas frequências segue a equação da onda acústica. Reflexões entre superfícies paralelas formam ondas estacionárias com máximos (antinós) e mínimos (nós) de pressão. Para modos axiais, f = (n · c) / (2 · d), com velocidade do som c (~343 m/s) e ordem n = 1, 2, 3...",
-        "rm.g.h3_2": "2. Condições de contorno: paredes rígidas, flexão e absorção",
-        "rm.g.p_2": "Paredes reais não são perfeitamente rígidas em todas as frequências. Em um contorno rígido ideal, a velocidade normal de partícula é nula e a pressão atinge máximo na superfície; divisórias leves podem vibrar nos graves e materiais porosos dissipam energia.",
-        "rm.g.h3_3": "3. Modos axiais, tangenciais e oblíquos",
-        "rm.g.p_3": "Salas retangulares apresentam modos axiais (2 superfícies, maior energia), tangenciais (4 superfícies) e oblíquos (6 superfícies). Modos axiais costumam dominar a irregularidade de graves.",
-        "rm.g.h3_4": "4. Proporções ideais da sala e posição de escuta em 38%",
-        "rm.g.p_4": "Salas cúbicas concentram ressonâncias próximas, gerando picos e cancelamentos. Proporções equilibradas distribuem melhor os modos, e posicionar a escuta em 38% do comprimento a partir da parede frontal ajuda a evitar grandes cancelamentos longitudinais."
+        "rm.th.tuple": "Índices (nx, ny, nz)",
+        "rm.th.type": "Tipo de modo",
+        "rm.th.notes": "Intensidade / acoplamento",
+        "rm.type.axial": "Axial (1D)",
+        "rm.type.tangential": "Tangencial (2D)",
+        "rm.type.oblique": "Oblíquo (3D)",
+        "rm.note.axial": "Mais intenso / 2 superfícies paralelas",
+        "rm.note.tangential": "Intensidade média / 4 superfícies",
+        "rm.note.oblique": "Menor energia individual / 6 superfícies",
+        "rm.chart.title": "Distribuição Modal em Frequência (Axiais em destaque)",
+        "rm.summary": "Modos axiais costumam dominar os graves; ajuste posicionamento e tratamento acústico para reduzir picos e cancelamentos.",
+        "rm.badge": "Axial 1D > Tangencial 2D > Oblíquo 3D",
+        "rm.g.h2": "Guia de Modos de Sala: Axiais (1D), Tangenciais (2D), Oblíquos (3D) e Velocidade do Som",
+        "rm.g.p_1": "Em salas retangulares de dimensões Lx, Ly e Lz, f(nx, ny, nz) = (c / 2) · sqrt((nx/Lx)² + (ny/Ly)² + (nz/Lz)²). Modos axiais (1D) têm dois zeros e são os mais intensos; tangenciais (2D) têm um zero; oblíquos (3D) têm três índices não nulos. Alterar temperatura (°C) ou c desloca proporcionalmente as frequências."
       },
       it: {
-        "rm.title": "Calcolatore Modi della Stanza e Onde Stazionarie",
-        "rm.subtitle": "Analizza risonanze assiali, condizioni al contorno, proporzioni della stanza e punto d'ascolto al 38% in simulazione 3D.",
-        "rm.length": "Lunghezza stanza",
-        "rm.width": "Larghezza stanza",
-        "rm.height": "Altezza soffitto",
-        "rm.wallType": "Condizione al contorno / Parete",
-        "rm.wall.rigid": "Muratura / Calcestruzzo rigido (Alta riflessione)",
-        "rm.wall.drywall": "Cartongesso / Struttura leggera (Flessione bassi)",
-        "rm.wall.treated": "Trattamento acustico pesante (Smorzato)",
-        "rm.stat.lowest": "Modo assiale più basso",
-        "rm.stat.listen": "Punto d'ascolto 38% (dalla parete frontale)",
-        "rm.stat.ratio": "Proporzioni e valutazione rapporto",
-        "rm.stat.clusters": "Accumuli modali (< 5 Hz)",
-        "rm.ratio.even": "Distribuzione equilibrata",
-        "rm.ratio.moderate": "Distribuzione discreta",
-        "rm.ratio.clustered": "Tendenza ad accumuli",
+        "rm.title": "Calcolatore Modi Propri Stanza (Assiali, Tangenziali e Obliqui)",
+        "rm.subtitle": "Calcola frequenze modali 1D (assiali), 2D (tangenziali) e 3D (obliqui) con terne (nx, ny, nz) e velocità del suono configurabile.",
+        "rm.len": "Lunghezza (Lx)",
+        "rm.wid": "Larghezza (Ly)",
+        "rm.hei": "Altezza (Lz)",
+        "rm.temp": "Temperatura aria (°C)",
+        "rm.speedMode": "Modalità velocità del suono (c)",
+        "rm.sp.temp": "Da temperatura (331,3 + 0,606·T)",
+        "rm.sp.std343": "Fissa 343,0 m/s (riferimento 20 °C)",
+        "rm.sp.custom": "Velocità personalizzata (m/s)",
+        "rm.customC": "Velocità del suono c (m/s)",
+        "rm.maxFreq": "Limite superiore frequenza (Hz)",
+        "rm.filter": "Filtro modi",
+        "rm.flt.all": "Tutti (Assiali, Tangenziali, Obliqui)",
+        "rm.flt.axial": "Solo Assiali (1D — Più intensi)",
+        "rm.flt.tangential": "Solo Tangenziali (2D)",
+        "rm.flt.oblique": "Solo Obliqui (3D)",
+        "rm.stat.c": "Velocità del suono (c)",
+        "rm.stat.f1": "Modo assiale più basso (f₁)",
+        "rm.stat.axialCount": "Modi assiali nell'intervallo",
+        "rm.stat.totalCount": "Modi mostrati",
         "rm.th.freq": "Frequenza (Hz)",
-        "rm.th.axis": "Asse",
-        "rm.th.order": "Ordine armonico (n)",
-        "rm.th.note": "Comportamento acustico",
-        "rm.axis.L": "Lunghezza",
-        "rm.axis.W": "Larghezza",
-        "rm.axis.H": "Altezza",
-        "rm.note.n1": "1° ordine · Nodo di pressione al 50% (centro)",
-        "rm.note.n2": "2° ordine · Picco al 50%, nodi al 25% e 75%",
-        "rm.note.n3": "3° ordine · Nodi multipli lungo l'asse",
-        "rm.cluster.none": "Nessuno (Ben distanziati)",
-        "rm.warningText": "Sovrapposizione modale rilevata: due o più modi assiali distano meno di 5 Hz, causando picchi o cancellazioni sui bassi.",
-        "rm.ctaBtn": "Guida Bass Trap",
-        "rm.sim.title": "Simulazione 3D Stanza e Sweet Spot al 38% (trascina per ruotare)",
-        "rm.sim.rotate": "Ruota 3D:",
-        "rm.sim.frontWall": "PARETE FRONTALE",
-        "rm.sim.sweetSpot": "Sweet Spot (38%)",
-        "rm.sim.monitors": "Monitor L / R",
-        "rm.g.h2": "Fisica delle Onde Stazionarie, Condizioni al Contorno e Proporzioni",
-        "rm.g.h3_1": "1. Equazione d'onda e onde stazionarie in ambiente rettangolare",
-        "rm.g.p_1": "In una stanza rettangolare di lunghezza L, larghezza W e altezza H, le onde riflesse tra pareti parallele formano onde stazionarie con ventri (massimi) e nodi (minimi) di pressione. I modi assiali seguono f = (n · c) / (2 · d) con velocità del suono c (~343 m/s) e ordine n = 1, 2, 3...",
-        "rm.g.h3_2": "2. Condizioni al contorno: pareti rigide, flessione e assorbimento",
-        "rm.g.p_2": "Le pareti reali non sono infinitamente rigide su tutta la banda. Su un contorno rigido ideale la velocità normale è nulla e la pressione è massima sulla parete; strutture leggere possono flettere sulle basse frequenze e i materiali assorbenti dissipano energia.",
-        "rm.g.h3_3": "3. Modi assiali, tangenziali e obliqui",
-        "rm.g.p_3": "Una stanza rettangolare presenta modi assiali (2 superfici, maggiore energia), tangenziali (4 superfici) e obliqui (6 superfici). I modi assiali influenzano maggiormente la regolarità delle basse frequenze.",
-        "rm.g.h3_4": "4. Proporzioni ottimali e posizione d'ascolto al 38%",
-        "rm.g.p_4": "Stanze cubiche o quasi quadrate concentrano risonanze vicine con picchi e buchi marcati. Proporzioni bilanciate distribuiscono meglio i modi, mentre il 38% della lunghezza dalla parete frontale aiuta a evitare i principali nodi longitudinali."
+        "rm.th.tuple": "Terna (nx, ny, nz)",
+        "rm.th.type": "Tipo di modo",
+        "rm.th.notes": "Intensità / accoppiamento",
+        "rm.type.axial": "Assiale (1D)",
+        "rm.type.tangential": "Tangenziale (2D)",
+        "rm.type.oblique": "Obliquo (3D)",
+        "rm.note.axial": "Più intenso / 2 superfici parallele",
+        "rm.note.tangential": "Intensità intermedia / 4 superfici",
+        "rm.note.oblique": "Energia individuale minore / 6 superfici",
+        "rm.chart.title": "Distribuzione Modale in Frequenza (Assiali evidenziati)",
+        "rm.summary": "I modi assiali sono in genere i più intensi sulle basse frequenze; cura posizione e assorbimento per contenere picchi e cancellazioni.",
+        "rm.badge": "Assiale 1D > Tangenziale 2D > Obliquo 3D",
+        "rm.g.h2": "Guida ai Modi della Stanza: Assiali (1D), Tangenziali (2D), Obliqui (3D) e Velocità del Suono",
+        "rm.g.p_1": "Per dimensioni Lx, Ly e Lz, f(nx, ny, nz) = (c / 2) · sqrt((nx/Lx)² + (ny/Ly)² + (nz/Lz)²). I modi assiali (1D) hanno due indici nulli e sono i più intensi; i tangenziali (2D) uno; gli obliqui (3D) tre indici non nulli. Variare temperatura (°C) o c sposta proporzionalmente tutte le frequenze."
       },
       ja: {
-        "rm.title": "ルームモード＆定在波計算機",
-        "rm.subtitle": "部屋の寸法・境界条件・縦横高比から軸モード、部屋比率、38%スイートスポットを3Dシミュレーションで解析します。",
-        "rm.length": "部屋の奥行き (Length)",
-        "rm.width": "部屋の幅 (Width)",
-        "rm.height": "天井高 (Height)",
-        "rm.wallType": "境界条件・壁構造",
-        "rm.wall.rigid": "剛体壁・コンクリート（高反射）",
-        "rm.wall.drywall": "石膏ボード・軽量壁（低域たわみあり）",
-        "rm.wall.treated": "高吸音・制振処理（減衰大）",
-        "rm.stat.lowest": "最低軸モード周波数",
-        "rm.stat.listen": "推奨リスニング位置 (前壁から38%)",
-        "rm.stat.ratio": "寸法比とバランス評価",
-        "rm.stat.clusters": "モード集中 (< 5 Hz)",
-        "rm.ratio.even": "バランスの良い分散",
-        "rm.ratio.moderate": "概ね良好な分散",
-        "rm.ratio.clustered": "モード集中の傾向あり",
+        "rm.title": "ルームモード計算機（軸モード・接線モード・斜めモード）",
+        "rm.subtitle": "部屋の寸法と音速（温度指定または任意値）から、1D軸・2D接線・3D斜めモードと (nx, ny, nz) を算出します。",
+        "rm.len": "長さ (Lx)",
+        "rm.wid": "幅 (Ly)",
+        "rm.hei": "高さ (Lz)",
+        "rm.temp": "気温 (°C)",
+        "rm.speedMode": "音速 (c) 設定方式",
+        "rm.sp.temp": "気温から算出 (331.3 + 0.606·T)",
+        "rm.sp.std343": "固定 343.0 m/s（20 °C基準）",
+        "rm.sp.custom": "音速を手入力 (m/s)",
+        "rm.customC": "音速 c (m/s)",
+        "rm.maxFreq": "上限周波数 (Hz)",
+        "rm.filter": "モード表示フィルタ",
+        "rm.flt.all": "すべて（軸・接線・斜め）",
+        "rm.flt.axial": "軸モードのみ（1D・最も強い）",
+        "rm.flt.tangential": "接線モードのみ（2D）",
+        "rm.flt.oblique": "斜めモードのみ（3D）",
+        "rm.stat.c": "現在の音速 (c)",
+        "rm.stat.f1": "最低次 軸モード (f₁)",
+        "rm.stat.axialCount": "範囲内の軸モード数",
+        "rm.stat.totalCount": "表示モード数",
         "rm.th.freq": "周波数 (Hz)",
-        "rm.th.axis": "軸",
-        "rm.th.order": "次数 (n)",
-        "rm.th.note": "音響特性",
-        "rm.axis.L": "奥行き",
-        "rm.axis.W": "幅",
-        "rm.axis.H": "高さ",
-        "rm.note.n1": "1次 · 中央(50%)で音圧ヌル",
-        "rm.note.n2": "2次 · 50%でピーク、25%と75%でヌル",
-        "rm.note.n3": "3次 · 軸上に複数の節が発生",
-        "rm.cluster.none": "なし（良好な分散）",
-        "rm.warningText": "モードの集中を検出：2つ以上の軸モードが5 Hz以内に近接しており、低域のピークやディップの原因になります。",
-        "rm.ctaBtn": "ベーストラップ対策ガイド",
-        "rm.sim.title": "3Dルームシミュレーション＆38%スイートスポット（ドラッグで回転）",
-        "rm.sim.rotate": "3D回転:",
-        "rm.sim.frontWall": "前壁 (FRONT)",
-        "rm.sim.sweetSpot": "38% スイートスポット",
-        "rm.sim.monitors": "L / R モニター",
-        "rm.g.h2": "定在波・境界条件・部屋比率の物理",
-        "rm.g.h3_1": "1. 直方体空間における波動方程式と定在波",
-        "rm.g.p_1": "長さL・幅W・高さHの直方体空間では、平行壁面間で反射する音波が干渉し、音圧の腹と節を持つ定在波（ルームモード）を形成します。軸モードの共振周波数は f = (n · c) / (2 · d) で与えられます（c は音速 約343 m/s、n = 1, 2, 3...）。",
-        "rm.g.h3_2": "2. 境界条件：剛体壁・壁のたわみ・吸音",
-        "rm.g.p_2": "実際の壁は全帯域で完全剛体ではありません。理想的な剛体境界では壁面で粒子速度が0となり音圧が最大になりますが、軽量壁は低域でたわみが生じ、吸音材やベーストラップはエネルギーを減衰させます。",
-        "rm.g.h3_3": "3. 軸モード・接線モード・斜めモード",
-        "rm.g.p_3": "直方体の部屋には2面反射の軸モード、4面反射の接線モード、6面反射の斜めモードが存在します。軸モードは反射による減衰が少なく、低域の不均一性に最も強く影響します。",
-        "rm.g.h3_4": "4. 望ましい部屋比率と38%リスニング位置",
-        "rm.g.p_4": "立方体や正方形に近い部屋は共振周波数が近接しやすく、ピークやディップが強くなります。比率を整えることでモードが分散され、前壁から38%付近のリスニング位置は主要な縦方向ヌルを避けやすくなります。"
+        "rm.th.tuple": "指数 (nx, ny, nz)",
+        "rm.th.type": "モード種別",
+        "rm.th.notes": "強度の目安",
+        "rm.type.axial": "軸モード (1D)",
+        "rm.type.tangential": "接線モード (2D)",
+        "rm.type.oblique": "斜めモード (3D)",
+        "rm.note.axial": "最も強い / 対向2面",
+        "rm.note.tangential": "中程度の強さ / 4面",
+        "rm.note.oblique": "単体エネルギーは小さめ / 6面",
+        "rm.chart.title": "モード周波数分布（軸モードを強調表示）",
+        "rm.summary": "低域では軸モードが最も強く現れやすいため、配置と吸音対策でピーク／ディップを抑えるのが効果的です。",
+        "rm.badge": "軸 1D ＞ 接線 2D ＞ 斜め 3D",
+        "rm.g.h2": "ルームモード解説：軸 (1D)・接線 (2D)・斜め (3D) と音速",
+        "rm.g.p_1": "直方体室（Lx, Ly, Lz）の固有周波数は f = (c / 2) · sqrt((nx/Lx)² + (ny/Ly)² + (nz/Lz)²) です。非零指数が1つの軸モード（1D）が最も強く、2つの接線モード（2D）、3つの斜めモード（3D）と続きます。気温や音速cが変わると周波数も比例して変化します。"
       }
     });
 
     const lenInput = document.getElementById("lenInput");
     const widInput = document.getElementById("widInput");
     const heiInput = document.getElementById("heiInput");
-    const wallTypeSelect = document.getElementById("wallTypeSelect");
-    const yawSlider = document.getElementById("yawSlider");
+    const tempInput = document.getElementById("tempInput");
+    const speedModeSelect = document.getElementById("speedModeSelect");
+    const customCInput = document.getElementById("customCInput");
+    const maxFreqInput = document.getElementById("maxFreqInput");
+    const typeFilterSelect = document.getElementById("typeFilterSelect");
 
-    const lowestStat = document.getElementById("lowestStat");
-    const listenStat = document.getElementById("listenStat");
-    const ratioStat = document.getElementById("ratioStat");
-    const clusterStat = document.getElementById("clusterStat");
+    const cStat = document.getElementById("cStat");
+    const f1Stat = document.getElementById("f1Stat");
+    const axialCountStat = document.getElementById("axialCountStat");
+    const totalCountStat = document.getElementById("totalCountStat");
     const modesTableBody = document.getElementById("modesTableBody");
-    const clusterWarning = document.getElementById("clusterWarning");
+    const modesSummaryText = document.getElementById("modesSummaryText");
+    const modesBadge = document.getElementById("modesBadge");
 
-    const canvas = document.getElementById("modesCanvas");
-    const ctx = canvas.getContext("2d");
-    const sim3dCanvas = document.getElementById("room3dCanvas");
-    const sim3dCtx = sim3dCanvas.getContext("2d");
+    const modesCanvas = document.getElementById("modesCanvas");
+    const modesCtx = modesCanvas.getContext("2d");
 
-    const SPEED_OF_SOUND = 343.0;
+    function getSpeedOfSound() {
+      const tempC = parseFloat(tempInput.value);
+      const safeTemp = Number.isFinite(tempC) ? tempC : 20.0;
+      const tempSpeed = 331.3 + 0.606 * safeTemp;
 
-    function getBoundaryParams() {
-      const type = wallTypeSelect.value;
-      if (type === "drywall") {
-        return { clusterThresholdHz: 6.5, barScale: 0.84, glowAlpha: 0.75 };
+      if (speedModeSelect.value === "temp") {
+        customCInput.disabled = true;
+        customCInput.value = tempSpeed.toFixed(1);
+        return tempSpeed;
       }
-      if (type === "treated") {
-        return { clusterThresholdHz: 4.0, barScale: 0.65, glowAlpha: 0.55 };
+      if (speedModeSelect.value === "std343") {
+        customCInput.disabled = true;
+        customCInput.value = "343.0";
+        return 343.0;
       }
-      return { clusterThresholdHz: 5.0, barScale: 1.0, glowAlpha: 1.0 };
+      customCInput.disabled = false;
+      const customVal = parseFloat(customCInput.value);
+      return Number.isFinite(customVal) && customVal > 100 ? customVal : tempSpeed;
     }
 
-    function computeModes(L, W, H, barScale) {
-      const dims = [
-        { key: "L", color: "#38bdf8", dist: L },
-        { key: "W", color: "#818cf8", dist: W },
-        { key: "H", color: "#34d399", dist: H }
-      ];
-      const list = [];
-      dims.forEach(d => {
-        for (let n = 1; n <= 3; n++) {
-          const freq = (n * SPEED_OF_SOUND) / (2 * d.dist);
-          list.push({ axisKey: d.key, color: d.color, n, freq, barScale });
+    function computeModes(lx, ly, lz, c, maxFreq) {
+      const maxNx = Math.max(1, Math.ceil((2 * maxFreq * lx) / c));
+      const maxNy = Math.max(1, Math.ceil((2 * maxFreq * ly) / c));
+      const maxNz = Math.max(1, Math.ceil((2 * maxFreq * lz) / c));
+
+      const modes = [];
+      for (let nx = 0; nx <= maxNx; nx++) {
+        for (let ny = 0; ny <= maxNy; ny++) {
+          for (let nz = 0; nz <= maxNz; nz++) {
+            const nonZero = (nx > 0 ? 1 : 0) + (ny > 0 ? 1 : 0) + (nz > 0 ? 1 : 0);
+            if (nonZero === 0) continue;
+
+            const freq = (c / 2) * Math.sqrt(
+              Math.pow(nx / lx, 2) +
+              Math.pow(ny / ly, 2) +
+              Math.pow(nz / lz, 2)
+            );
+
+            if (freq <= maxFreq) {
+              const type = nonZero === 1 ? "axial" : (nonZero === 2 ? "tangential" : "oblique");
+              const weight = nonZero === 1 ? 1.0 : (nonZero === 2 ? 0.5 : 0.25);
+              modes.push({ nx, ny, nz, freq, type, weight });
+            }
+          }
         }
-      });
-      return list.sort((a, b) => a.freq - b.freq);
-    }
-
-    function evaluateRoomRatio(L, W, H) {
-      const minSide = Math.max(0.1, Math.min(L, W, H));
-      const rH = H / minSide;
-      const rW = W / minSide;
-      const rL = L / minSide;
-      const ratioStr = `${rH.toFixed(2)} : ${rW.toFixed(2)} : ${rL.toFixed(2)}`;
-
-      // Penaliza cubos (todos ~1.0) o proporciones extremas fuera de rangos típicos de estudio
-      const diffHW = Math.abs(rW - rH);
-      const diffLW = Math.abs(rL - rW);
-      let labelKey = "rm.ratio.moderate";
-      if (diffHW >= 0.25 && diffLW >= 0.25 && rL <= 2.4) {
-        labelKey = "rm.ratio.even";
-      } else if (diffHW < 0.12 && diffLW < 0.12) {
-        labelKey = "rm.ratio.clustered";
       }
-      return `${ratioStr} (${WavingI18N.t(labelKey)})`;
+
+      return modes.sort((a, b) => a.freq - b.freq);
     }
 
-    function drawSpectrum(modes) {
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
+    function drawSpectrum(modes, maxFreq) {
+      const w = modesCanvas.width;
+      const h = modesCanvas.height;
+      modesCtx.clearRect(0, 0, w, h);
 
-      const padL = 42, padR = 24, padT = 26, padB = 34;
+      const padL = 44, padR = 24, padT = 30, padB = 30;
       const plotW = w - padL - padR;
       const plotH = h - padT - padB;
-      const minF = 20;
-      const maxF = Math.max(260, Math.ceil(modes[modes.length - 1].freq / 20) * 20 + 20);
+      const baseY = padT + plotH;
 
-      const xForFreq = f => padL + ((f - minF) / (maxF - minF)) * plotW;
+      modesCtx.fillStyle = "#cbd5e1";
+      modesCtx.font = "12px system-ui, sans-serif";
+      modesCtx.fillText(WavingI18N.t("rm.chart.title"), padL, 16);
 
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "11px system-ui, sans-serif";
+      modesCtx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+      modesCtx.beginPath();
+      modesCtx.moveTo(padL, baseY);
+      modesCtx.lineTo(padL + plotW, baseY);
+      modesCtx.stroke();
 
-      for (let f = 40; f <= maxF; f += 40) {
-        const x = xForFreq(f);
-        ctx.beginPath();
-        ctx.moveTo(x, padT);
-        ctx.lineTo(x, padT + plotH);
-        ctx.stroke();
-        ctx.fillText(`${f} Hz`, x - 16, padT + plotH + 20);
-      }
+      modesCtx.fillStyle = "#94a3b8";
+      modesCtx.font = "11px system-ui, sans-serif";
+      [0, 0.25, 0.5, 0.75, 1].forEach(frac => {
+        const fVal = maxFreq * frac;
+        const x = padL + frac * plotW;
+        modesCtx.fillText(`${Math.round(fVal)} Hz`, Math.max(4, x - 18), baseY + 18);
+      });
 
       modes.forEach(m => {
-        const x = xForFreq(m.freq);
-        const orderFactor = m.n === 1 ? 0.92 : m.n === 2 ? 0.72 : 0.54;
-        const barH = plotH * orderFactor * m.barScale;
-        const y = padT + plotH - barH;
+        const x = padL + (m.freq / Math.max(1, maxFreq)) * plotW;
+        const barH = Math.max(10, m.weight * plotH * 0.88);
+        const y = baseY - barH;
 
-        ctx.save();
-        ctx.globalAlpha = m.barScale;
-        ctx.shadowColor = m.color;
-        ctx.shadowBlur = 10;
-        ctx.strokeStyle = m.color;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(x, padT + plotH);
-        ctx.lineTo(x, y);
-        ctx.stroke();
-        ctx.restore();
+        if (m.type === "axial") {
+          modesCtx.strokeStyle = "#38bdf8";
+          modesCtx.lineWidth = 2.4;
+        } else if (m.type === "tangential") {
+          modesCtx.strokeStyle = "rgba(250, 204, 21, 0.65)";
+          modesCtx.lineWidth = 1.6;
+        } else {
+          modesCtx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+          modesCtx.lineWidth = 1.2;
+        }
 
-        ctx.fillStyle = m.color;
-        ctx.fillText(`${m.freq.toFixed(1)}`, x - 14, y - 6);
+        modesCtx.beginPath();
+        modesCtx.moveTo(x, baseY);
+        modesCtx.lineTo(x, y);
+        modesCtx.stroke();
       });
-    }
-
-    function drawRoom3D(L, W, H, wallType) {
-      const cw = sim3dCanvas.width;
-      const ch = sim3dCanvas.height;
-      sim3dCtx.clearRect(0, 0, cw, ch);
-
-      const yawRad = (parseFloat(yawSlider.value) || -38) * (Math.PI / 180);
-      const pitchRad = 28 * (Math.PI / 180);
-      const cosY = Math.cos(yawRad), sinY = Math.sin(yawRad);
-      const cosP = Math.cos(pitchRad), sinP = Math.sin(pitchRad);
-
-      // Proyección ortográfica isométrica limpia: preserva paralelismo y proporciones L, W, H
-      const diag = Math.hypot(L, W) * 0.75 + H * 0.5;
-      const scale = Math.min(cw * 0.42, ch * 0.56) / Math.max(diag, 1);
-      const cx = cw * 0.5;
-      const cy = ch * 0.54;
-
-      function project(x, y, z) {
-        const zc = z - H * 0.5;
-        const xr = x * cosY - y * sinY;
-        const yr = x * sinY + y * cosY;
-        const yp = yr * sinP - zc * cosP;
-        return {
-          u: cx + xr * scale,
-          v: cy + yp * scale
-        };
-      }
-
-      const hw = W * 0.5;
-      const hl = L * 0.5;
-
-      const floorPts = [
-        project(-hw, -hl, 0),
-        project( hw, -hl, 0),
-        project( hw,  hl, 0),
-        project(-hw,  hl, 0)
-      ];
-      const ceilPts = [
-        project(-hw, -hl, H),
-        project( hw, -hl, H),
-        project( hw,  hl, H),
-        project(-hw,  hl, H)
-      ];
-
-      // Piso
-      sim3dCtx.fillStyle = "rgba(56, 189, 248, 0.06)";
-      sim3dCtx.beginPath();
-      floorPts.forEach((p, i) => (i === 0 ? sim3dCtx.moveTo(p.u, p.v) : sim3dCtx.lineTo(p.u, p.v)));
-      sim3dCtx.closePath();
-      sim3dCtx.fill();
-
-      // Pared frontal (y = -hl)
-      const frontFill = wallType === "treated"
-        ? "rgba(52, 211, 153, 0.14)"
-        : wallType === "drywall"
-          ? "rgba(245, 158, 11, 0.12)"
-          : "rgba(129, 140, 248, 0.14)";
-      sim3dCtx.fillStyle = frontFill;
-      sim3dCtx.beginPath();
-      sim3dCtx.moveTo(floorPts[0].u, floorPts[0].v);
-      sim3dCtx.lineTo(floorPts[1].u, floorPts[1].v);
-      sim3dCtx.lineTo(ceilPts[1].u, ceilPts[1].v);
-      sim3dCtx.lineTo(ceilPts[0].u, ceilPts[0].v);
-      sim3dCtx.closePath();
-      sim3dCtx.fill();
-
-      // Aristas de la caja 3D
-      sim3dCtx.strokeStyle = "rgba(148, 163, 184, 0.5)";
-      sim3dCtx.lineWidth = 1.5;
-      for (let i = 0; i < 4; i++) {
-        const next = (i + 1) % 4;
-        sim3dCtx.beginPath();
-        sim3dCtx.moveTo(floorPts[i].u, floorPts[i].v);
-        sim3dCtx.lineTo(floorPts[next].u, floorPts[next].v);
-        sim3dCtx.stroke();
-
-        sim3dCtx.beginPath();
-        sim3dCtx.moveTo(ceilPts[i].u, ceilPts[i].v);
-        sim3dCtx.lineTo(ceilPts[next].u, ceilPts[next].v);
-        sim3dCtx.stroke();
-
-        sim3dCtx.beginPath();
-        sim3dCtx.moveTo(floorPts[i].u, floorPts[i].v);
-        sim3dCtx.lineTo(ceilPts[i].u, ceilPts[i].v);
-        sim3dCtx.stroke();
-      }
-
-      // Etiqueta pared frontal
-      const frontTopMid = project(0, -hl, H);
-      sim3dCtx.fillStyle = "#a5b4fc";
-      sim3dCtx.font = "bold 11px system-ui, sans-serif";
-      sim3dCtx.fillText(WavingI18N.t("rm.sim.frontWall"), frontTopMid.u - 36, frontTopMid.v - 8);
-
-      // Sweet spot al 38% desde pared frontal
-      const earZ = Math.min(1.2, H * 0.55);
-      const sweetY = -hl + L * 0.38;
-      const monY = -hl + Math.min(0.45, L * 0.12);
-      const monSpread = Math.min(W * 0.28, Math.max(0.2, (sweetY - monY) * 0.577));
-
-      const pSweetFloor = project(0, sweetY, 0);
-      const pSweetEar = project(0, sweetY, earZ);
-      const pFrontFloor = project(0, -hl, 0);
-      const pMonL = project(-monSpread, monY, earZ);
-      const pMonR = project( monSpread, monY, earZ);
-      const pMonLFloor = project(-monSpread, monY, 0);
-      const pMonRFloor = project( monSpread, monY, 0);
-
-      sim3dCtx.save();
-      sim3dCtx.strokeStyle = "rgba(52, 211, 153, 0.75)";
-      sim3dCtx.setLineDash([4, 4]);
-      sim3dCtx.beginPath();
-      sim3dCtx.moveTo(pFrontFloor.u, pFrontFloor.v);
-      sim3dCtx.lineTo(pSweetFloor.u, pSweetFloor.v);
-      sim3dCtx.lineTo(pSweetEar.u, pSweetEar.v);
-      sim3dCtx.stroke();
-      sim3dCtx.restore();
-
-      sim3dCtx.strokeStyle = "rgba(129, 140, 248, 0.65)";
-      sim3dCtx.lineWidth = 1.5;
-      [[pMonLFloor, pMonL], [pMonRFloor, pMonR]].forEach(([base, top]) => {
-        sim3dCtx.beginPath();
-        sim3dCtx.moveTo(base.u, base.v);
-        sim3dCtx.lineTo(top.u, top.v);
-        sim3dCtx.stroke();
-      });
-
-      sim3dCtx.beginPath();
-      sim3dCtx.moveTo(pMonL.u, pMonL.v);
-      sim3dCtx.lineTo(pSweetEar.u, pSweetEar.v);
-      sim3dCtx.lineTo(pMonR.u, pMonR.v);
-      sim3dCtx.stroke();
-
-      [pMonL, pMonR].forEach(pm => {
-        sim3dCtx.fillStyle = "#818cf8";
-        sim3dCtx.fillRect(pm.u - 6, pm.v - 6, 12, 12);
-      });
-
-      sim3dCtx.save();
-      sim3dCtx.shadowColor = "#34d399";
-      sim3dCtx.shadowBlur = 12;
-      sim3dCtx.fillStyle = "#34d399";
-      sim3dCtx.beginPath();
-      sim3dCtx.arc(pSweetEar.u, pSweetEar.v, 7, 0, Math.PI * 2);
-      sim3dCtx.fill();
-      sim3dCtx.restore();
-
-      const sweetDistDisp = WavingApp.fromMeters(L * 0.38).toFixed(2);
-      sim3dCtx.fillStyle = "#34d399";
-      sim3dCtx.font = "bold 12px system-ui, sans-serif";
-      sim3dCtx.fillText(
-        `${WavingI18N.t("rm.sim.sweetSpot")} (${sweetDistDisp} ${WavingApp.unitLabel()})`,
-        pSweetEar.u + 11,
-        pSweetEar.v + 4
-      );
     }
 
     function update() {
-      const L = Math.max(0.5, WavingApp.toMeters(parseFloat(lenInput.value) || 4.8));
-      const W = Math.max(0.5, WavingApp.toMeters(parseFloat(widInput.value) || 3.6));
-      const H = Math.max(0.5, WavingApp.toMeters(parseFloat(heiInput.value) || 2.7));
-      const boundary = getBoundaryParams();
+      const lx = Math.max(0.5, WavingApp.toMeters(parseFloat(lenInput.value) || 5.20));
+      const ly = Math.max(0.5, WavingApp.toMeters(parseFloat(widInput.value) || 3.80));
+      const lz = Math.max(0.5, WavingApp.toMeters(parseFloat(heiInput.value) || 2.70));
+      const maxFreq = Math.min(500, Math.max(20, parseFloat(maxFreqInput.value) || 200));
+      const c = getSpeedOfSound();
 
-      const modes = computeModes(L, W, H, boundary.barScale);
-      const clusters = [];
-      for (let i = 0; i < modes.length - 1; i++) {
-        if (modes[i + 1].freq - modes[i].freq < boundary.clusterThresholdHz) {
-          clusters.push(`${modes[i].freq.toFixed(1)} & ${modes[i + 1].freq.toFixed(1)} Hz`);
-        }
-      }
+      const allInRange = computeModes(lx, ly, lz, c, maxFreq);
+      const axialModes = allInRange.filter(m => m.type === "axial");
+      const filterVal = typeFilterSelect.value;
+      const filtered = filterVal === "all" ? allInRange : allInRange.filter(m => m.type === filterVal);
 
-      lowestStat.textContent = `${modes[0].freq.toFixed(1)} Hz (${WavingI18N.t("rm.axis." + modes[0].axisKey)})`;
-      const listenDist = WavingApp.fromMeters(L * 0.38);
-      listenStat.textContent = `${listenDist.toFixed(2)} ${WavingApp.unitLabel()}`;
-      ratioStat.textContent = evaluateRoomRatio(L, W, H);
-      clusterStat.textContent = clusters.length ? clusters[0] : WavingI18N.t("rm.cluster.none");
-      clusterWarning.style.display = clusters.length ? "flex" : "none";
+      cStat.textContent = `${c.toFixed(1)} m/s`;
+      f1Stat.textContent = axialModes.length > 0 ? `${axialModes[0].freq.toFixed(1)} Hz` : "-";
+      axialCountStat.textContent = `${axialModes.length}`;
+      totalCountStat.textContent = `${filtered.length}`;
 
-      drawSpectrum(modes);
-      drawRoom3D(L, W, H, wallTypeSelect.value);
+      modesSummaryText.textContent = WavingI18N.t("rm.summary");
+      modesBadge.textContent = WavingI18N.t("rm.badge");
 
-      modesTableBody.innerHTML = modes.map(m => `
-        <tr>
-          <td><strong>${m.freq.toFixed(1)} Hz</strong></td>
-          <td style="color:${m.color}; font-weight:600;">${WavingI18N.t("rm.axis." + m.axisKey)}</td>
-          <td>n = ${m.n}</td>
-          <td>${WavingI18N.t("rm.note.n" + m.n)}</td>
-        </tr>
-      `).join("");
+      modesTableBody.innerHTML = filtered.slice(0, 80).map(m => {
+        const typeLabel = WavingI18N.t(`rm.type.${m.type}`);
+        const noteLabel = WavingI18N.t(`rm.note.${m.type}`);
+        const rowWeight = m.type === "axial" ? "<strong>" : "";
+        const rowWeightEnd = m.type === "axial" ? "</strong>" : "";
+        return `
+          <tr>
+            <td>${rowWeight}${m.freq.toFixed(1)} Hz${rowWeightEnd}</td>
+            <td>${rowWeight}(${m.nx}, ${m.ny}, ${m.nz})${rowWeightEnd}</td>
+            <td>${rowWeight}${typeLabel}${rowWeightEnd}</td>
+            <td>${noteLabel}</td>
+          </tr>
+        `;
+      }).join("");
+
+      drawSpectrum(filtered, maxFreq);
     }
-
-    let isDragging = false;
-    let lastX = 0;
-    sim3dCanvas.addEventListener("mousedown", e => {
-      isDragging = true;
-      lastX = e.clientX;
-      sim3dCanvas.style.cursor = "grabbing";
-    });
-    window.addEventListener("mouseup", () => {
-      isDragging = false;
-      sim3dCanvas.style.cursor = "grab";
-    });
-    window.addEventListener("mousemove", e => {
-      if (!isDragging) return;
-      const dx = e.clientX - lastX;
-      lastX = e.clientX;
-      let next = (parseFloat(yawSlider.value) || 0) + dx * 0.6;
-      if (next > 180) next -= 360;
-      if (next < -180) next += 360;
-      yawSlider.value = Math.round(next);
-      update();
-    });
 
     WavingApp.onUnitChange((nextUnit, prevUnit) => {
       const toM = v => prevUnit === "metric" ? v : v / WavingApp.M_TO_FT;
-      lenInput.value = WavingApp.fromMeters(toM(parseFloat(lenInput.value) || 4.8)).toFixed(2);
-      widInput.value = WavingApp.fromMeters(toM(parseFloat(widInput.value) || 3.6)).toFixed(2);
-      heiInput.value = WavingApp.fromMeters(toM(parseFloat(heiInput.value) || 2.7)).toFixed(2);
+      [lenInput, widInput, heiInput].forEach(inp => {
+        const val = parseFloat(inp.value) || 3.0;
+        inp.value = WavingApp.fromMeters(toM(val)).toFixed(2);
+      });
       update();
     });
 
@@ -754,11 +540,12 @@
 
     document.addEventListener("DOMContentLoaded", () => {
       if (WavingApp.getUnit() === "imperial") {
-        lenInput.value = WavingApp.fromMeters(4.8).toFixed(2);
-        widInput.value = WavingApp.fromMeters(3.6).toFixed(2);
-        heiInput.value = WavingApp.fromMeters(2.7).toFixed(2);
+        lenInput.value = WavingApp.fromMeters(5.20).toFixed(2);
+        widInput.value = WavingApp.fromMeters(3.80).toFixed(2);
+        heiInput.value = WavingApp.fromMeters(2.70).toFixed(2);
       }
-      [lenInput, widInput, heiInput, wallTypeSelect, yawSlider].forEach(el => el.addEventListener("input", update));
+      [lenInput, widInput, heiInput, tempInput, speedModeSelect, customCInput, maxFreqInput, typeFilterSelect]
+        .forEach(el => el.addEventListener("input", update));
       update();
     });
   </script>
