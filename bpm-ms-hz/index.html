@@ -3,9 +3,184 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BPM to ms & Hz Calculator — WavingTools</title>
-  <meta name="description" content="Convert tempo (BPM) into note durations in milliseconds (ms), frequencies in Hz, 32nd (fusa) and 64th (semifusa) notes, binary/tertiary/compound meters, and wavelengths." />
+  <title>BPM to Hz & Delay Time Calculator — WavingTools</title>
+  <meta name="description" content="Convert tempo (BPM) and time signatures (4/4, 3/4, 6/8) into musical note frequencies (Hz), delay times (ms), straight/dotted/triplet matrix, tap tempo, and acoustic wavelength." />
   <link rel="stylesheet" href="../assets/styles.css" />
+  <style>
+    .eq-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 14px 0;
+      padding: 13px 18px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 1.08rem;
+      color: #f8fafc;
+      overflow-x: auto;
+    }
+    .eq-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.15;
+    }
+    .eq-frac > span:first-child {
+      padding: 0 6px 2px;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    .eq-frac > span:last-child {
+      padding: 2px 6px 0;
+    }
+    .sub-heading {
+      margin-top: 22px;
+      margin-bottom: 10px;
+      font-size: 1.04rem;
+      color: #e2e8f0;
+    }
+    .tempo-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+    .tool-chip {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.75);
+      color: #cbd5e1;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .tool-chip:hover,
+    .tool-chip.active {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.18);
+      color: #f8fafc;
+      font-weight: 600;
+    }
+    .tap-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid #38bdf8;
+      background: rgba(56, 189, 248, 0.2);
+      color: #f8fafc;
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .tap-btn:active {
+      background: rgba(56, 189, 248, 0.42);
+    }
+    .pulse-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: #94a3b8;
+    }
+    .pulse-led {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.3);
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      transition: transform 60ms ease-out, background-color 60ms ease-out, box-shadow 60ms ease-out;
+    }
+    .pulse-led.beat {
+      background: #38bdf8;
+      box-shadow: 0 0 12px #38bdf8;
+      transform: scale(1.28);
+    }
+    .copy-val {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      color: inherit;
+      font: inherit;
+      padding: 2px 6px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .copy-val:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.12);
+      color: #7dd3fc;
+    }
+    .copy-val.copied {
+      border-color: #34d399;
+      background: rgba(52, 211, 153, 0.2);
+      color: #6ee7b7;
+    }
+    .stat .copy-val {
+      display: inline-block;
+      padding: 0 4px;
+      font-size: inherit;
+      font-weight: inherit;
+    }
+    .use-tag {
+      display: block;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .matrix-wrap {
+      overflow-x: auto;
+    }
+    .matrix-table th,
+    .matrix-table td {
+      white-space: nowrap;
+      font-size: 0.84rem;
+    }
+    .group-th {
+      text-align: center;
+      background: rgba(30, 41, 59, 0.75);
+      color: #e2e8f0;
+    }
+    .affiliate-slot {
+      margin: 18px 0;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px dashed rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.4);
+      text-align: center;
+    }
+    .affiliate-label {
+      display: block;
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+    .affiliate-inner {
+      min-height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #64748b;
+      font-size: 0.85rem;
+    }
+  </style>
 </head>
 <body>
   <div class="wrap">
@@ -17,7 +192,7 @@
           </svg>
         </span>
         <span>WAVINGTOOLS</span>
-        <span class="brand-badge">BPM / MS</span>
+        <span class="brand-badge">BPM→Hz</span>
       </a>
 
       <div class="nav-right">
@@ -71,102 +246,150 @@
     </header>
 
     <section class="hero">
-      <h1 data-i18n="bpm.title">BPM to Milliseconds (ms) & Hertz (Hz) Calculator</h1>
-      <p data-i18n="bpm.subtitle">Compute note durations in milliseconds, rhythmic frequencies in Hz, 32nd (fusa) and 64th (semifusa) notes, binary/tertiary/compound meters, and acoustic wavelengths.</p>
+      <h1 data-i18n="bpm.title">BPM to Hz & Delay Time Calculator</h1>
+      <p data-i18n="bpm.subtitle">Convert tempo (BPM) into rhythmic Hz frequencies, delay durations in milliseconds (ms), and acoustic wavelength (λ).</p>
     </section>
 
     <section class="card">
       <div class="grid-inputs">
         <label>
           <span data-i18n="bpm.tempo">Tempo (BPM)</span>
-          <input id="bpmInput" type="number" step="0.5" min="20" max="400" value="120" />
+          <input id="bpmInput" type="number" step="0.1" min="20" max="400" value="120" />
         </label>
         <label>
-          <span data-i18n="bpm.meter">Meter / Time Signature Type</span>
-          <select id="meterSelect">
-            <option value="4_4" selected data-i18n="bpm.meter.4_4">Binary / Simple 4/4 (4 quarter beats/bar)</option>
-            <option value="2_4" data-i18n="bpm.meter.2_4">Binary / Simple 2/4 (2 quarter beats/bar)</option>
-            <option value="3_4" data-i18n="bpm.meter.3_4">Tertiary / Simple 3/4 (3 quarter beats/bar)</option>
-            <option value="6_8" data-i18n="bpm.meter.6_8">Compound 6/8 (2 dotted-quarter beats/bar)</option>
+          <span data-i18n="bpm.timesig">Time Signature</span>
+          <select id="timeSigSelect">
+            <option value="4/4" selected data-i18n="bpm.ts.44">4/4 (Quarter-note beat)</option>
+            <option value="3/4" data-i18n="bpm.ts.34">3/4 (Waltz / Triple meter)</option>
+            <option value="6/8" data-i18n="bpm.ts.68">6/8 (Compound duple · dotted quarter)</option>
           </select>
         </label>
         <label>
-          <span data-i18n="bpm.feel">Note Variant</span>
-          <select id="feelSelect">
-            <option value="straight" selected data-i18n="bpm.feel.straight">Straight (× 1.0)</option>
-            <option value="dotted" data-i18n="bpm.feel.dotted">Dotted (× 1.5)</option>
-            <option value="triplet" data-i18n="bpm.feel.triplet">Triplet (× 2/3)</option>
+          <span data-i18n="bpm.variant">Highlight Note Variant</span>
+          <select id="variantSelect">
+            <option value="straight" selected data-i18n="bpm.v.straight">Straight</option>
+            <option value="dotted" data-i18n="bpm.v.dotted">Dotted (× 1.5)</option>
+            <option value="triplet" data-i18n="bpm.v.triplet">Triplet (× 2/3)</option>
           </select>
         </label>
         <label>
-          <span data-i18n="bpm.highlight">Featured Subdivision</span>
-          <select id="divSelect">
-            <option value="1" data-i18n="bpm.div.1">1/1 (Whole Note)</option>
-            <option value="0.5" data-i18n="bpm.div.2">1/2 (Half Note)</option>
-            <option value="0.25" selected data-i18n="bpm.div.4">1/4 (Quarter Note)</option>
-            <option value="0.125" data-i18n="bpm.div.8">1/8 (Eighth Note)</option>
-            <option value="0.0625" data-i18n="bpm.div.16">1/16 (Sixteenth Note)</option>
-            <option value="0.03125" data-i18n="bpm.div.32">1/32 (Fusa / 32nd Note)</option>
-            <option value="0.015625" data-i18n="bpm.div.64">1/64 (Semifusa / 64th Note)</option>
-          </select>
+          <span data-i18n="bpm.temp">Air Temperature (°C)</span>
+          <input id="tempInput" type="number" step="0.5" min="-20" max="50" value="20.0" />
         </label>
+      </div>
+
+      <div class="tempo-bar">
+        <div class="btn-row">
+          <button type="button" class="tap-btn" id="tapBtn" data-i18n="bpm.tap">Tap Tempo (Space)</button>
+          <span class="pulse-wrap" id="tapStatus"></span>
+          <button type="button" class="tool-chip" id="stepMinusBtn">-1</button>
+          <button type="button" class="tool-chip" id="stepPlusBtn">+1</button>
+          <button type="button" class="tool-chip" data-bpm="90">90</button>
+          <button type="button" class="tool-chip" data-bpm="100">100</button>
+          <button type="button" class="tool-chip" data-bpm="120">120</button>
+          <button type="button" class="tool-chip" data-bpm="128">128</button>
+          <button type="button" class="tool-chip" data-bpm="140">140</button>
+        </div>
+
+        <div class="pulse-wrap">
+          <span class="pulse-led" id="pulseLed" aria-hidden="true"></span>
+          <span id="pulseLabel" data-i18n="bpm.pulse.off">Pulse: Off</span>
+          <button type="button" class="tool-chip" id="pulseToggleBtn" data-i18n="bpm.pulse.btn">Visual Pulse</button>
+          <button type="button" class="tool-chip" id="clickToggleBtn" data-i18n="bpm.click.btn">Soft Click</button>
+        </div>
       </div>
 
       <div class="summary-strip">
         <div class="stat">
-          <div class="k" data-i18n="bpm.stat.pulseMs">Primary Beat Duration</div>
-          <div class="v" id="pulseMsStat">-</div>
+          <div class="k" data-i18n="bpm.stat.beat">Beat Period & Freq</div>
+          <div class="v" id="beatStat">-</div>
         </div>
         <div class="stat">
-          <div class="k" data-i18n="bpm.stat.pulseHz">Primary Beat Rate</div>
-          <div class="v" id="pulseHzStat">-</div>
+          <div class="k" data-i18n="bpm.stat.q">Quarter Note (1/4)</div>
+          <div class="v" id="qStat">-</div>
         </div>
         <div class="stat">
-          <div class="k" data-i18n="bpm.stat.selMs">Selected Time (ms)</div>
-          <div class="v" id="selMsStat">-</div>
+          <div class="k" data-i18n="bpm.stat.e">Eighth Note (1/8)</div>
+          <div class="v" id="eStat">-</div>
         </div>
         <div class="stat">
-          <div class="k" data-i18n="bpm.stat.selHz">Selected Rate (Hz)</div>
-          <div class="v" id="selHzStat">-</div>
+          <div class="k" data-i18n="bpm.stat.s">Sixteenth Note (1/16)</div>
+          <div class="v" id="sStat">-</div>
+        </div>
+        <div class="stat">
+          <div class="k" data-i18n="bpm.stat.t">Thirty-Second (1/32)</div>
+          <div class="v" id="tStat">-</div>
+        </div>
+        <div class="stat">
+          <div class="k" data-i18n="bpm.stat.sf">Sixty-Fourth (1/64)</div>
+          <div class="v" id="sfStat">-</div>
         </div>
       </div>
 
-      <canvas id="bpmCanvas" width="940" height="260"></canvas>
-
-      <table>
-        <thead>
-          <tr>
-            <th data-i18n="bpm.th.sub">Subdivision</th>
-            <th data-i18n="bpm.th.ms">Duration (ms)</th>
-            <th data-i18n="bpm.th.hz">Frequency (Hz)</th>
-            <th data-i18n="bpm.th.wave">Wavelength (λ)</th>
-          </tr>
-        </thead>
-        <tbody id="bpmTableBody"></tbody>
-      </table>
+      <h3 class="sub-heading" data-i18n="bpm.matrix.heading">Full Subdivision Matrix (Straight / Dotted / Triplet · Click ms or Hz to Copy)</h3>
+      <div class="matrix-wrap">
+        <table class="matrix-table">
+          <thead>
+            <tr>
+              <th rowspan="2" data-i18n="bpm.th.sub">Subdivision & Practical Use</th>
+              <th rowspan="2" data-i18n="bpm.th.wave">λ (1/4 Ref)</th>
+              <th colspan="2" class="group-th" data-i18n="bpm.v.straight">Straight</th>
+              <th colspan="2" class="group-th" data-i18n="bpm.v.dotted">Dotted (× 1.5)</th>
+              <th colspan="2" class="group-th" data-i18n="bpm.v.triplet">Triplet (× 2/3)</th>
+            </tr>
+            <tr>
+              <th>ms</th>
+              <th>Hz</th>
+              <th>ms</th>
+              <th>Hz</th>
+              <th>ms</th>
+              <th>Hz</th>
+            </tr>
+          </thead>
+          <tbody id="bpmMatrixBody"></tbody>
+        </table>
+      </div>
 
       <div class="cta-box">
         <div id="bpmAdviceText"></div>
-        <span class="cta-btn" id="bpmBarBadge"></span>
+        <span class="cta-btn" id="bpmWaveBadge"></span>
       </div>
     </section>
 
+    <!-- AMAZON ASSOCIATES AD SLOT -->
+    <aside class="affiliate-slot" aria-label="Amazon Associates Recommended Gear">
+      <span class="affiliate-label" data-i18n="bpm.ad.label">Amazon Associates · Audio Interfaces, Studio Headphones & DAW Gear</span>
+      <div class="affiliate-inner" id="amazonBannerSlot">
+        <!-- PASTE YOUR AMAZON ASSOCIATES BANNER / WIDGET CODE HERE -->
+        <span data-i18n="bpm.ad.placeholder">Amazon Associates Banner Space (728×90 / Responsive)</span>
+      </div>
+    </aside>
+
     <article class="card guide">
-      <h2 data-i18n="bpm.g.h2">Tempo Math, Meter Types (Binary, Tertiary & Compound), Fusas/Semifusas and Wavelengths</h2>
+      <h2 data-i18n="bpm.g.h2">Tempo Math: Converting BPM into Milliseconds, Hertz & Wavelength</h2>
 
-      <h3 data-i18n="bpm.g.h3_1">1. BPM, Milliseconds (ms), Hertz (Hz) and Meter Structure</h3>
+      <h3 data-i18n="bpm.g.h3_1">1. Beat Period, Milliseconds and Rhythmic Frequency (Hz)</h3>
+      <div class="eq-box" role="math" aria-label="Beat duration in milliseconds, note duration, rhythmic frequency in hertz, and wavelength equations">
+        <span><i>T</i><sub>beat, ms</sub> =</span>
+        <span class="eq-frac"><span>60,000</span><span>BPM</span></span>
+        <span>&nbsp;&nbsp;|&nbsp;&nbsp; <i>T</i><sub>note, ms</sub> = <i>T</i><sub>beat, ms</sub> &middot; <i>k</i></span>
+        <span>&nbsp;&nbsp;|&nbsp;&nbsp; <i>f</i><sub>Hz</sub> =</span>
+        <span class="eq-frac"><span>1,000</span><span><i>T</i><sub>note, ms</sub></span></span>
+        <span>&nbsp;&nbsp;|&nbsp;&nbsp; &lambda; =</span>
+        <span class="eq-frac"><span><i>c</i>(<i>T</i>)</span><span><i>f</i><sub>Hz</sub></span></span>
+      </div>
       <p data-i18n="bpm.g.p_1">
-        Duration in milliseconds comes from tempo and note fraction relative to a whole note: t_ms = (240,000 · f · k) / BPM, where k is 1.0 for straight notes, 1.5 for dotted notes, and 2/3 for triplets, while frequency in Hertz is f_Hz = 1000 / t_ms. In simple binary (4/4, 2/4) and simple tertiary (3/4) meters, the beat divides into two equal subdivisions (eighth notes), whereas in compound meters like 6/8 each primary beat groups three eighth notes (dotted quarter) and the full bar spans six eighth notes.
+        A tempo in beats per minute (BPM) defines how many beats occur in 60 seconds, so one beat lasts 60,000 / BPM milliseconds. Dividing 1,000 by a note's duration in milliseconds gives its rhythmic repetition rate in hertz (Hz)—the exact value used for tempo-synced LFO rates, tremolo, auto-pan, filter modulation, and sidechain pumping.
       </p>
 
-      <h3 data-i18n="bpm.g.h3_2">2. Using 1/32 (Fusa) and 1/64 (Semifusa) in Mixing & Production</h3>
+      <h3 data-i18n="bpm.g.h3_2">2. Straight, Dotted, Triplet Notes and Compound Time (6/8)</h3>
       <p data-i18n="bpm.g.p_2">
-        Short subdivisions such as 1/32 (fusa) and 1/64 (semifusa) translate into fast millisecond windows (for example, at 120 BPM a straight 1/32 is 62.5 ms and a straight 1/64 is 31.25 ms). These values are useful for tight slapback/doubling delays, pre-delays that separate vocals or snare hits from reverb tails without creating a distinct echo gap, rapid rhythmic gating/stutter effects, and short compressor release times.
+        Straight subdivisions divide the reference beat evenly, dotted notes multiply duration by 1.5 (shortening frequency by 2/3), and triplets multiply duration by 2/3 (raising frequency by 1.5). In simple meters like 4/4 and 3/4, the quarter note is the primary pulse, whereas in compound 6/8 the underlying feel groups into two dotted-quarter beats per bar.
       </p>
 
-      <h3 data-i18n="bpm.g.h3_3">3. Acoustic Wavelength Equivalents (λ = c / f)</h3>
+      <h3 data-i18n="bpm.g.h3_3">3. Practical Mixing & Sound Design Uses (1/32, 1/64 & Wavelength)</h3>
       <p data-i18n="bpm.g.p_3">
-        Each rhythmic frequency has a corresponding acoustic wavelength λ = c / f (using c ≈ 343 m/s, converted to meters or feet). While low beat rates correspond to long physical wavelengths, faster subdivisions in the tens of Hertz reach shorter lengths that can be compared directly against room dimensions and phase periods.
+        Fast subdivisions like 1/32 and 1/64 translate into short millisecond windows useful for vocal/snare pre-delays, rhythmic slapback echoes, granular/stutter gates, and musical compressor release times. Pairing frequency with acoustic wavelength (λ = c / f) also shows how low-frequency rhythmic modulation relates to room dimensions and sub-bass wavelengths.
       </p>
     </article>
 
@@ -181,404 +404,496 @@
   <script>
     WavingI18N.extend({
       en: {
-        "bpm.title": "BPM to Milliseconds (ms) & Hertz (Hz) Calculator",
-        "bpm.subtitle": "Compute note durations in milliseconds, rhythmic frequencies in Hz, 32nd (fusa) and 64th (semifusa) notes, binary/tertiary/compound meters, and acoustic wavelengths.",
+        "bpm.title": "BPM to Hz & Delay Time Calculator",
+        "bpm.subtitle": "Convert tempo (BPM) into rhythmic Hz frequencies, delay durations in milliseconds (ms), and acoustic wavelength (λ).",
         "bpm.tempo": "Tempo (BPM)",
-        "bpm.meter": "Meter / Time Signature Type",
-        "bpm.meter.4_4": "Binary / Simple 4/4 (4 quarter beats/bar)",
-        "bpm.meter.2_4": "Binary / Simple 2/4 (2 quarter beats/bar)",
-        "bpm.meter.3_4": "Tertiary / Simple 3/4 (3 quarter beats/bar)",
-        "bpm.meter.6_8": "Compound 6/8 (2 dotted-quarter beats/bar)",
-        "bpm.feel": "Note Variant",
-        "bpm.feel.straight": "Straight (× 1.0)",
-        "bpm.feel.dotted": "Dotted (× 1.5)",
-        "bpm.feel.triplet": "Triplet (× 2/3)",
-        "bpm.highlight": "Featured Subdivision",
-        "bpm.div.1": "1/1 (Whole Note)",
-        "bpm.div.2": "1/2 (Half Note)",
-        "bpm.div.4": "1/4 (Quarter Note)",
-        "bpm.div.8": "1/8 (Eighth Note)",
-        "bpm.div.16": "1/16 (Sixteenth Note)",
-        "bpm.div.32": "1/32 (Fusa / 32nd Note)",
-        "bpm.div.64": "1/64 (Semifusa / 64th Note)",
-        "bpm.stat.pulseMs": "Primary Beat Duration",
-        "bpm.stat.pulseHz": "Primary Beat Rate",
-        "bpm.stat.selMs": "Selected Time (ms)",
-        "bpm.stat.selHz": "Selected Rate (Hz)",
-        "bpm.th.sub": "Subdivision",
-        "bpm.th.ms": "Duration (ms)",
-        "bpm.th.hz": "Frequency (Hz)",
-        "bpm.th.wave": "Wavelength (λ)",
-        "bpm.bar.label": "Bar Length",
-        "bpm.chart.title": "Duration (ms, solid) & Rate (Hz, dashed) from 1/1 to 1/64",
-        "bpm.advice.slow": "Slow tempo: generous ms intervals suit long echoes, wide reverb tails, and slow LFO rates.",
-        "bpm.advice.mid": "Moderate tempo: eighth/sixteenth notes anchor rhythmic delays, while 1/32 (fusa) and 1/64 (semifusa) suit tight pre-delays and rolls.",
-        "bpm.advice.fast": "Fast tempo: short ms intervals require careful feedback and release tuning so fast subdivisions stay articulate.",
-        "bpm.g.h2": "Tempo Math, Meter Types (Binary, Tertiary & Compound), Fusas/Semifusas and Wavelengths",
-        "bpm.g.h3_1": "1. BPM, Milliseconds (ms), Hertz (Hz) and Meter Structure",
-        "bpm.g.p_1": "Duration in milliseconds comes from tempo and note fraction relative to a whole note: t_ms = (240,000 · f · k) / BPM, where k is 1.0 for straight notes, 1.5 for dotted notes, and 2/3 for triplets, while frequency in Hertz is f_Hz = 1000 / t_ms. In simple binary (4/4, 2/4) and simple tertiary (3/4) meters, the beat divides into two equal subdivisions (eighth notes), whereas in compound meters like 6/8 each primary beat groups three eighth notes (dotted quarter) and the full bar spans six eighth notes.",
-        "bpm.g.h3_2": "2. Using 1/32 (Fusa) and 1/64 (Semifusa) in Mixing & Production",
-        "bpm.g.p_2": "Short subdivisions such as 1/32 (fusa) and 1/64 (semifusa) translate into fast millisecond windows (for example, at 120 BPM a straight 1/32 is 62.5 ms and a straight 1/64 is 31.25 ms). These values are useful for tight slapback/doubling delays, pre-delays that separate vocals or snare hits from reverb tails without creating a distinct echo gap, rapid rhythmic gating/stutter effects, and short compressor release times.",
-        "bpm.g.h3_3": "3. Acoustic Wavelength Equivalents (λ = c / f)",
-        "bpm.g.p_3": "Each rhythmic frequency has a corresponding acoustic wavelength λ = c / f (using c ≈ 343 m/s, converted to meters or feet). While low beat rates correspond to long physical wavelengths, faster subdivisions in the tens of Hertz reach shorter lengths that can be compared directly against room dimensions and phase periods."
+        "bpm.timesig": "Time Signature",
+        "bpm.ts.44": "4/4 (Quarter-note beat)",
+        "bpm.ts.34": "3/4 (Waltz / Triple meter)",
+        "bpm.ts.68": "6/8 (Compound duple · dotted quarter)",
+        "bpm.variant": "Highlight Note Variant",
+        "bpm.v.straight": "Straight",
+        "bpm.v.dotted": "Dotted (× 1.5)",
+        "bpm.v.triplet": "Triplet (× 2/3)",
+        "bpm.temp": "Air Temperature (°C)",
+        "bpm.tap": "Tap Tempo (Space)",
+        "bpm.tap.hint": "Tap 2+ times",
+        "bpm.pulse.off": "Pulse: Off",
+        "bpm.pulse.on": "Pulse: Active",
+        "bpm.pulse.btn": "Visual Pulse",
+        "bpm.click.btn": "Soft Click",
+        "bpm.stat.beat": "Beat Period & Freq",
+        "bpm.stat.q": "Quarter Note (1/4)",
+        "bpm.stat.e": "Eighth Note (1/8)",
+        "bpm.stat.s": "Sixteenth Note (1/16)",
+        "bpm.stat.t": "Thirty-Second (1/32)",
+        "bpm.stat.sf": "Sixty-Fourth (1/64)",
+        "bpm.matrix.heading": "Full Subdivision Matrix (Straight / Dotted / Triplet · Click ms or Hz to Copy)",
+        "bpm.th.sub": "Subdivision & Practical Use",
+        "bpm.th.wave": "λ (1/4 Ref)",
+        "bpm.note.4b": "4 Bars · Slow pads / filter sweeps",
+        "bpm.note.2b": "2 Bars · Phrase modulation",
+        "bpm.note.1b": "1 Bar · Sidechain / LFO pump",
+        "bpm.note.1_2": "Half Note (1/2) · Wide delay / LFO",
+        "bpm.note.1_4": "Quarter Note (1/4) · Main pulse delay",
+        "bpm.note.1_8": "Eighth Note (1/8) · Rhythmic echo / arpeggio",
+        "bpm.note.1_16": "Sixteenth Note (1/16) · Fast gate / delay",
+        "bpm.note.1_32": "Thirty-Second (1/32) · Pre-delay / comp release",
+        "bpm.note.1_64": "Sixty-Fourth (1/64) · Tight pre-delay / stutter",
+        "bpm.note.1_128": "One-Twenty-Eighth (1/128) · Micro-delay / metallic comb",
+        "bpm.wave.label": "Quarter-Note Wavelength (λ)",
+        "bpm.advice.slow": "Slow tempos yield longer millisecond intervals and lower rhythmic frequencies, well suited to sweeping LFOs, long delays, and spacious phrasing.",
+        "bpm.advice.mid": "Mid-tempo grooves sit in a versatile range for rhythmic delays, tempo-synced filter/tremolo modulation, and musical compressor release times.",
+        "bpm.advice.fast": "Fast tempos compress note durations into short millisecond values—ideal for tight pre-delays, crisp stereo echoes, and high-rate modulation.",
+        "bpm.ad.label": "Amazon Associates · Audio Interfaces, Studio Headphones & DAW Gear",
+        "bpm.ad.placeholder": "Amazon Associates Banner Space (728×90 / Responsive)",
+        "bpm.g.h2": "Tempo Math: Converting BPM into Milliseconds, Hertz & Wavelength",
+        "bpm.g.h3_1": "1. Beat Period, Milliseconds and Rhythmic Frequency (Hz)",
+        "bpm.g.p_1": "A tempo in beats per minute (BPM) defines how many beats occur in 60 seconds, so one beat lasts 60,000 / BPM milliseconds. Dividing 1,000 by a note's duration in milliseconds gives its rhythmic repetition rate in hertz (Hz)—the exact value used for tempo-synced LFO rates, tremolo, auto-pan, filter modulation, and sidechain pumping.",
+        "bpm.g.h3_2": "2. Straight, Dotted, Triplet Notes and Compound Time (6/8)",
+        "bpm.g.p_2": "Straight subdivisions divide the reference beat evenly, dotted notes multiply duration by 1.5 (shortening frequency by 2/3), and triplets multiply duration by 2/3 (raising frequency by 1.5). In simple meters like 4/4 and 3/4, the quarter note is the primary pulse, whereas in compound 6/8 the underlying feel groups into two dotted-quarter beats per bar.",
+        "bpm.g.h3_3": "3. Practical Mixing & Sound Design Uses (1/32, 1/64 & Wavelength)",
+        "bpm.g.p_3": "Fast subdivisions like 1/32 and 1/64 translate into short millisecond windows useful for vocal/snare pre-delays, rhythmic slapback echoes, granular/stutter gates, and musical compressor release times. Pairing frequency with acoustic wavelength (λ = c / f) also shows how low-frequency rhythmic modulation relates to room dimensions and sub-bass wavelengths."
       },
       es: {
-        "bpm.title": "Calculadora de BPM a Milisegundos (ms) y Hertz (Hz)",
-        "bpm.subtitle": "Calculá duraciones en ms, frecuencias rítmicas en Hz, fusa (1/32) y semifusa (1/64), compases binarios, terciarios y compuestos, y longitud de onda.",
+        "bpm.title": "Calculadora de BPM a Hz y Tiempo de Delay",
+        "bpm.subtitle": "Convertí el tempo (BPM) en frecuencias rítmicas (Hz), tiempos de delay en milisegundos (ms) y longitud de onda (λ).",
         "bpm.tempo": "Tempo (BPM)",
-        "bpm.meter": "Tipo de compás / métrica",
-        "bpm.meter.4_4": "Binario / Simple 4/4 (4 pulsos de negra por compás)",
-        "bpm.meter.2_4": "Binario / Simple 2/4 (2 pulsos de negra por compás)",
-        "bpm.meter.3_4": "Terciario / Simple 3/4 (3 pulsos de negra por compás)",
-        "bpm.meter.6_8": "Compuesto 6/8 (2 pulsos de negra con puntillo / 6 corcheas)",
-        "bpm.feel": "Variante de figura",
-        "bpm.feel.straight": "Recta (× 1.0)",
-        "bpm.feel.dotted": "Con puntillo (× 1.5)",
-        "bpm.feel.triplet": "Tresillo (× 2/3)",
-        "bpm.highlight": "Subdivisión destacada",
-        "bpm.div.1": "1/1 (Redonda)",
-        "bpm.div.2": "1/2 (Blanca)",
-        "bpm.div.4": "1/4 (Negra)",
-        "bpm.div.8": "1/8 (Corchea)",
-        "bpm.div.16": "1/16 (Semicorchea)",
-        "bpm.div.32": "1/32 (Fusa)",
-        "bpm.div.64": "1/64 (Semifusa)",
-        "bpm.stat.pulseMs": "Duración del pulso base",
-        "bpm.stat.pulseHz": "Frecuencia del pulso base",
-        "bpm.stat.selMs": "Tiempo elegido (ms)",
-        "bpm.stat.selHz": "Frecuencia elegida (Hz)",
-        "bpm.th.sub": "Subdivisión",
-        "bpm.th.ms": "Duración (ms)",
-        "bpm.th.hz": "Frecuencia (Hz)",
-        "bpm.th.wave": "Longitud de onda (λ)",
-        "bpm.bar.label": "Duración del compás",
-        "bpm.chart.title": "Curva de Duración (ms, continua) y Frecuencia (Hz, punteada) de 1/1 a 1/64",
-        "bpm.advice.slow": "Tempo lento: intervalos amplios en ms ideales para colas largas, ecos espaciados y LFOs lentos.",
-        "bpm.advice.mid": "Tempo medio: corcheas y semicorcheas marcan el groove; fusa (1/32) y semifusa (1/64) sirven para pre-delays cortos, redobles o modulación rápida.",
-        "bpm.advice.fast": "Tempo rápido: tiempos muy cortos en ms; cuidá el feedback y el release para mantener la definición.",
-        "bpm.g.h2": "Matemática del Tempo, Compases (Binario, Terciario y Compuesto), Fusas/Semifusas y Longitud de Onda",
-        "bpm.g.h3_1": "1. Relación entre BPM, ms, Hz y tipo de compás",
-        "bpm.g.p_1": "La duración en milisegundos surge de t_ms = (240.000 · f · k) / BPM, donde f es la fracción respecto de la redonda y k es 1,0 (recta), 1,5 (puntillo) o 2/3 (tresillo), con frecuencia f_Hz = 1000 / t_ms. En compases simples binarios (4/4, 2/4) o terciarios (3/4) cada pulso se subdivide en dos corcheas; en un compás compuesto como 6/8 cada pulso principal agrupa tres corcheas (negra con puntillo) y el compás equivale a seis corcheas.",
-        "bpm.g.h3_2": "2. Uso práctico de fusa (1/32) y semifusa (1/64) en mezcla",
-        "bpm.g.p_2": "Las figuras cortas como fusa (1/32) y semifusa (1/64) entregan tiempos breves en milisegundos (a 120 BPM, una fusa recta son 62,5 ms y una semifusa recta 31,25 ms). Resultan muy útiles para slapbacks/doblajes ajustados, pre-delays de reverb que despegan voces o cajas sin sonar a eco separado, efectos rítmicos de corte/stutter o tiempos de release rápidos.",
-        "bpm.g.h3_3": "3. Equivalencia en longitud de onda (λ = c / f)",
-        "bpm.g.p_3": "Cada frecuencia rítmica tiene su longitud de onda λ = c / f (con c ≈ 343 m/s, expresada en metros o pies), útil para comparar frecuencias periódicas con escalas espaciales y relaciones de fase."
+        "bpm.timesig": "Compás",
+        "bpm.ts.44": "4/4 (Pulso de negra)",
+        "bpm.ts.34": "3/4 (Vals / Compás ternario)",
+        "bpm.ts.68": "6/8 (Compuesto binario · negra con puntillo)",
+        "bpm.variant": "Variante destacada en tarjetas",
+        "bpm.v.straight": "Regular (Straight)",
+        "bpm.v.dotted": "Puntillo (× 1.5)",
+        "bpm.v.triplet": "Tresillo (× 2/3)",
+        "bpm.temp": "Temperatura del aire (°C)",
+        "bpm.tap": "Tap Tempo (Espacio)",
+        "bpm.tap.hint": "Tocá 2+ veces",
+        "bpm.pulse.off": "Pulso: Apagado",
+        "bpm.pulse.on": "Pulso: Activo",
+        "bpm.pulse.btn": "Pulso visual",
+        "bpm.click.btn": "Clic suave",
+        "bpm.stat.beat": "Pulso base (ms y Hz)",
+        "bpm.stat.q": "Negra (1/4)",
+        "bpm.stat.e": "Corchea (1/8)",
+        "bpm.stat.s": "Semicorchea (1/16)",
+        "bpm.stat.t": "Fusa (1/32)",
+        "bpm.stat.sf": "Semifusa (1/64)",
+        "bpm.matrix.heading": "Matriz Completa (Regular / Puntillo / Tresillo · Clic en ms o Hz para copiar)",
+        "bpm.th.sub": "Subdivisión y uso práctico",
+        "bpm.th.wave": "λ (Ref. 1/4)",
+        "bpm.note.4b": "4 Compases · Pads lentos / barridos",
+        "bpm.note.2b": "2 Compases · Modulación de frase",
+        "bpm.note.1b": "1 Compás · Sidechain / LFO",
+        "bpm.note.1_2": "Blanca (1/2) · Delay amplio / LFO",
+        "bpm.note.1_4": "Negra (1/4) · Delay principal al pulso",
+        "bpm.note.1_8": "Corchea (1/8) · Eco rítmico / arpegio",
+        "bpm.note.1_16": "Semicorchea (1/16) · Gate rápido / delay",
+        "bpm.note.1_32": "Fusa (1/32) · Pre-delay / release compresor",
+        "bpm.note.1_64": "Semifusa (1/64) · Pre-delay corto / stutter",
+        "bpm.note.1_128": "Garrapatea (1/128) · Micro-delay / peine",
+        "bpm.wave.label": "Longitud de onda de negra (λ)",
+        "bpm.advice.slow": "Los tempos lentos generan intervalos en ms más largos y frecuencias rítmicas bajas, ideales para LFOs amplios, delays largos y fraseo.",
+        "bpm.advice.mid": "Los tempos medios ofrecen un rango versátil para delays rítmicos, modulaciones sincronizadas y tiempos de release musicales.",
+        "bpm.advice.fast": "Los tempos rápidos acortan las duraciones en ms, favoreciendo pre-delays ajustados, ecos estéreo ágiles y modulaciones veloces.",
+        "bpm.ad.label": "Afiliado Amazon · Interfaces de Audio, Auriculares y DAW",
+        "bpm.ad.placeholder": "Espacio para Banner de Amazon Associates (728×90 / Adaptable)",
+        "bpm.g.h2": "Matemática del Tempo: de BPM a Milisegundos, Hertz y Longitud de Onda",
+        "bpm.g.h3_1": "1. Duración del pulso, milisegundos y frecuencia rítmica (Hz)",
+        "bpm.g.p_1": "Un tempo en pulsos por minuto (BPM) indica cuántos pulsos entran en 60 segundos: un pulso dura 60.000 / BPM ms. Dividir 1.000 por la duración en ms da la frecuencia en hertz (Hz), usada para LFOs, trémolo, paneo automático, filtros y sidechain sincronizados.",
+        "bpm.g.h3_2": "2. Figuras regulares, con puntillo, tresillos y compás 6/8",
+        "bpm.g.p_2": "Las figuras regulares dividen el pulso en partes iguales, el puntillo multiplica la duración por 1,5 (frecuencia por 2/3) y el tresillo multiplica la duración por 2/3 (frecuencia por 1,5). En 4/4 y 3/4 el pulso base es la negra; en 6/8 la sensación compuesta se organiza en dos pulsos de negra con puntillo por compás.",
+        "bpm.g.h3_3": "3. Aplicaciones prácticas en mezcla y diseño sonoro (1/32, 1/64 y λ)",
+        "bpm.g.p_3": "Las subdivisiones rápidas como 1/32 y 1/64 entregan ventanas breves en ms útiles para pre-delays de reverb, slapback, gates/stutter y release de compresores. Relacionar Hz con longitud de onda (λ = c / f) conecta la modulación rítmica con el espacio físico y los graves."
       },
       pt: {
-        "bpm.title": "Calculadora de BPM para Milissegundos (ms) e Hertz (Hz)",
-        "bpm.subtitle": "Calcule durações em ms, frequências em Hz, fusa (1/32) e semifusa (1/64), compassos binários, terciários e compostos, e comprimentos de onda.",
+        "bpm.title": "Calculadora de BPM para Hz e Tempo de Delay",
+        "bpm.subtitle": "Converta BPM em frequências rítmicas (Hz), tempo de delay em milissegundos (ms) e comprimento de onda (λ).",
         "bpm.tempo": "Andamento (BPM)",
-        "bpm.meter": "Tipo de compasso / métrica",
-        "bpm.meter.4_4": "Binário / Simples 4/4 (4 pulsos de semínima)",
-        "bpm.meter.2_4": "Binário / Simples 2/4 (2 pulsos de semínima)",
-        "bpm.meter.3_4": "Terciário / Simples 3/4 (3 pulsos de semínima)",
-        "bpm.meter.6_8": "Composto 6/8 (2 pulsos de semínima pontuada / 6 colcheias)",
-        "bpm.feel": "Variante da figura",
-        "bpm.feel.straight": "Reta (× 1.0)",
-        "bpm.feel.dotted": "Pontuada (× 1.5)",
-        "bpm.feel.triplet": "Tercina (× 2/3)",
-        "bpm.highlight": "Subdivisão em destaque",
-        "bpm.div.1": "1/1 (Semibreve)",
-        "bpm.div.2": "1/2 (Mínima)",
-        "bpm.div.4": "1/4 (Semínima)",
-        "bpm.div.8": "1/8 (Colcheia)",
-        "bpm.div.16": "1/16 (Semicolcheia)",
-        "bpm.div.32": "1/32 (Fusa)",
-        "bpm.div.64": "1/64 (Semifusa)",
-        "bpm.stat.pulseMs": "Duração do pulso base",
-        "bpm.stat.pulseHz": "Frequência do pulso base",
-        "bpm.stat.selMs": "Tempo selecionado (ms)",
-        "bpm.stat.selHz": "Frequência selecionada (Hz)",
-        "bpm.th.sub": "Subdivisão",
-        "bpm.th.ms": "Duração (ms)",
-        "bpm.th.hz": "Frequência (Hz)",
-        "bpm.th.wave": "Comprimento de onda (λ)",
-        "bpm.bar.label": "Duração do compasso",
-        "bpm.chart.title": "Curva de Duração (ms, contínua) e Frequência (Hz, tracejada) de 1/1 a 1/64",
-        "bpm.advice.slow": "Andamento lento: intervalos maiores favorecem ecos longos, caudas amplas e LFOs lentos.",
-        "bpm.advice.mid": "Andamento médio: fusa (1/32) e semifusa (1/64) ajudam em pre-delays curtos, viradas rápidas e modulações.",
-        "bpm.advice.fast": "Andamento rápido: durações curtas exigem controle de feedback e release para manter a clareza.",
-        "bpm.g.h2": "Matemática do Andamento, Compassos, Fusas/Semifusas e Comprimento de Onda",
-        "bpm.g.h3_1": "1. BPM, ms, Hz e estrutura de compasso",
-        "bpm.g.p_1": "Calcula-se t_ms = (240.000 · f · k) / BPM e f_Hz = 1000 / t_ms; compassos simples binários/terciários dividem o pulso em 2 colcheias e 6/8 agrupa 3 colcheias por pulso composto.",
-        "bpm.g.h3_2": "2. Fusa (1/32) e semifusa (1/64) na mixagem",
-        "bpm.g.p_2": "Subdivisões rápidas como 1/32 e 1/64 geram intervalos curtos em ms para pre-delay, slapback, efeitos rítmicos e ajustes de release.",
-        "bpm.g.h3_3": "3. Comprimento de onda acústica (λ = c / f)",
-        "bpm.g.p_3": "Relaciona a frequência rítmica à distância de onda λ = c / f (c ≈ 343 m/s) em metros ou pés."
+        "bpm.timesig": "Fórmula de Compasso",
+        "bpm.ts.44": "4/4 (Semínima)",
+        "bpm.ts.34": "3/4 (Valsa / Ternário)",
+        "bpm.ts.68": "6/8 (Composto · semínima pontuada)",
+        "bpm.variant": "Variante em destaque nos cartões",
+        "bpm.v.straight": "Simples (Straight)",
+        "bpm.v.dotted": "Pontuada (× 1.5)",
+        "bpm.v.triplet": "Terceira / Triplet (× 2/3)",
+        "bpm.temp": "Temperatura do ar (°C)",
+        "bpm.tap": "Tap Tempo (Espaço)",
+        "bpm.tap.hint": "Toque 2+ vezes",
+        "bpm.pulse.off": "Pulso: Desligado",
+        "bpm.pulse.on": "Pulso: Ativo",
+        "bpm.pulse.btn": "Pulso visual",
+        "bpm.click.btn": "Clique suave",
+        "bpm.stat.beat": "Pulso base (ms e Hz)",
+        "bpm.stat.q": "Semínima (1/4)",
+        "bpm.stat.e": "Colcheia (1/8)",
+        "bpm.stat.s": "Semicolcheia (1/16)",
+        "bpm.stat.t": "Fusa (1/32)",
+        "bpm.stat.sf": "Semifusa (1/64)",
+        "bpm.matrix.heading": "Matriz Completa (Simples / Pontuada / Triplet · Clique em ms ou Hz para copiar)",
+        "bpm.th.sub": "Subdivisão e uso prático",
+        "bpm.th.wave": "λ (Ref. 1/4)",
+        "bpm.note.4b": "4 Compassos · Pads lentos / varredura",
+        "bpm.note.2b": "2 Compassos · Modulação de frase",
+        "bpm.note.1b": "1 Compasso · Sidechain / LFO",
+        "bpm.note.1_2": "Mínima (1/2) · Delay amplo / LFO",
+        "bpm.note.1_4": "Semínima (1/4) · Delay principal no pulso",
+        "bpm.note.1_8": "Colcheia (1/8) · Eco rítmico / arpejo",
+        "bpm.note.1_16": "Semicolcheia (1/16) · Gate rápido / delay",
+        "bpm.note.1_32": "Fusa (1/32) · Pré-delay / release compressor",
+        "bpm.note.1_64": "Semifusa (1/64) · Pré-delay curto / stutter",
+        "bpm.note.1_128": "1/128 · Micro-delay / comb",
+        "bpm.wave.label": "Comprimento de onda da semínima (λ)",
+        "bpm.advice.slow": "Andamentos lentos geram intervalos em ms maiores e frequências rítmicas mais baixas.",
+        "bpm.advice.mid": "Andamentos médios são versáteis para delays rítmicos, LFOs sincronizados e ajustes de release.",
+        "bpm.advice.fast": "Andamentos rápidos encurtam os valores em ms, favorecendo pré-delays curtos e ecos ágeis.",
+        "bpm.ad.label": "Afiliado Amazon · Interfaces de Áudio, Fones e DAW",
+        "bpm.ad.placeholder": "Espaço para Banner Amazon Associates (728×90 / Responsivo)",
+        "bpm.g.h2": "Matemática do Andamento: BPM para Milissegundos, Hertz e Comprimento de Onda",
+        "bpm.g.h3_1": "1. Duração do pulso, ms e frequência rítmica (Hz)",
+        "bpm.g.p_1": "Um pulso dura 60.000 / BPM ms; dividir 1.000 pela duração em ms resulta na frequência em Hz para LFOs, filtros e sidechain.",
+        "bpm.g.h3_2": "2. Figuras simples, pontuadas, tercinas e 6/8",
+        "bpm.g.p_2": "Pontuadas multiplicam a duração por 1,5 e tercinas por 2/3; em 6/8 o pulso composto se organiza em semínimas pontuadas.",
+        "bpm.g.h3_3": "3. Uso prático em mixagem (1/32, 1/64 e λ)",
+        "bpm.g.p_3": "Subdivisões curtas como 1/32 e 1/64 ajudam em pré-delays, release de compressores e efeitos rítmicos."
       },
       it: {
-        "bpm.title": "Calcolatore BPM in Millisecondi (ms) e Hertz (Hz)",
-        "bpm.subtitle": "Calcola durate in ms, frequenze in Hz, biscrome (1/32) e semibiscrome (1/64), tempi binari, ternari e composti, e lunghezze d'onda.",
+        "bpm.title": "Calcolatore BPM in Hz e Tempo di Delay",
+        "bpm.subtitle": "Converti i BPM in frequenze ritmiche (Hz), tempi di delay in millisecondi (ms) e lunghezza d'onda (λ).",
         "bpm.tempo": "Tempo (BPM)",
-        "bpm.meter": "Tipo di metro / indicazione",
-        "bpm.meter.4_4": "Binario / Semplice 4/4 (4 quarti a battuta)",
-        "bpm.meter.2_4": "Binario / Semplice 2/4 (2 quarti a battuta)",
-        "bpm.meter.3_4": "Ternario / Semplice 3/4 (3 quarti a battuta)",
-        "bpm.meter.6_8": "Composto 6/8 (2 quarti puntati / 6 ottavi a battuta)",
-        "bpm.feel": "Variante figura",
-        "bpm.feel.straight": "Regolare (× 1.0)",
-        "bpm.feel.dotted": "Puntata (× 1.5)",
-        "bpm.feel.triplet": "Terzina (× 2/3)",
-        "bpm.highlight": "Suddivisione in evidenza",
-        "bpm.div.1": "1/1 (Semibreve)",
-        "bpm.div.2": "1/2 (Minima)",
-        "bpm.div.4": "1/4 (Semiminima)",
-        "bpm.div.8": "1/8 (Croma)",
-        "bpm.div.16": "1/16 (Semicroma)",
-        "bpm.div.32": "1/32 (Biscroma / Fusa)",
-        "bpm.div.64": "1/64 (Semibiscroma / Semifusa)",
-        "bpm.stat.pulseMs": "Durata pulsazione base",
-        "bpm.stat.pulseHz": "Frequenza pulsazione base",
-        "bpm.stat.selMs": "Tempo selezionato (ms)",
-        "bpm.stat.selHz": "Frequenza selezionata (Hz)",
-        "bpm.th.sub": "Suddivisione",
-        "bpm.th.ms": "Durata (ms)",
-        "bpm.th.hz": "Frequenza (Hz)",
-        "bpm.th.wave": "Lunghezza d'onda (λ)",
-        "bpm.bar.label": "Durata battuta",
-        "bpm.chart.title": "Andamento Durata (ms, continua) e Frequenza (Hz, tratteggiata) da 1/1 a 1/64",
-        "bpm.advice.slow": "Tempo lento: intervalli ampi adatti a delay lunghi, code ampie e LFO lenti.",
-        "bpm.advice.mid": "Tempo medio: 1/32 e 1/64 sono utili per pre-delay brevi, rulli e modulazioni rapide.",
-        "bpm.advice.fast": "Tempo veloce: durate brevi richiedono attenzione a feedback e release.",
-        "bpm.g.h2": "Matematica del Tempo, Tipi di Metro, 1/32 & 1/64 e Lunghezza d'Onda",
-        "bpm.g.h3_1": "1. BPM, ms, Hz e struttura metrica",
-        "bpm.g.p_1": "t_ms = (240.000 · f · k) / BPM e f_Hz = 1000 / t_ms; tempi semplici dividono il movimento in 2 ottavi, mentre 6/8 raggruppa 3 ottavi per movimento composto.",
-        "bpm.g.h3_2": "2. Uso di 1/32 e 1/64 nel mix",
-        "bpm.g.p_2": "Suddivisioni brevi come 1/32 e 1/64 offrono tempi in ms per pre-delay, slapback, gate ritmici e rilasci brevi.",
-        "bpm.g.h3_3": "3. Lunghezza d'onda acustica (λ = c / f)",
-        "bpm.g.p_3": "Converte la frequenza in lunghezza d'onda λ = c / f (c ≈ 343 m/s) in metri o piedi."
+        "bpm.timesig": "Indicazione di Tempo",
+        "bpm.ts.44": "4/4 (Semiminima)",
+        "bpm.ts.34": "3/4 (Valzer / Ternario)",
+        "bpm.ts.68": "6/8 (Composto · semiminima puntata)",
+        "bpm.variant": "Variante in evidenza nelle schede",
+        "bpm.v.straight": "Regolare (Straight)",
+        "bpm.v.dotted": "Puntato (× 1.5)",
+        "bpm.v.triplet": "Terzina (× 2/3)",
+        "bpm.temp": "Temperatura dell'aria (°C)",
+        "bpm.tap": "Tap Tempo (Spazio)",
+        "bpm.tap.hint": "Tocca 2+ volte",
+        "bpm.pulse.off": "Impulso: Spento",
+        "bpm.pulse.on": "Impulso: Attivo",
+        "bpm.pulse.btn": "Impulso visivo",
+        "bpm.click.btn": "Click morbido",
+        "bpm.stat.beat": "Battito base (ms e Hz)",
+        "bpm.stat.q": "Semiminima (1/4)",
+        "bpm.stat.e": "Croma (1/8)",
+        "bpm.stat.s": "Semicroma (1/16)",
+        "bpm.stat.t": "Biscroma (1/32)",
+        "bpm.stat.sf": "Semibiscroma (1/64)",
+        "bpm.matrix.heading": "Matrice Completa (Regolare / Puntato / Terzina · Clicca ms o Hz per copiare)",
+        "bpm.th.sub": "Suddivisione e uso pratico",
+        "bpm.th.wave": "λ (Rif. 1/4)",
+        "bpm.note.4b": "4 Battute · Pad lenti / sweep",
+        "bpm.note.2b": "2 Battute · Modulazione frase",
+        "bpm.note.1b": "1 Battuta · Sidechain / LFO",
+        "bpm.note.1_2": "Minima (1/2) · Delay ampio / LFO",
+        "bpm.note.1_4": "Semiminima (1/4) · Delay principale",
+        "bpm.note.1_8": "Croma (1/8) · Eco ritmico / arpeggio",
+        "bpm.note.1_16": "Semicroma (1/16) · Gate veloce / delay",
+        "bpm.note.1_32": "Biscroma (1/32) · Pre-delay / release compressore",
+        "bpm.note.1_64": "Semibiscroma (1/64) · Pre-delay breve / stutter",
+        "bpm.note.1_128": "1/128 · Micro-delay / comb",
+        "bpm.wave.label": "Lunghezza d'onda semiminima (λ)",
+        "bpm.advice.slow": "I tempi lenti offrono intervalli in ms più lunghi e frequenze ritmiche più basse.",
+        "bpm.advice.mid": "I tempi medi sono versatili per delay ritmici, LFO sincronizzati e release musicali.",
+        "bpm.advice.fast": "I tempi veloci riducono i millisecondi, ideali per pre-delay stretti ed echi rapidi.",
+        "bpm.ad.label": "Affiliato Amazon · Interfacce Audio, Cuffie e DAW",
+        "bpm.ad.placeholder": "Spazio Banner Amazon Associates (728×90 / Responsive)",
+        "bpm.g.h2": "Matematica del Tempo: da BPM a Millisecondi, Hertz e Lunghezza d'Onda",
+        "bpm.g.h3_1": "1. Durata del battito, ms e frequenza ritmica (Hz)",
+        "bpm.g.p_1": "Un battito dura 60.000 / BPM ms; dividendo 1.000 per i ms si ottiene la frequenza in Hz per LFO, filtri e sidechain.",
+        "bpm.g.h3_2": "2. Note regolari, puntate, terzine e 6/8",
+        "bpm.g.p_2": "Le puntate moltiplicano per 1,5 e le terzine per 2/3; nel 6/8 il movimento composto si basa su semiminime puntate.",
+        "bpm.g.h3_3": "3. Uso pratico nel mix (1/32, 1/64 e λ)",
+        "bpm.g.p_3": "Suddivisioni rapide come 1/32 e 1/64 aiutano per pre-delay, release di compressori ed effetti ritmici."
       },
       ja: {
-        "bpm.title": "BPM → ミリ秒 (ms) ・ ヘルツ (Hz) 計算機",
-        "bpm.subtitle": "ms・Hz換算に加え、32分音符・64分音符、2拍子/3拍子/複合拍子（6/8）、音響波長を算出します。",
+        "bpm.title": "BPM → Hz・ディレイタイム計算機",
+        "bpm.subtitle": "テンポ（BPM）からリズム周波数（Hz）、ディレイ時間（ms）、音響波長（λ）を算出します。",
         "bpm.tempo": "テンポ (BPM)",
-        "bpm.meter": "拍子・メートル種別",
-        "bpm.meter.4_4": "二拍子系・単純 4/4（4分音符×4/小節）",
-        "bpm.meter.2_4": "二拍子系・単純 2/4（4分音符×2/小節）",
-        "bpm.meter.3_4": "三拍子系・単純 3/4（4分音符×3/小節）",
-        "bpm.meter.6_8": "複合 6/8（付点4分音符×2／8分音符×6/小節）",
-        "bpm.feel": "音価バリエーション",
-        "bpm.feel.straight": "通常 (× 1.0)",
-        "bpm.feel.dotted": "付点 (× 1.5)",
-        "bpm.feel.triplet": "三連符 (× 2/3)",
-        "bpm.highlight": "注目する音価",
-        "bpm.div.1": "1/1（全音符）",
-        "bpm.div.2": "1/2（2分音符）",
-        "bpm.div.4": "1/4（4分音符）",
-        "bpm.div.8": "1/8（8分音符）",
-        "bpm.div.16": "1/16（16分音符）",
-        "bpm.div.32": "1/32（32分音符・フーザ）",
-        "bpm.div.64": "1/64（64分音符・セミフーザ）",
-        "bpm.stat.pulseMs": "基準拍の長さ",
-        "bpm.stat.pulseHz": "基準拍の周波数",
-        "bpm.stat.selMs": "選択音価の時間 (ms)",
-        "bpm.stat.selHz": "選択音価の周波数 (Hz)",
-        "bpm.th.sub": "音価・細分化",
-        "bpm.th.ms": "時間 (ms)",
-        "bpm.th.hz": "周波数 (Hz)",
-        "bpm.th.wave": "波長 (λ)",
-        "bpm.bar.label": "1小節の長さ",
-        "bpm.chart.title": "1/1〜1/64の時間 (ms, 実線) と周波数 (Hz, 破線) 推移",
-        "bpm.advice.slow": "スローテンポ：余裕のある間隔でロングディレイやゆったりしたLFOに向きます。",
-        "bpm.advice.mid": "ミドルテンポ：1/32や1/64は短いプリディレイ、ロール、高速モジュレーションに活用できます。",
-        "bpm.advice.fast": "ファストテンポ：短い時間間隔のため、フィードバックやリリース設定の調整が重要です。",
-        "bpm.g.h2": "テンポ計算・拍子種別・1/32＆1/64音符・波長の解説",
-        "bpm.g.h3_1": "1. BPM・ms・Hzと拍子構造",
-        "bpm.g.p_1": "t_ms = (240,000 · f · k) / BPM、f_Hz = 1000 / t_ms で算出します。単純拍子（2/4, 3/4, 4/4）と複合拍子（6/8）の違いも考慮して小節長を表示します。",
-        "bpm.g.h3_2": "2. 1/32・1/64音符の制作・ミックス活用",
-        "bpm.g.p_2": "短いms値となる1/32や1/64は、ショートディレイ、リバーブのプリディレイ、ゲート／スタッター効果、リリースタイム調整に役立ちます。",
-        "bpm.g.h3_3": "3. 音響波長換算 (λ = c / f)",
-        "bpm.g.p_3": "音速 c ≈ 343 m/s に基づく波長 λ = c / f をメートルまたはフィートで表示します。"
+        "bpm.timesig": "拍子記号",
+        "bpm.ts.44": "4/4（四分音符拍）",
+        "bpm.ts.34": "3/4（ワルツ・三拍子）",
+        "bpm.ts.68": "6/8（複合二拍子・付点四分音符）",
+        "bpm.variant": "カード表示の音価タイプ",
+        "bpm.v.straight": "ストレート",
+        "bpm.v.dotted": "付点 (× 1.5)",
+        "bpm.v.triplet": "三連符 (× 2/3)",
+        "bpm.temp": "気温 (°C)",
+        "bpm.tap": "タップテンポ (Space)",
+        "bpm.tap.hint": "2回以上タップ",
+        "bpm.pulse.off": "パルス：オフ",
+        "bpm.pulse.on": "パルス：オン",
+        "bpm.pulse.btn": "視覚パルス",
+        "bpm.click.btn": "ソフトクリック",
+        "bpm.stat.beat": "基準拍（ms / Hz）",
+        "bpm.stat.q": "四分音符 (1/4)",
+        "bpm.stat.e": "八分音符 (1/8)",
+        "bpm.stat.s": "十六分音符 (1/16)",
+        "bpm.stat.t": "三十二分音符 (1/32)",
+        "bpm.stat.sf": "六十四分音符 (1/64)",
+        "bpm.matrix.heading": "音価マトリクス（ストレート／付点／三連符・ms/Hzクリックでコピー）",
+        "bpm.th.sub": "音価・実用目安",
+        "bpm.th.wave": "λ (1/4基準)",
+        "bpm.note.4b": "4小節 · ゆったりしたパッド／スイープ",
+        "bpm.note.2b": "2小節 · フレーズ変調",
+        "bpm.note.1b": "1小節 · サイドチェイン／LFO",
+        "bpm.note.1_2": "二分音符 (1/2) · 広めのディレイ／LFO",
+        "bpm.note.1_4": "四分音符 (1/4) · 基本拍ディレイ",
+        "bpm.note.1_8": "八分音符 (1/8) · リズムエコー／アルペジオ",
+        "bpm.note.1_16": "十六分音符 (1/16) · 速いゲート／ディレイ",
+        "bpm.note.1_32": "三十二分音符 (1/32) · プリディレイ／コンプのリリース",
+        "bpm.note.1_64": "六十四分音符 (1/64) · ショートプリディレイ／スタッター",
+        "bpm.note.1_128": "1/128 · マイクロディレイ／コム",
+        "bpm.wave.label": "四分音符の波長 (λ)",
+        "bpm.advice.slow": "遅いテンポではmsが長くなり、緩やかなLFOや長いディレイに適します。",
+        "bpm.advice.mid": "中程度のテンポはリズムディレイ、同期LFO、音楽的なリリース設定に扱いやすい帯域です。",
+        "bpm.advice.fast": "速いテンポではmsが短くなり、タイトなプリディレイや素早いエコーに向きます。",
+        "bpm.ad.label": "Amazonアソシエイト · オーディオIF・ヘッドホン・DAW機材",
+        "bpm.ad.placeholder": "Amazonアソシエイト バナー枠（728×90 / レスポンシブ）",
+        "bpm.g.h2": "テンポ計算の仕組み：BPMからミリ秒・ヘルツ・波長へ",
+        "bpm.g.h3_1": "1. 拍の周期（ms）とリズム周波数（Hz）",
+        "bpm.g.p_1": "1拍の長さは 60,000 / BPM [ms]、1,000 をミリ秒で割ると同期LFOやサイドチェイン用の周波数 [Hz] になります。",
+        "bpm.g.h3_2": "2. ストレート・付点・三連符と 6/8 拍子",
+        "bpm.g.p_2": "付点は長さ×1.5、三連符は長さ×2/3となり、6/8拍子では付点四分音符を基準とした複合拍子になります。",
+        "bpm.g.h3_3": "3. ミックスでの活用（1/32・1/64・波長）",
+        "bpm.g.p_3": "1/32や1/64はプリディレイやコンプレッサーのリリース目安になり、波長 λ = c / f で低域との関連も確認できます。"
       }
     });
 
-    const SPEED_OF_SOUND = 343.0;
+    const bpmInput = document.getElementById("bpmInput");
+    const timeSigSelect = document.getElementById("timeSigSelect");
+    const variantSelect = document.getElementById("variantSelect");
+    const tempInput = document.getElementById("tempInput");
+
+    const tapBtn = document.getElementById("tapBtn");
+    const tapStatus = document.getElementById("tapStatus");
+    const stepMinusBtn = document.getElementById("stepMinusBtn");
+    const stepPlusBtn = document.getElementById("stepPlusBtn");
+
+    const pulseLed = document.getElementById("pulseLed");
+    const pulseLabel = document.getElementById("pulseLabel");
+    const pulseToggleBtn = document.getElementById("pulseToggleBtn");
+    const clickToggleBtn = document.getElementById("clickToggleBtn");
+
+    const beatStat = document.getElementById("beatStat");
+    const qStat = document.getElementById("qStat");
+    const eStat = document.getElementById("eStat");
+    const sStat = document.getElementById("sStat");
+    const tStat = document.getElementById("tStat");
+    const sfStat = document.getElementById("sfStat");
+
+    const bpmMatrixBody = document.getElementById("bpmMatrixBody");
+    const bpmAdviceText = document.getElementById("bpmAdviceText");
+    const bpmWaveBadge = document.getElementById("bpmWaveBadge");
+
     const SUBDIVISIONS = [
-      { label: "1/1",  frac: 1.0 },
-      { label: "1/2",  frac: 0.5 },
-      { label: "1/4",  frac: 0.25 },
-      { label: "1/8",  frac: 0.125 },
-      { label: "1/16", frac: 0.0625 },
-      { label: "1/32", frac: 0.03125 },
-      { label: "1/64", frac: 0.015625 }
+      { k: 16.0, name: "4 Bars", noteKey: "bpm.note.4b" },
+      { k: 8.0,  name: "2 Bars", noteKey: "bpm.note.2b" },
+      { k: 4.0,  name: "1 Bar",  noteKey: "bpm.note.1b" },
+      { k: 2.0,  name: "1/2",    noteKey: "bpm.note.1_2" },
+      { k: 1.0,  name: "1/4",    noteKey: "bpm.note.1_4" },
+      { k: 0.5,  name: "1/8",    noteKey: "bpm.note.1_8" },
+      { k: 0.25, name: "1/16",   noteKey: "bpm.note.1_16" },
+      { k: 0.125,name: "1/32",   noteKey: "bpm.note.1_32" },
+      { k: 0.0625,name:"1/64",   noteKey: "bpm.note.1_64" },
+      { k: 0.03125,name:"1/128", noteKey: "bpm.note.1_128" }
     ];
 
-    const METER_CONFIG = {
-      "4_4": { pulseFrac: 0.25,     barFrac: 1.0 },
-      "2_4": { pulseFrac: 0.25,     barFrac: 0.5 },
-      "3_4": { pulseFrac: 0.25,     barFrac: 0.75 },
-      "6_8": { pulseFrac: 0.375,    barFrac: 0.75 } // 3/8 = 0.375 redonda; compás 6/8 = 6/8 = 0.75 redonda
-    };
+    function getSpeedOfSound() {
+      const t = parseFloat(tempInput.value);
+      const tempC = Number.isFinite(t) ? t : 20.0;
+      return Math.max(250, 331.3 + 0.606 * tempC);
+    }
 
-    const bpmInput = document.getElementById("bpmInput");
-    const meterSelect = document.getElementById("meterSelect");
-    const feelSelect = document.getElementById("feelSelect");
-    const divSelect = document.getElementById("divSelect");
-
-    const pulseMsStat = document.getElementById("pulseMsStat");
-    const pulseHzStat = document.getElementById("pulseHzStat");
-    const selMsStat = document.getElementById("selMsStat");
-    const selHzStat = document.getElementById("selHzStat");
-    const bpmTableBody = document.getElementById("bpmTableBody");
-    const bpmAdviceText = document.getElementById("bpmAdviceText");
-    const bpmBarBadge = document.getElementById("bpmBarBadge");
-
-    const bpmCanvas = document.getElementById("bpmCanvas");
-    const bpmCtx = bpmCanvas.getContext("2d");
-
-    function getFeelMultiplier() {
-      if (feelSelect.value === "dotted") return 1.5;
-      if (feelSelect.value === "triplet") return 2 / 3;
+    function getBeatMultiplier() {
+      const sig = timeSigSelect.value;
+      if (sig === "6/8") return 1.5;
       return 1.0;
     }
 
-    function drawCurveChart(rows) {
-      const w = bpmCanvas.width;
-      const h = bpmCanvas.height;
-      bpmCtx.clearRect(0, 0, w, h);
-
-      const padL = 56, padR = 56, padT = 32, padB = 36;
-      const plotW = w - padL - padR;
-      const plotH = h - padT - padB;
-
-      bpmCtx.fillStyle = "#cbd5e1";
-      bpmCtx.font = "12px system-ui, sans-serif";
-      bpmCtx.fillText(WavingI18N.t("bpm.chart.title"), padL, 16);
-
-      const maxMs = Math.max(...rows.map(r => r.ms), 1);
-      const maxHz = Math.max(...rows.map(r => r.hz), 1);
-      const n = rows.length;
-      const xForIdx = i => padL + (n > 1 ? (i / (n - 1)) * plotW : plotW / 2);
-      const yForMs = ms => padT + (1 - ms / maxMs) * plotH;
-      const yForHz = hz => padT + (1 - hz / maxHz) * plotH;
-
-      // Líneas horizontales y etiquetas de subdivisiones
-      bpmCtx.font = "11px system-ui, sans-serif";
-      bpmCtx.strokeStyle = "rgba(148, 163, 184, 0.15)";
-      [0, 0.5, 1].forEach(t => {
-        const y = padT + (1 - t) * plotH;
-        bpmCtx.beginPath();
-        bpmCtx.moveTo(padL, y);
-        bpmCtx.lineTo(padL + plotW, y);
-        bpmCtx.stroke();
-
-        bpmCtx.fillStyle = "#38bdf8";
-        bpmCtx.fillText(`${(maxMs * t).toFixed(0)}ms`, 6, y + 4);
-
-        bpmCtx.fillStyle = "#34d399";
-        bpmCtx.fillText(`${(maxHz * t).toFixed(1)}Hz`, padL + plotW + 6, y + 4);
-      });
-
-      rows.forEach((r, i) => {
-        const x = xForIdx(i);
-        bpmCtx.strokeStyle = "rgba(148, 163, 184, 0.14)";
-        bpmCtx.beginPath();
-        bpmCtx.moveTo(x, padT);
-        bpmCtx.lineTo(x, padT + plotH);
-        bpmCtx.stroke();
-
-        bpmCtx.fillStyle = r.isSelected ? "#38bdf8" : "#94a3b8";
-        bpmCtx.fillText(r.label, x - 14, padT + plotH + 20);
-      });
-
-      // Curva ms (continua celeste)
-      bpmCtx.save();
-      bpmCtx.strokeStyle = "#38bdf8";
-      bpmCtx.lineWidth = 2.4;
-      bpmCtx.beginPath();
-      rows.forEach((r, i) => {
-        const x = xForIdx(i);
-        const y = yForMs(r.ms);
-        if (i === 0) bpmCtx.moveTo(x, y);
-        else bpmCtx.lineTo(x, y);
-      });
-      bpmCtx.stroke();
-      bpmCtx.restore();
-
-      // Curva Hz (punteada verde)
-      bpmCtx.save();
-      bpmCtx.strokeStyle = "#34d399";
-      bpmCtx.lineWidth = 2;
-      bpmCtx.setLineDash([5, 4]);
-      bpmCtx.beginPath();
-      rows.forEach((r, i) => {
-        const x = xForIdx(i);
-        const y = yForHz(r.hz);
-        if (i === 0) bpmCtx.moveTo(x, y);
-        else bpmCtx.lineTo(x, y);
-      });
-      bpmCtx.stroke();
-      bpmCtx.restore();
-
-      // Puntos destacados en ambas curvas
-      rows.forEach((r, i) => {
-        const x = xForIdx(i);
-        const yMs = yForMs(r.ms);
-        const yHz = yForHz(r.hz);
-
-        bpmCtx.fillStyle = r.isSelected ? "#f8fafc" : "#38bdf8";
-        bpmCtx.beginPath();
-        bpmCtx.arc(x, yMs, r.isSelected ? 5 : 3.5, 0, Math.PI * 2);
-        bpmCtx.fill();
-
-        bpmCtx.fillStyle = "#34d399";
-        bpmCtx.beginPath();
-        bpmCtx.arc(x, yHz, r.isSelected ? 4.5 : 3, 0, Math.PI * 2);
-        bpmCtx.fill();
-      });
+    function getVariantMultiplier(v) {
+      if (v === "dotted") return 1.5;
+      if (v === "triplet") return 2 / 3;
+      return 1.0;
     }
 
-    function update() {
-      const bpm = Math.min(400, Math.max(20, parseFloat(bpmInput.value) || 120));
-      const meter = METER_CONFIG[meterSelect.value] || METER_CONFIG["4_4"];
-      const mult = getFeelMultiplier();
-      const selFrac = parseFloat(divSelect.value) || 0.25;
+    function fmtNum(val, decimals = 2) {
+      return Number(val).toFixed(decimals);
+    }
 
-      const pulseMs = (240000 * meter.pulseFrac) / bpm;
-      const pulseHz = 1000 / pulseMs;
+    function copyBtnHtml(rawValue, suffix = "") {
+      const clean = fmtNum(rawValue, 2);
+      return `<button type="button" class="copy-val" data-copy="${clean}" title="Copy">${clean}${suffix}</button>`;
+    }
 
-      const selMs = (240000 * selFrac * mult) / bpm;
-      const selHz = 1000 / selMs;
+    document.addEventListener("click", async e => {
+      const btn = e.target.closest(".copy-val");
+      if (!btn) return;
+      const textToCopy = btn.dataset.copy || btn.textContent.trim();
+      try {
+        await navigator.clipboard.writeText(textToCopy);
+        btn.classList.add("copied");
+        setTimeout(() => btn.classList.remove("copied"), 750);
+      } catch {
+        // Fallback ignored in restricted contexts
+      }
+    });
 
-      pulseMsStat.textContent = `${pulseMs.toFixed(1)} ms`;
-      pulseHzStat.textContent = `${pulseHz.toFixed(2)} Hz`;
-      selMsStat.textContent = `${selMs.toFixed(2)} ms`;
-      selHzStat.textContent = `${selHz.toFixed(2)} Hz`;
+    // Tap tempo logic
+    let tapTimes = [];
+    function registerTap() {
+      const now = performance.now();
+      if (tapTimes.length > 0 && now - tapTimes[tapTimes.length - 1] > 2400) {
+        tapTimes = [];
+      }
+      tapTimes.push(now);
+      if (tapTimes.length > 8) tapTimes.shift();
 
-      const barMs = (240000 * meter.barFrac) / bpm;
-      bpmBarBadge.textContent = `${WavingI18N.t("bpm.bar.label")}: ${barMs.toFixed(0)} ms`;
+      if (tapTimes.length >= 2) {
+        let sumDiff = 0;
+        for (let i = 1; i < tapTimes.length; i++) {
+          sumDiff += tapTimes[i] - tapTimes[i - 1];
+        }
+        const avgMs = sumDiff / (tapTimes.length - 1);
+        const tappedBpm = Math.max(20, Math.min(400, 60000 / avgMs));
+        bpmInput.value = tappedBpm.toFixed(1);
+        tapStatus.textContent = `${tappedBpm.toFixed(1)} BPM (${tapTimes.length} taps)`;
+        update();
+      } else {
+        tapStatus.textContent = `1 tap · ${WavingI18N.t("bpm.tap.hint")}`;
+      }
+    }
 
-      const suffix = feelSelect.value === "dotted" ? " ." : feelSelect.value === "triplet" ? " T" : "";
-      const rows = SUBDIVISIONS.map(s => {
-        const ms = (240000 * s.frac * mult) / bpm;
-        const hz = 1000 / ms;
-        const lambdaM = SPEED_OF_SOUND / Math.max(0.01, hz);
-        return {
-          label: `${s.label}${suffix}`,
-          ms,
-          hz,
-          lambdaM,
-          isSelected: Math.abs(s.frac - selFrac) < 1e-7
-        };
+    tapBtn.addEventListener("click", registerTap);
+    document.addEventListener("keydown", e => {
+      if (e.code === "Space" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "SELECT") {
+        e.preventDefault();
+        registerTap();
+      }
+    });
+
+    stepMinusBtn.addEventListener("click", () => {
+      const cur = parseFloat(bpmInput.value) || 120;
+      bpmInput.value = Math.max(20, cur - 1).toFixed(1).replace(/\.0$/, "");
+      update();
+    });
+
+    stepPlusBtn.addEventListener("click", () => {
+      const cur = parseFloat(bpmInput.value) || 120;
+      bpmInput.value = Math.min(400, cur + 1).toFixed(1).replace(/\.0$/, "");
+      update();
+    });
+
+    document.querySelectorAll("[data-bpm]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        bpmInput.value = btn.dataset.bpm;
+        tapTimes = [];
+        tapStatus.textContent = "";
+        update();
       });
+    });
 
-      const uLabel = WavingApp.unitLabel();
-      bpmTableBody.innerHTML = rows.map(r => {
-        const waveDisp = WavingApp.fromMeters(r.lambdaM);
-        const waveStr = waveDisp >= 1000
-          ? `${(waveDisp / 1000).toFixed(2)}k ${uLabel}`
-          : `${waveDisp.toFixed(2)} ${uLabel}`;
-        return `
-          <tr>
-            <td><strong>${r.label}</strong></td>
-            <td>${r.ms.toFixed(2)} ms</td>
-            <td>${r.hz.toFixed(2)} Hz</td>
-            <td>${waveStr}</td>
-          </tr>
-        `;
-      }).join("");
+    // Visual pulse & optional Web Audio soft click
+    let pulseEnabled = false;
+    let clickEnabled = false;
+    let pulseTimer = null;
+    let audioCtx = null;
 
-      if (bpm < 90) {
+    function triggerSoftClick() {
+      if (!clickEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(1000, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + 0.035);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.04);
+      } catch {
+        // Ignore audio errors
+      }
+    }
+
+    function restartPulseLoop() {
+      if (pulseTimer) {
+        clearInterval(pulseTimer);
+        pulseTimer = null;
+      }
+      if (!pulseEnabled && !clickEnabled) {
+        pulseLabel.textContent = WavingI18N.t("bpm.pulse.off");
+        return;
+      }
+      const bpm = Math.max(20, Math.min(400, parseFloat(bpmInput.value) || 120));
+      const beatMs = (60000 / bpm) * getBeatMultiplier();
+      pulseLabel.textContent = WavingI18N.t("bpm.pulse.on");
+
+      const tick = () => {
+        if (pulseEnabled) {
+          pulseLed.classList.add("beat");
+          setTimeout(() => pulseLed.classList.remove("beat"), 90);
+        }
+        triggerSoftClick();
+      };
+
+      tick();
+      pulseTimer = setInterval(tick, beatMs);
+    }
+
+    pulseToggleBtn.addEventListener("click", () => {
+      pulseEnabled = !pulseEnabled;
+      pulseToggleBtn.classList.toggle("active", pulseEnabled);
+      restartPulseLoop();
+    });
+
+    clickToggleBtn.addEventListener("click", () => {
+      clickEnabled = !clickEnabled;
+      clickToggleBtn.classList.toggle("active", clickEnabled);
+      restartPulseLoop();
+    });
+
+    function update() {
+      const bpm = Math.max(20, Math.min(400, parseFloat(bpmInput.value) || 120));
+      const cSpeed = getSpeedOfSound();
+      const beatMult = getBeatMultiplier();
+      const varMult = getVariantMultiplier(variantSelect.value);
+
+      const quarterMs = (60000 / bpm) * beatMult;
+      const activeQuarterMs = quarterMs * varMult;
+      const beatHz = 1000 / activeQuarterMs;
+
+      beatStat.innerHTML = `${copyBtnHtml(activeQuarterMs, " ms")} · ${copyBtnHtml(beatHz, " Hz")}`;
+
+      function setStatCard(el, relK) {
+        const ms = activeQuarterMs * relK;
+        const hz = 1000 / ms;
+        el.innerHTML = `${copyBtnHtml(ms, " ms")} · ${copyBtnHtml(hz, " Hz")}`;
+      }
+
+      setStatCard(qStat, 1.0);
+      setStatCard(eStat, 0.5);
+      setStatCard(sStat, 0.25);
+      setStatCard(tStat, 0.125);
+      setStatCard(sfStat, 0.0625);
+
+      const qHz = 1000 / activeQuarterMs;
+      const waveM = cSpeed / Math.max(0.01, qHz);
+      const waveDisp = WavingApp.fromMeters(waveM).toFixed(2);
+      bpmWaveBadge.textContent = `${WavingI18N.t("bpm.wave.label")}: ${waveDisp} ${WavingApp.unitLabel()}`;
+
+      if (bpm < 95) {
         bpmAdviceText.textContent = WavingI18N.t("bpm.advice.slow");
       } else if (bpm <= 135) {
         bpmAdviceText.textContent = WavingI18N.t("bpm.advice.mid");
@@ -586,14 +901,61 @@
         bpmAdviceText.textContent = WavingI18N.t("bpm.advice.fast");
       }
 
-      drawCurveChart(rows);
+      const mStr = getVariantMultiplier("straight");
+      const mDot = getVariantMultiplier("dotted");
+      const mTri = getVariantMultiplier("triplet");
+
+      bpmMatrixBody.innerHTML = SUBDIVISIONS.map(sub => {
+        const msS = quarterMs * sub.k * mStr;
+        const hzS = 1000 / msS;
+        const msD = quarterMs * sub.k * mDot;
+        const hzD = 1000 / msD;
+        const msT = quarterMs * sub.k * mTri;
+        const hzT = 1000 / msT;
+
+        const lamM = cSpeed / Math.max(0.01, hzS);
+        const lamDisp = lamM > 1000
+          ? `${(WavingApp.fromMeters(lamM) / 1000).toFixed(2)}k ${WavingApp.unitLabel()}`
+          : `${WavingApp.fromMeters(lamM).toFixed(2)} ${WavingApp.unitLabel()}`;
+
+        return `
+          <tr>
+            <td>
+              <strong>${sub.name}</strong>
+              <span class="use-tag">${WavingI18N.t(sub.noteKey)}</span>
+            </td>
+            <td>${lamDisp}</td>
+            <td>${copyBtnHtml(msS)}</td>
+            <td>${copyBtnHtml(hzS)}</td>
+            <td>${copyBtnHtml(msD)}</td>
+            <td>${copyBtnHtml(hzD)}</td>
+            <td>${copyBtnHtml(msT)}</td>
+            <td>${copyBtnHtml(hzT)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      if (pulseEnabled || clickEnabled) {
+        restartPulseLoop();
+      }
     }
 
-    WavingApp.onUnitChange(() => update());
-    window.addEventListener("waving:langchange", update);
+    WavingApp.onUnitChange(() => {
+      update();
+    });
+
+    window.addEventListener("waving:langchange", () => {
+      if (!pulseEnabled && !clickEnabled) {
+        pulseLabel.textContent = WavingI18N.t("bpm.pulse.off");
+      }
+      update();
+    });
 
     document.addEventListener("DOMContentLoaded", () => {
-      [bpmInput, meterSelect, feelSelect, divSelect].forEach(el => el.addEventListener("input", update));
+      [bpmInput, timeSigSelect, variantSelect, tempInput].forEach(el => {
+        el.addEventListener("input", update);
+        el.addEventListener("change", update);
+      });
       update();
     });
   </script>
