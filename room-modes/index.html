@@ -161,6 +161,15 @@
         <div id="modesSummaryText"></div>
         <span class="cta-btn" id="modesBadge"></span>
       </div>
+
+      <div class="grid-inputs" style="margin-top: 18px;">
+        <label>
+          <span data-i18n="rm.map.modeSelect">Spatial Pressure Map Mode</span>
+          <select id="mapModeSelect"></select>
+        </label>
+      </div>
+      <canvas id="pressureMapCanvas" width="940" height="240"></canvas>
+      <canvas id="cascadeCanvas" width="940" height="220"></canvas>
     </section>
 
     <article class="card guide">
@@ -179,6 +188,11 @@
       <h3 data-i18n="rm.g.h3_3">3. Practical Examples in Control Rooms, Home Studios and Positioning</h3>
       <p data-i18n="rm.g.p_3">
         Consider a compact home control room measuring 4.50 m × 3.40 m × 2.60 m (volume V ≈ 39.78 m³) with an estimated RT60 around 0.40 s and c ≈ 343.4 m/s at 20 °C. Its Schroeder frequency is roughly 2000 · sqrt(0.40 / 39.78) ≈ 201 Hz, meaning below ~200 Hz individual room modes strongly shape bass response, while above that threshold overlap increases toward a more diffuse character. In a larger mixing or tracking room of 6.50 m × 4.80 m × 3.20 m (V ≈ 99.84 m³) with RT60 ≈ 0.50 s, f_S drops to around 142 Hz because larger volume lowers modal spacing and Schroeder transition frequency. In practice, if a strong (1,0,0) axial mode sits around 33–38 Hz, sitting at a pressure null along the length axis can make that note sound thin at the mix chair even when it booms near the back wall; combining corner/boundary bass trapping with careful monitor and listening-position placement helps tame discrete modal extremes before relying on heavy EQ.
+      </p>
+
+      <h3 data-i18n="rm.g.h3_4">4. Bass Trap Placement Guide: Critical Low-Frequency Zones</h3>
+      <p data-i18n="rm.g.p_4">
+        Low-frequency bass traps work most effectively where pressure antinodes and modal coupling concentrate: vertical room corners (trihedral/dihedral corner intersections where axial, tangential, and oblique modes all build up), horizontal wall-to-ceiling and wall-to-floor junctions, and front/rear boundary zones. Because low-frequency wavelengths span several meters, thin surface foam rarely affects deep axial modes; thicker broadband porous traps, corner traps, or tuned membrane/Helmholtz resonators placed in high-pressure corners and perimeter zones provide substantially stronger low-end decay control.
       </p>
     </article>
 
@@ -226,6 +240,9 @@
         "rm.note.tangential": "Secondary strength / 4-surface wave path",
         "rm.note.oblique": "Lower relative energy / 6-surface 3D path",
         "rm.chart.title": "Modal Spectrum Distribution (Axial highlighted in cyan)",
+        "rm.map.modeSelect": "Spatial Pressure Map Mode",
+        "rm.map.title": "Horizontal Pressure Distribution Map (Antinodes = High Pressure, Nodes = Nulls)",
+        "rm.cascade.title": "Bass Accumulation / Modal Density Curve Across Frequency (with Schroeder fₛ)",
         "rm.summary": "Axial modes typically dominate low-frequency buildup; use bass trapping and speaker/listener positioning to manage strong axial peaks and nulls.",
         "rm.badge": "1D Axial > 2D Tangential > 3D Oblique",
         "rm.g.h2": "Room Modes Guide: Axial, Tangential, Oblique Modes, Schroeder Frequency & Practical Examples",
@@ -234,7 +251,9 @@
         "rm.g.h3_2": "2. Schroeder Frequency: Transition from Discrete Modes to Diffuse Field",
         "rm.g.p_2": "As frequency rises in a room, modal density increases rapidly and adjacent modes overlap in bandwidth. The Schroeder frequency—approximated by f_S ≈ 2000 · sqrt(RT60 / V), where RT60 is reverberation time in seconds and V is room volume in cubic meters—marks an approximate crossover threshold. Below f_S, low-frequency behavior is dominated by distinct room modes, strong position-dependent peaks and cancellations, and localized pressure buildup near boundaries. Above f_S, modal overlap is much higher and the sound field behaves more like a diffuse or reverberant field where statistical room acoustics, early reflections, and directional absorption/diffusion become more descriptive than isolated eigenmodes.",
         "rm.g.h3_3": "3. Practical Examples in Control Rooms, Home Studios and Positioning",
-        "rm.g.p_3": "Consider a compact home control room measuring 4.50 m × 3.40 m × 2.60 m (volume V ≈ 39.78 m³) with an estimated RT60 around 0.40 s and c ≈ 343.4 m/s at 20 °C. Its Schroeder frequency is roughly 2000 · sqrt(0.40 / 39.78) ≈ 201 Hz, meaning below ~200 Hz individual room modes strongly shape bass response, while above that threshold overlap increases toward a more diffuse character. In a larger mixing or tracking room of 6.50 m × 4.80 m × 3.20 m (V ≈ 99.84 m³) with RT60 ≈ 0.50 s, f_S drops to around 142 Hz because larger volume lowers modal spacing and Schroeder transition frequency. In practice, if a strong (1,0,0) axial mode sits around 33–38 Hz, sitting at a pressure null along the length axis can make that note sound thin at the mix chair even when it booms near the back wall; combining corner/boundary bass trapping with careful monitor and listening-position placement helps tame discrete modal extremes before relying on heavy EQ."
+        "rm.g.p_3": "Consider a compact home control room measuring 4.50 m × 3.40 m × 2.60 m (volume V ≈ 39.78 m³) with an estimated RT60 around 0.40 s and c ≈ 343.4 m/s at 20 °C. Its Schroeder frequency is roughly 2000 · sqrt(0.40 / 39.78) ≈ 201 Hz, meaning below ~200 Hz individual room modes strongly shape bass response, while above that threshold overlap increases toward a more diffuse character. In a larger mixing or tracking room of 6.50 m × 4.80 m × 3.20 m (V ≈ 99.84 m³) with RT60 ≈ 0.50 s, f_S drops to around 142 Hz because larger volume lowers modal spacing and Schroeder transition frequency. In practice, if a strong (1,0,0) axial mode sits around 33–38 Hz, sitting at a pressure null along the length axis can make that note sound thin at the mix chair even when it booms near the back wall; combining corner/boundary bass trapping with careful monitor and listening-position placement helps tame discrete modal extremes before relying on heavy EQ.",
+        "rm.g.h3_4": "4. Bass Trap Placement Guide: Critical Low-Frequency Zones",
+        "rm.g.p_4": "Low-frequency bass traps work most effectively where pressure antinodes and modal coupling concentrate: vertical room corners (trihedral/dihedral corner intersections where axial, tangential, and oblique modes all build up), horizontal wall-to-ceiling and wall-to-floor junctions, and front/rear boundary zones. Because low-frequency wavelengths span several meters, thin surface foam rarely affects deep axial modes; thicker broadband porous traps, corner traps, or tuned membrane/Helmholtz resonators placed in high-pressure corners and perimeter zones provide substantially stronger low-end decay control."
       },
       es: {
         "rm.title": "Calculadora de Modos Propios de Sala (Axiales, Tangenciales y Oblicuos)",
@@ -270,6 +289,9 @@
         "rm.note.tangential": "Intensidad intermedia / 4 superficies",
         "rm.note.oblique": "Menor energía individual / 6 superficies",
         "rm.chart.title": "Distribución Modal en Frecuencia (Axiales destacados en celeste)",
+        "rm.map.modeSelect": "Modo para el mapa espacial de presión",
+        "rm.map.title": "Mapa Espacial de Presión (Antinodos = Máximos, Nodos = Cancelaciones / Mínimos)",
+        "rm.cascade.title": "Acumulación Modal / Respuesta de Graves en Frecuencia (con fₛ de Schroeder)",
         "rm.summary": "Los modos axiales suelen ser los más intensos en graves; combiná absorción en esquinas/paredes y posición de escucha para controlar picos y valles.",
         "rm.badge": "Axial 1D > Tangencial 2D > Oblicuo 3D",
         "rm.g.h2": "Guía de Modos de Sala: Axiales, Tangenciales, Oblicuos, Frecuencia de Schroeder y Ejemplos Prácticos",
@@ -278,7 +300,9 @@
         "rm.g.h3_2": "2. Frecuencia de Schroeder: transición de modos discretos a campo difuso",
         "rm.g.p_2": "A medida que sube la frecuencia dentro de una sala, aumenta la densidad modal y los modos cercanos comienzan a solaparse. La frecuencia de Schroeder—aproximada por f_S ≈ 2000 · sqrt(RT60 / V), donde RT60 es el tiempo de reverberación en segundos y V el volumen de la sala en metros cúbicos—indica un umbral aproximado de transición. Por debajo de f_S, el comportamiento acústico está dominado por modos discretos, fuertes variaciones espaciales de presión según el punto de escucha y refuerzos cerca de fronteras. Por encima de f_S, el solapamiento modal es mayor y la respuesta se acerca más a un campo difuso o reverberante, donde cobran peso el comportamiento estadístico de la sala, las reflexiones tempranas y la absorción o difusión direccional.",
         "rm.g.h3_3": "3. Ejemplos prácticos en salas de control, home studio y posicionamiento",
-        "rm.g.p_3": "Tomemos como ejemplo una sala pequeña de control de 4,50 m × 3,40 m × 2,60 m (volumen V ≈ 39,78 m³) con un RT60 estimado de 0,40 s y c ≈ 343,4 m/s a 20 °C: su frecuencia de Schroeder ronda los 2000 · sqrt(0,40 / 39,78) ≈ 201 Hz, por lo que debajo de ~200 Hz los modos individuales definen fuertemente los graves y por encima empieza a predominar un campo más difuso. En cambio, en una sala mayor de 6,50 m × 4,80 m × 3,20 m (V ≈ 99,84 m³) con RT60 ≈ 0,50 s, f_S baja a unos 142 Hz al aumentar el volumen y acercarse más los modos. En la práctica, si un modo axial (1,0,0) cae cerca de 33–38 Hz, sentarse en un nodo o valle de presión sobre el eje longitudinal puede hacer que esa nota se escuche débil en el puesto de mezcla aunque retumbe cerca de la pared trasera; combinar trampas de graves en esquinas/paredes con una buena ubicación de monitores y oyente ayuda a controlar los extremos modales antes de compensar con ecualización."
+        "rm.g.p_3": "Tomemos como ejemplo una sala pequeña de control de 4,50 m × 3,40 m × 2,60 m (volumen V ≈ 39,78 m³) con un RT60 estimado de 0,40 s y c ≈ 343,4 m/s a 20 °C: su frecuencia de Schroeder ronda los 2000 · sqrt(0,40 / 39,78) ≈ 201 Hz, por lo que debajo de ~200 Hz los modos individuales definen fuertemente los graves y por encima empieza a predominar un campo más difuso. En cambio, en una sala mayor de 6,50 m × 4,80 m × 3,20 m (V ≈ 99,84 m³) con RT60 ≈ 0,50 s, f_S baja a unos 142 Hz al aumentar el volumen y acercarse más los modos. En la práctica, si un modo axial (1,0,0) cae cerca de 33–38 Hz, sentarse en un nodo o valle de presión sobre el eje longitudinal puede hacer que esa nota se escuche débil en el puesto de mezcla aunque retumbe cerca de la pared trasera; combinar trampas de graves en esquinas/paredes con una buena ubicación de monitores y oyente ayuda a controlar los extremos modales antes de compensar con ecualización.",
+        "rm.g.h3_4": "4. Guía de ubicación de trampas de graves: zonas críticas de baja frecuencia",
+        "rm.g.p_4": "Las trampas de graves rinden más donde se concentran los antinodos de presión y el acoplamiento modal: las esquinas de la sala (encuentros triédricos y diédricos donde confluyen modos axiales, tangenciales y oblicuos), las uniones horizontales entre paredes y techo o piso, y las zonas perimetrales críticas. Dado que las longitudes de onda graves miden varios metros, la espuma fina superficial suele ser insuficiente para modos profundos; trampas porosas de buen espesor, trampas de esquina o resonadores sintonizados en estas zonas críticas entregan un control mucho más efectivo de la acumulación de graves."
       },
       pt: {
         "rm.title": "Calculadora de Modos de Sala (Axiais, Tangenciais e Oblíquos)",
@@ -314,6 +338,9 @@
         "rm.note.tangential": "Intensidade média / 4 superfícies",
         "rm.note.oblique": "Menor energia individual / 6 superfícies",
         "rm.chart.title": "Distribuição Modal em Frequência (Axiais em destaque)",
+        "rm.map.modeSelect": "Modo para mapa espacial de pressão",
+        "rm.map.title": "Mapa Espacial de Pressão (Antinodos = Máximos, Nós = Mínimos)",
+        "rm.cascade.title": "Curva de Acúmulo Modal / Graves por Frequência (com fₛ)",
         "rm.summary": "Modos axiais costumam dominar os graves; ajuste posicionamento e tratamento acústico para reduzir picos e cancelamentos.",
         "rm.badge": "Axial 1D > Tangencial 2D > Oblíquo 3D",
         "rm.g.h2": "Guia de Modos de Sala: Axiais, Tangenciais, Oblíquos, Frequência de Schroeder e Exemplos",
@@ -322,7 +349,9 @@
         "rm.g.h3_2": "2. Frequência de Schroeder: modos discretos vs. campo difuso",
         "rm.g.p_2": "A frequência de Schroeder, dada aproximadamente por f_S ≈ 2000 · sqrt(RT60 / V) com RT60 em segundos e V em m³, indica o limiar aproximado de transição: abaixo de f_S predominam modos discretos e variações acentuadas por posição, enquanto acima de f_S há maior sobreposição modal e comportamento mais próximo de campo difuso ou reverberante.",
         "rm.g.h3_3": "3. Exemplos práticos em estúdio e posicionamento",
-        "rm.g.p_3": "Em uma sala compacta de 4,50 m × 3,40 m × 2,60 m (V ≈ 39,78 m³) com RT60 de 0,40 s e c ≈ 343,4 m/s, f_S fica em torno de 201 Hz; em uma sala maior de 6,50 m × 4,80 m × 3,20 m (V ≈ 99,84 m³) com RT60 de 0,50 s, f_S cai para cerca de 142 Hz. Combinar absorção de graves nas esquinas com boa posição de monitores e ponto de escuta ajuda a controlar picos e cancelamentos modais."
+        "rm.g.p_3": "Em uma sala compacta de 4,50 m × 3,40 m × 2,60 m (V ≈ 39,78 m³) com RT60 de 0,40 s e c ≈ 343,4 m/s, f_S fica em torno de 201 Hz; em uma sala maior de 6,50 m × 4,80 m × 3,20 m (V ≈ 99,84 m³) com RT60 de 0,50 s, f_S cai para cerca de 142 Hz. Combinar absorção de graves nas esquinas com boa posição de monitores e ponto de escuta ajuda a controlar picos e cancelamentos modais.",
+        "rm.g.h3_4": "4. Guia de posicionamento de bass traps nas zonas críticas",
+        "rm.g.p_4": "Bass traps têm maior efeito onde se concentram máximos de pressão modal, especialmente nos cantos da sala e junções entre paredes, teto e piso, atuando em conjunto com o posicionamento de monitores e ponto de escuta."
       },
       it: {
         "rm.title": "Calcolatore Modi Propri Stanza (Assiali, Tangenziali e Obliqui)",
@@ -358,6 +387,9 @@
         "rm.note.tangential": "Intensità intermedia / 4 superfici",
         "rm.note.oblique": "Energia individuale minore / 6 superfici",
         "rm.chart.title": "Distribuzione Modale in Frequenza (Assiali evidenziati)",
+        "rm.map.modeSelect": "Modo per mappa spaziale di pressione",
+        "rm.map.title": "Mappa Spaziale di Pressione (Antinodi = Massimi, Nodi = Minimi)",
+        "rm.cascade.title": "Curva di Accumulo Modale / Basse Frequenze (con fₛ)",
         "rm.summary": "I modi assiali sono in genere i più intensi sulle basse frequenze; cura posizione e assorbimento per contenere picchi e cancellazioni.",
         "rm.badge": "Assiale 1D > Tangenziale 2D > Obliquo 3D",
         "rm.g.h2": "Guida ai Modi della Stanza: Assiali, Tangenziali, Obliqui, Frequenza di Schroeder ed Esempi",
@@ -366,7 +398,9 @@
         "rm.g.h3_2": "2. Frequenza di Schroeder: modi discreti e campo diffuso",
         "rm.g.p_2": "La frequenza di Schroeder, f_S ≈ 2000 · sqrt(RT60 / V) con RT60 in secondi e V in m³, indica la soglia indicativa in cui la risposta passa dal dominio di modi discreti a una maggiore sovrapposizione tipica del campo diffuso o riverberante.",
         "rm.g.h3_3": "3. Esempi pratici in regia, home studio e posizionamento",
-        "rm.g.p_3": "In una regia compatta di 4,50 m × 3,40 m × 2,60 m (V ≈ 39,78 m³) con RT60 di 0,40 s e c ≈ 343,4 m/s, f_S vale circa 201 Hz; in una sala più ampia di 6,50 m × 4,80 m × 3,20 m (V ≈ 99,84 m³) con RT60 di 0,50 s, scende a circa 142 Hz. Trappole acustiche e posizionamento accurato di monitor e punto d'ascolto aiutano a gestire i picchi e i nulli modali."
+        "rm.g.p_3": "In una regia compatta di 4,50 m × 3,40 m × 2,60 m (V ≈ 39,78 m³) con RT60 di 0,40 s e c ≈ 343,4 m/s, f_S vale circa 201 Hz; in una sala più ampia di 6,50 m × 4,80 m × 3,20 m (V ≈ 99,84 m³) con RT60 di 0,50 s, scende a circa 142 Hz. Trappole acustiche e posizionamento accurato di monitor e punto d'ascolto aiutano a gestire i picchi e i nulli modali.",
+        "rm.g.h3_4": "4. Guida al posizionamento delle bass trap nelle zone critiche",
+        "rm.g.p_4": "Le bass trap risultano più efficaci negli angoli della stanza e lungo le giunzioni parete-parete, parete-soffitto e parete-pavimento, dove si concentrano i massimi di pressione modale."
       },
       ja: {
         "rm.title": "ルームモード計算機（軸モード・接線モード・斜めモード）",
@@ -402,6 +436,9 @@
         "rm.note.tangential": "中程度の強さ / 4面",
         "rm.note.oblique": "単体エネルギーは小さめ / 6面",
         "rm.chart.title": "モード周波数分布（軸モードを強調表示）",
+        "rm.map.modeSelect": "空間音圧マップの対象モード",
+        "rm.map.title": "音圧分布マップ（腹＝最大音圧、節＝最小音圧）",
+        "rm.cascade.title": "周波数別 低域モード蓄積カーブ（シュレーダー周波数 fₛ 表示）",
         "rm.summary": "低域では軸モードが最も強く現れやすいため、配置と吸音対策でピーク／ディップを抑えるのが効果的です。",
         "rm.badge": "軸 1D ＞ 接線 2D ＞ 斜め 3D",
         "rm.g.h2": "ルームモード解説：軸・接線・斜めモード、シュレーダー周波数と実例",
@@ -410,7 +447,9 @@
         "rm.g.h3_2": "2. シュレーダー周波数と拡散音場への移行",
         "rm.g.p_2": "シュレーダー周波数 f_S ≈ 2000 · sqrt(RT60 / V)（Vは体積m³）は、個別モードが支配的な低域から、モード重なりが増えて拡散音場・残響音場に近づく目安の境界を示します。",
         "rm.g.h3_3": "3. スタジオ寸法例とリスニング位置の考え方",
-        "rm.g.p_3": "4.50 m × 3.40 m × 2.60 m（V ≈ 39.78 m³、RT60 ≈ 0.40 s）では f_S は約201 Hz、6.50 m × 4.80 m × 3.20 m（V ≈ 99.84 m³、RT60 ≈ 0.50 s）では約142 Hzとなります。ベーストラップとモニター／リスニング位置調整の組み合わせが有効です。"
+        "rm.g.p_3": "4.50 m × 3.40 m × 2.60 m（V ≈ 39.78 m³、RT60 ≈ 0.40 s）では f_S は約201 Hz、6.50 m × 4.80 m × 3.20 m（V ≈ 99.84 m³、RT60 ≈ 0.50 s）では約142 Hzとなります。ベーストラップとモニター／リスニング位置調整の組み合わせが有効です。",
+        "rm.g.h3_4": "4. ベーストラップ配置ガイド：低域の重要ポイント",
+        "rm.g.p_4": "コーナーや壁・天井・床の境界部など音圧の腹が集まる箇所にベーストラップを配置すると、低域の定在波やモード蓄積を効率よく抑えられます。"
       }
     });
 
@@ -423,6 +462,7 @@
     const rt60Input = document.getElementById("rt60Input");
     const maxFreqInput = document.getElementById("maxFreqInput");
     const typeFilterSelect = document.getElementById("typeFilterSelect");
+    const mapModeSelect = document.getElementById("mapModeSelect");
 
     const schroederStat = document.getElementById("schroederStat");
     const cStat = document.getElementById("cStat");
@@ -434,6 +474,10 @@
 
     const modesCanvas = document.getElementById("modesCanvas");
     const modesCtx = modesCanvas.getContext("2d");
+    const pressureMapCanvas = document.getElementById("pressureMapCanvas");
+    const pressureMapCtx = pressureMapCanvas.getContext("2d");
+    const cascadeCanvas = document.getElementById("cascadeCanvas");
+    const cascadeCtx = cascadeCanvas.getContext("2d");
 
     function getSpeedOfSound() {
       const tempC = parseFloat(tempInput.value);
@@ -551,6 +595,136 @@
       }
     }
 
+    function syncMapModeOptions(modes) {
+      const prevKey = mapModeSelect.value;
+      const topModes = modes.slice(0, 24);
+      mapModeSelect.innerHTML = topModes.map((m, i) => {
+        const key = `${m.nx},${m.ny},${m.nz}`;
+        return `<option value="${key}" ${i === 0 ? "selected" : ""}>(${m.nx}, ${m.ny}, ${m.nz}) — ${m.freq.toFixed(1)} Hz (${WavingI18N.t("rm.type." + m.type)})</option>`;
+      }).join("");
+      if (prevKey && Array.from(mapModeSelect.options).some(o => o.value === prevKey)) {
+        mapModeSelect.value = prevKey;
+      }
+    }
+
+    function drawPressureMap(modes, lx, ly, lz) {
+      const w = pressureMapCanvas.width;
+      const h = pressureMapCanvas.height;
+      pressureMapCtx.clearRect(0, 0, w, h);
+
+      const padL = 24, padR = 130, padT = 30, padB = 26;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      pressureMapCtx.fillStyle = "#cbd5e1";
+      pressureMapCtx.font = "12px system-ui, sans-serif";
+      pressureMapCtx.fillText(WavingI18N.t("rm.map.title"), padL, 16);
+
+      const selParts = (mapModeSelect.value || "1,0,0").split(",").map(Number);
+      const activeMode = modes.find(m => m.nx === selParts[0] && m.ny === selParts[1] && m.nz === selParts[2]) || modes[0];
+      const nx = activeMode ? activeMode.nx : 1;
+      const ny = activeMode ? activeMode.ny : 0;
+      const nz = activeMode ? activeMode.nz : 0;
+      const zFactor = Math.abs(Math.cos((nz * Math.PI * (lz * 0.5)) / Math.max(0.1, lz)));
+
+      const cols = 64;
+      const rows = 36;
+      const cellW = plotW / cols;
+      const cellH = plotH / rows;
+
+      for (let r = 0; r < rows; r++) {
+        const yNorm = (r + 0.5) / rows;
+        for (let cIdx = 0; cIdx < cols; cIdx++) {
+          const xNorm = (cIdx + 0.5) / cols;
+          const pNorm = Math.abs(Math.cos(nx * Math.PI * xNorm) * Math.cos(ny * Math.PI * yNorm)) * Math.max(0.25, zFactor);
+          const alpha = 0.12 + pNorm * 0.78;
+          pressureMapCtx.fillStyle = pNorm > 0.65
+            ? `rgba(56, 189, 248, ${alpha.toFixed(2)})`
+            : `rgba(148, 163, 184, ${(0.08 + pNorm * 0.35).toFixed(2)})`;
+          pressureMapCtx.fillRect(padL + cIdx * cellW, padT + r * cellH, cellW + 0.5, cellH + 0.5);
+        }
+      }
+
+      pressureMapCtx.strokeStyle = "#94a3b8";
+      pressureMapCtx.lineWidth = 1.2;
+      pressureMapCtx.strokeRect(padL, padT, plotW, plotH);
+
+      pressureMapCtx.fillStyle = "#e2e8f0";
+      pressureMapCtx.font = "11px system-ui, sans-serif";
+      pressureMapCtx.fillText(`Lx: ${WavingApp.fromMeters(lx).toFixed(2)} ${WavingApp.unitLabel()}`, padL, padT + plotH + 16);
+      pressureMapCtx.fillText(`Ly: ${WavingApp.fromMeters(ly).toFixed(2)} ${WavingApp.unitLabel()}`, padL + plotW - 76, padT + plotH + 16);
+
+      const legX = padL + plotW + 16;
+      pressureMapCtx.fillStyle = "#38bdf8";
+      pressureMapCtx.fillRect(legX, padT + 14, 14, 14);
+      pressureMapCtx.fillStyle = "#cbd5e1";
+      pressureMapCtx.fillText("Antinode (Max)", legX + 20, padT + 25);
+
+      pressureMapCtx.fillStyle = "rgba(148, 163, 184, 0.35)";
+      pressureMapCtx.fillRect(legX, padT + 40, 14, 14);
+      pressureMapCtx.fillStyle = "#94a3b8";
+      pressureMapCtx.fillText("Node (Min)", legX + 20, padT + 51);
+    }
+
+    function drawCascadeCurve(allModes, maxFreq, schroederHz) {
+      const w = cascadeCanvas.width;
+      const h = cascadeCanvas.height;
+      cascadeCtx.clearRect(0, 0, w, h);
+
+      const padL = 44, padR = 24, padT = 30, padB = 28;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const baseY = padT + plotH;
+
+      cascadeCtx.fillStyle = "#cbd5e1";
+      cascadeCtx.font = "12px system-ui, sans-serif";
+      cascadeCtx.fillText(WavingI18N.t("rm.cascade.title"), padL, 16);
+
+      const bins = 120;
+      const bw = Math.max(12, maxFreq / 35);
+      const curve = [];
+      for (let i = 0; i <= bins; i++) {
+        const f = (i / bins) * maxFreq;
+        let energy = 0;
+        for (let j = 0; j < allModes.length; j++) {
+          const m = allModes[j];
+          const diff = f - m.freq;
+          if (Math.abs(diff) < bw * 2) {
+            energy += m.weight * Math.exp(-(diff * diff) / (2 * bw * bw));
+          }
+        }
+        curve.push({ f, energy });
+      }
+
+      const maxE = Math.max(...curve.map(pt => pt.energy), 1);
+
+      cascadeCtx.strokeStyle = "#34d399";
+      cascadeCtx.lineWidth = 2.2;
+      cascadeCtx.beginPath();
+      curve.forEach((pt, idx) => {
+        const x = padL + (pt.f / Math.max(1, maxFreq)) * plotW;
+        const y = baseY - (pt.energy / maxE) * (plotH * 0.9);
+        if (idx === 0) cascadeCtx.moveTo(x, y);
+        else cascadeCtx.lineTo(x, y);
+      });
+      cascadeCtx.stroke();
+
+      if (schroederHz > 0 && schroederHz <= maxFreq) {
+        const xs = padL + (schroederHz / maxFreq) * plotW;
+        cascadeCtx.save();
+        cascadeCtx.strokeStyle = "#facc15";
+        cascadeCtx.setLineDash([5, 4]);
+        cascadeCtx.beginPath();
+        cascadeCtx.moveTo(xs, padT);
+        cascadeCtx.lineTo(xs, baseY);
+        cascadeCtx.stroke();
+        cascadeCtx.fillStyle = "#facc15";
+        cascadeCtx.font = "11px system-ui, sans-serif";
+        cascadeCtx.fillText(`fₛ ${Math.round(schroederHz)} Hz`, Math.min(xs + 6, w - 76), padT + 12);
+        cascadeCtx.restore();
+      }
+    }
+
     function update() {
       const lx = Math.max(0.5, WavingApp.toMeters(parseFloat(lenInput.value) || 5.20));
       const ly = Math.max(0.5, WavingApp.toMeters(parseFloat(widInput.value) || 3.80));
@@ -590,7 +764,10 @@
         `;
       }).join("");
 
+      syncMapModeOptions(filtered.length > 0 ? filtered : allInRange);
       drawSpectrum(filtered, maxFreq, schroederHz);
+      drawPressureMap(filtered.length > 0 ? filtered : allInRange, lx, ly, lz);
+      drawCascadeCurve(allInRange, maxFreq, schroederHz);
     }
 
     WavingApp.onUnitChange((nextUnit, prevUnit) => {
@@ -610,7 +787,7 @@
         widInput.value = WavingApp.fromMeters(3.80).toFixed(2);
         heiInput.value = WavingApp.fromMeters(2.70).toFixed(2);
       }
-      [lenInput, widInput, heiInput, tempInput, speedModeSelect, customCInput, rt60Input, maxFreqInput, typeFilterSelect]
+      [lenInput, widInput, heiInput, tempInput, speedModeSelect, customCInput, rt60Input, maxFreqInput, typeFilterSelect, mapModeSelect]
         .forEach(el => el.addEventListener("input", update));
       update();
     });
