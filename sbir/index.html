@@ -7,6 +7,37 @@
   <meta name="description" content="Calculate SBIR cancellation and boost frequencies across 6 room boundaries, path length difference to listener, LBIR, subwoofer crossover, interactive 2D room drag, vector sum plot, sweet spot finder, and treatment guide." />
   <link rel="stylesheet" href="../assets/styles.css" />
   <style>
+    .eq-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 14px 0;
+      padding: 13px 18px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 1.08rem;
+      color: #f8fafc;
+      overflow-x: auto;
+    }
+    .eq-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.15;
+    }
+    .eq-frac > span:first-child {
+      padding: 0 6px 2px;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    .eq-frac > span:last-child {
+      padding: 2px 6px 0;
+    }
     .sub-heading {
       margin-top: 22px;
       margin-bottom: 10px;
@@ -78,6 +109,30 @@
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 10px;
       margin-top: 10px;
+    }
+    .affiliate-slot {
+      margin: 18px 0;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px dashed rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.4);
+      text-align: center;
+    }
+    .affiliate-label {
+      display: block;
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+    .affiliate-inner {
+      min-height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #64748b;
+      font-size: 0.85rem;
     }
   </style>
 </head>
@@ -343,10 +398,27 @@
       </div>
     </section>
 
+    <!-- AMAZON ASSOCIATES AD SLOT -->
+    <aside class="affiliate-slot" aria-label="Amazon Associates Recommended Gear">
+      <span class="affiliate-label" data-i18n="sbir.ad.label">Amazon Associates · Studio Monitors, Bass Traps & Acoustic Gear</span>
+      <div class="affiliate-inner" id="amazonBannerSlot">
+        <!-- PASTE YOUR AMAZON ASSOCIATES BANNER / WIDGET CODE HERE -->
+        <span data-i18n="sbir.ad.placeholder">Amazon Associates Banner Space (728×90 / Responsive)</span>
+      </div>
+    </aside>
+
     <article class="card guide">
       <h2 data-i18n="sbir.g.h2">SBIR Physics: Path Difference, Boundary Types & Placement Strategy</h2>
 
       <h3 data-i18n="sbir.g.h3_1">1. Path Difference, Phase Cancellation and Comb Filtering</h3>
+      <div class="eq-box" role="math" aria-label="SBIR cancellation, reinforcement, path difference, and temperature speed of sound equations">
+        <span><i>f</i><sub>null, <i>n</i></sub> =</span>
+        <span class="eq-frac"><span>(2<i>n</i> &minus; 1) &middot; <i>c</i>(<i>T</i>)</span><span>4 &middot; &Delta;<i>L</i></span></span>
+        <span>&nbsp;&nbsp;|&nbsp;&nbsp; <i>f</i><sub>boost, <i>n</i></sub> =</span>
+        <span class="eq-frac"><span><i>n</i> &middot; <i>c</i>(<i>T</i>)</span><span>2<i>d</i></span></span>
+        <span>&nbsp;&nbsp;|&nbsp;&nbsp; &Delta;<i>L</i> = <i>d</i><sub>refl</sub> &minus; <i>d</i><sub>dir</sub></span>
+        <span>&nbsp;&nbsp;|&nbsp;&nbsp; <i>c</i>(<i>T</i>) &approx; 331.3 + 0.606 &middot; <i>T</i></span>
+      </div>
       <p data-i18n="sbir.g.p_1">
         When a loudspeaker plays in a room, acoustic energy reaches the listening position directly and also travels to nearby boundaries before reflecting back. Because the reflected wave travels an extra path length (approximately ΔL = 2d for a perpendicular boundary at distance d), it arrives delayed by Δt = 2d / c. Where that delay corresponds to a half-wavelength phase opposition (f = (2n - 1)c / 4d), destructive interference carves cancellation dips; where it aligns in phase (f = nc / 2d), constructive summation creates boosts.
       </p>
@@ -458,6 +530,8 @@
         "sbir.advice.close": "Short boundary spacing pushes the first null higher in frequency; thick broadband absorption on the boundary helps attenuate the reflection.",
         "sbir.advice.mid": "Mid-range boundary spacing places early nulls in the low-mid/low band; test moving the speaker closer or further from the boundary before relying only on EQ.",
         "sbir.advice.far": "Larger boundary distance shifts the primary dip lower into deep bass where placement changes and low-frequency traps have the strongest impact.",
+        "sbir.ad.label": "Amazon Associates · Studio Monitors, Bass Traps & Acoustic Gear",
+        "sbir.ad.placeholder": "Amazon Associates Banner Space (728×90 / Responsive)",
         "sbir.g.h2": "SBIR Physics: Path Difference, Boundary Types & Placement Strategy",
         "sbir.g.h3_1": "1. Path Difference, Phase Cancellation and Comb Filtering",
         "sbir.g.p_1": "When a loudspeaker plays in a room, acoustic energy reaches the listening position directly and also travels to nearby boundaries before reflecting back. Because the reflected wave travels an extra path length (approximately ΔL = 2d for a perpendicular boundary at distance d), it arrives delayed by Δt = 2d / c. Where that delay corresponds to a half-wavelength phase opposition (f = (2n - 1)c / 4d), destructive interference carves cancellation dips; where it aligns in phase (f = nc / 2d), constructive summation creates boosts.",
@@ -549,6 +623,8 @@
         "sbir.advice.close": "Una distancia corta sube la primera cancelación en frecuencia; agregar absorción de banda ancha sobre la superficie ayuda a atenuar el rebote.",
         "sbir.advice.mid": "Esta distancia ubica los primeros nulos en graves/medios graves; probá acercar o alejar el monitor antes de compensar solo con EQ.",
         "sbir.advice.far": "Una distancia mayor lleva el primer valle más abajo hacia los graves profundos, donde la ubicación y el tratamiento de graves son clave.",
+        "sbir.ad.label": "Afiliado Amazon · Monitores de Estudio, Trampas y Acústica",
+        "sbir.ad.placeholder": "Espacio para Banner de Amazon Associates (728×90 / Adaptable)",
         "sbir.g.h2": "Física de SBIR: Diferencia de Camino, Fronteras y Ubicación",
         "sbir.g.h3_1": "1. Diferencia de camino, cancelación de fase y efecto peine",
         "sbir.g.p_1": "Cuando un monitor suena en la sala, la onda llega directo al punto de escucha y también rebota en las superficies cercanas. Ese recorrido extra (aproximadamente ΔL = 2d para una frontera a distancia d) genera un retardo Δt = 2d / c: cuando equivale a media longitud de onda en oposición de fase (f = (2n - 1)c / 4d) produce valles de cancelación, y cuando suma en fase (f = nc / 2d) genera picos de refuerzo.",
@@ -640,6 +716,8 @@
         "sbir.advice.close": "Distância curta eleva o primeiro nulo em frequência; absorção de banda larga na superfície ajuda a reduzir a reflexão.",
         "sbir.advice.mid": "Essa distância posiciona os primeiros nulos nos graves/médios-graves; teste ajustar a distância antes de recorrer apenas a EQ.",
         "sbir.advice.far": "Distância maior desloca o primeiro cancelamento para regiões mais graves.",
+        "sbir.ad.label": "Afiliado Amazon · Monitores, Bass Traps e Acústica",
+        "sbir.ad.placeholder": "Espaço para Banner Amazon Associates (728×90 / Responsivo)",
         "sbir.g.h2": "Física do SBIR: Diferença de Percurso, Fronteiras e Posicionamento",
         "sbir.g.h3_1": "1. Diferença de percurso, cancelamento e comb filtering",
         "sbir.g.p_1": "A onda refletida percorre um caminho extra (ΔL ≈ 2d) com atraso Δt = 2d / c em relação ao som direto: meia onda em oposição gera cancelamentos e onda inteira em fase gera reforços.",
@@ -731,6 +809,8 @@
         "sbir.advice.close": "Una distanza ridotta sposta il primo nullo più in alto in frequenza; l'assorbimento a banda larga aiuta a contenere la riflessione.",
         "sbir.advice.mid": "Questa distanza colloca i primi nulli sulle basse/medio-basse; prova a variare la distanza prima di intervenire con EQ.",
         "sbir.advice.far": "Una distanza maggiore porta la prima cancellazione verso le frequenze più basse.",
+        "sbir.ad.label": "Affiliato Amazon · Monitor, Bass Trap e Acustica",
+        "sbir.ad.placeholder": "Spazio Banner Amazon Associates (728×90 / Responsive)",
         "sbir.g.h2": "Fisica SBIR: Differenza di Percorso, Frontiere e Posizionamento",
         "sbir.g.h3_1": "1. Differenza di percorso, cancellazione e comb filtering",
         "sbir.g.p_1": "L'onda riflessa compie un percorso extra (ΔL ≈ 2d) con ritardo Δt = 2d / c rispetto al suono diretto: mezza lunghezza d'onda crea cancellazioni, una lunghezza d'onda intera crea rinforzi.",
@@ -822,6 +902,8 @@
         "sbir.advice.close": "境界距離が短いと第1ディップは高域側へ移動し、広帯域吸音材での制御がしやすくなります。",
         "sbir.advice.mid": "この距離では低〜中低域に初期ディップが生じます。EQ補正の前にスピーカー位置の調整を検討してください。",
         "sbir.advice.far": "境界距離が大きいと第1ディップはより低い低音域へシフトします。",
+        "sbir.ad.label": "Amazonアソシエイト · モニタースピーカー・吸音材",
+        "sbir.ad.placeholder": "Amazonアソシエイト バナー枠（728×90 / レスポンシブ）",
         "sbir.g.h2": "SBIRの物理：経路差・境界種別・設置戦略",
         "sbir.g.h3_1": "1. 経路差・位相キャンセルとコムフィルタ",
         "sbir.g.p_1": "境界反射音は直接音より経路長（ΔL ≈ 2d）だけ長く進み、遅延 Δt = 2d / c を生じます。半波長の位相差で打ち消し合い（ディップ）、1波長の位相差で強め合います（ブースト）。",
@@ -1016,10 +1098,9 @@
 
     let topGeom = null;
     let sideGeom = null;
-    let dragTarget = null; // { view: "top" | "side", entity: "spk" | "lis" }
+    let dragTarget = null;
 
     function drawRoomViews(lx, ly, lz, sx, sy, sz, ux, uy, uz) {
-      // Top view (X along horizontal, Y along vertical)
       {
         const w = planTopCanvas.width, h = planTopCanvas.height;
         planTopCtx.clearRect(0, 0, w, h);
@@ -1073,7 +1154,6 @@
         topGeom = { ox, oy, scale, lx, ly, spx, spy, lpx, lpy };
       }
 
-      // Side view (X along horizontal, Z from bottom up)
       {
         const w = planSideCanvas.width, h = planSideCanvas.height;
         planSideCtx.clearRect(0, 0, w, h);
@@ -1304,6 +1384,7 @@
 
       drawResponse(cSpeed, dPrimM, fNull1, fNull2, fBoost1, boundaryItems, subOn, xoFreq);
       drawRoomViews(lx, ly, lz, sx, sy, sz, ux, uy, uz);
+      void rCoeff;
     }
 
     WavingApp.onUnitChange((nextUnit, prevUnit) => {
