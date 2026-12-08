@@ -40,10 +40,10 @@ window.WavingI18N = (() => {
 
       "home.heroTitle": "Calculadoras de Acústica e Ingeniería de Estudio",
       "home.heroSub": "Herramientas rápidas 100% en tu navegador para analizar modos de sala, ubicación de monitores, tiempos de mezcla, cableado y ondas sonoras.",
-      "home.t1.title": "Modos de sala y ondas estacionarias",
+      "home.t1.title": "Analizador de modos de sala y ondas estacionarias",
       "home.t1.desc": "Frecuencias modales axiales, nodos de presión en graves y posición sugerida de escucha según largo, ancho y alto.",
       "home.t2.title": "RT60 Reverberation Time",
-      "home.t2.desc": "Estima el tiempo de reverberación (Sabine) combinando materiales de paredes, piso, techo y paneles absorbentes.",
+      "home.t2.desc": "Calcula las resonancias axiales, tangenciales y oblicuas de una sala, la frecuencia de Schroeder y los nodos de presión de baja frecuencia a partir de las dimensiones de la sala. Incluye mapas de distribución modal en 3D, alertas sobre la concentración de frecuencias y zonas para la colocación de trampas de graves.",
       "home.t3.title": "SBIR & Monitor Placement",
       "home.t3.desc": "Calcula cancelaciones por reflexión en pared frontal según la distancia de tus monitores o subwoofer.",
       "home.t4.title": "BPM to ms & Hz",
