@@ -40,7 +40,7 @@ window.WavingI18N = (() => {
 
       "home.heroTitle": "Calculadoras de Acústica e Ingeniería de Estudio",
       "home.heroSub": "Herramientas rápidas 100% en tu navegador para analizar modos de sala, ubicación de monitores, tiempos de mezcla, cableado y ondas sonoras.",
-      "home.t1.title": "Room Mode & Standing Wave",
+      "home.t1.title": "Modos de sala y ondas estacionarias",
       "home.t1.desc": "Frecuencias modales axiales, nodos de presión en graves y posición sugerida de escucha según largo, ancho y alto.",
       "home.t2.title": "RT60 Reverberation Time",
       "home.t2.desc": "Estima el tiempo de reverberación (Sabine) combinando materiales de paredes, piso, techo y paneles absorbentes.",
