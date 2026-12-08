@@ -73,9 +73,9 @@ window.WavingI18N = (() => {
       "home.t4.title": "BPM para ms e Hz",
       "home.t4.desc": "Converta o andamento (tempo) do projeto em milissegundos e hertz para uso em delays, pré-delay de reverbs, LFOs e temporização de sidechain. Inclui recurso de tap tempo, compassos 3/4 e 6/8, pulso visual/sonoro e cópia com um único clique.",
       "home.t5.title": "Bitola de cabo para alto-falante (AWG))",
-      "home.t5.desc": "Determine a bitola de cabo recomendada e a perda de potência conforme distância, potência RMS e impedância.",
-      "home.t6.title": "6. Wavelength & Frequency",
-      "home.t6.desc": "Visualize o tamanho físico real de uma onda sonora (λ = c/f) e suas frações (λ/2, λ/4) em escala."
+      "home.t5.desc": "Determine a bitola de fio recomendada e a perda de sinal/potência com base no comprimento do cabeamento, potência RMS e impedância. Fator de amortecimento efetivo, cobre OFC versus CCA e cargas em paralelo (2 Ω / 4 Ω / 8 Ω).",
+      "home.t6.title": "Estação de Comprimento de Onda, Frequência e Fase",
+      "home.t6.desc": "isualize o tamanho físico de uma onda sonora (λ = c/f) e suas frações (λ/2, λ/4) em escala real. Conversão bidirecional, nota musical + centésimos (cents), deslocamento de fase em graus, regra 3:1 e valores em amostras (samples) para DAW (44,1 / 48 / 96 kHz)."
     },
     it: {
       "nav.allTools": "← Tutti gli strumenti",
