@@ -21,13 +21,13 @@ window.WavingI18N = (() => {
       "home.t2.title": "RT60 Reverberation Time",
       "home.t2.desc": "Estimate reverberation decay time (Sabine) by combining wall, floor, ceiling materials, and acoustic panels.",
       "home.t3.title": "SBIR & Monitor Placement",
-      "home.t3.desc": "Calculate boundary interference cancellations and peaks based on monitor or subwoofer distance to walls.",
+      "home.t3.desc": "Calculate boundary interference cancellations and peaks based on monitor or subwoofer distance to walls. includes 3D modeling with 6 boundaries, rear-wall LBIR, a 2D interactive plane, and a crossover with a subwoofer.",
       "home.t4.title": "BPM to ms & Hz",
-      "home.t4.desc": "Convert project tempo into milliseconds and hertz for delays, reverb pre-delay, LFOs, and sidechain timing.",
-      "home.t5.title": "Speaker Cable Gauge (AWG)",
-      "home.t5.desc": "Determine recommended wire gauge and signal/power loss based on cable run length, RMS power, and impedance.",
-      "home.t6.title": "Wavelength & Frequency",
-      "home.t6.desc": "Visualize the physical size of a sound wave (λ = c/f) and its fractions (λ/2, λ/4) at real scale."
+      "home.t4.desc": "Convert project tempo into milliseconds and hertz for delays, reverb pre-delay, LFOs, and sidechain timing. Tap tempo, 3/4 and 6/8 time signatures, visual/audible pulse, and one-click copying.",
+      "home.t5.title": "Speaker Cable Gauge (AWG & mm²)",
+      "home.t5.desc": "Determine recommended wire gauge and signal/power loss based on cable run length, RMS power, and impedance. Effective damping factor, OFC copper vs. CCA, and parallel loads (2 Ω / 4 Ω / 8 Ω).",
+      "home.t6.title": "Wavelength, Frequency & Phase Station",
+      "home.t6.desc": "Visualize the physical size of a sound wave (λ = c/f) and its fractions (λ/2, λ/4) at real scale. bidirectional conversion, musical note + cents, phase offset in degrees, 3:1 rule, and samples for DAW (44.1 / 48 / 96 kHz)."
     },
     es: {
       "nav.allTools": "← Todas las herramientas",
