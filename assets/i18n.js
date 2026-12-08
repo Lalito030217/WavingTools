@@ -71,7 +71,7 @@ window.WavingI18N = (() => {
       "home.t3.title": "SBIR e alocação de monitores",
       "home.t3.desc": "Calcule cancelamentos e picos de interferência de contorno com base na distância de monitores ou subwoofers em relação às paredes. Inclui modelagem 3D com 6 superfícies delimitadoras, cálculo de reflexões da parede traseira (LBIR), um plano interativo 2D e a configuração de crossover com um subwoofer.",
       "home.t4.title": "BPM para ms e Hz",
-      "home.t4.desc": "Converta o andamento (tempo) do projeto em milissegundos e hertz para uso em delays, pré-delay de reverbs, LFOs e temporização de sidechain. Inclui recurso de "tap tempo", compassos 3/4 e 6/8, pulso visual/sonoro e cópia com um único clique.",
+      "home.t4.desc": "Converta o andamento (tempo) do projeto em milissegundos e hertz para uso em delays, pré-delay de reverbs, LFOs e temporização de sidechain. Inclui recurso de tap tempo, compassos 3/4 e 6/8, pulso visual/sonoro e cópia com um único clique.",
       "home.t5.title": "Bitola de cabo para alto-falante (AWG))",
       "home.t5.desc": "Determine a bitola de cabo recomendada e a perda de potência conforme distância, potência RMS e impedância.",
       "home.t6.title": "6. Wavelength & Frequency",
