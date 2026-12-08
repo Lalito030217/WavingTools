@@ -48,7 +48,7 @@ window.WavingI18N = (() => {
       "home.t3.desc": "Calcula las cancelaciones y los picos por interferencia en los límites (paredes) en función de la distancia de los monitores o del subwoofer a dichas superficies. Incluye modelado 3D con 6 límites, análisis de reflexiones en la pared trasera (LBIR), un plano interactivo 2D y la integración mediante crossover con un subwoofer.",
       "home.t4.title": "BPM a ms y Hz",
       "home.t4.desc": "Convierte el tempo del proyecto a milisegundos y hercios para retardos (delays), pre-retardo de reverberación, LFO y tiempos de sidechain. Incluye función «tap tempo», compases de 3/4 y 6/8, pulso visual/sonoro y copia con un solo clic",
-      "home.t5.title": "Calibre de cable para altavoces (AWG y mm)",
+      "home.t5.title": "Calibre de cable para altavoces (AWG)",
       "home.t5.desc": "Determina el calibre de cable recomendado y la pérdida de señal o potencia en función de la longitud del tendido de cable, la potencia RMS y la impedancia. Considera el factor de amortiguamiento efectivo, la diferencia entre cobre OFC y CCA, y las cargas en paralelo (2 Ω / 4 Ω / 8 Ω).",
       "home.t6.title": "Estación de longitud de onda, frecuencia y fase",
       "home.t6.desc": "Visualiza el tamaño físico de una onda sonora (λ = c/f) y sus fracciones (λ/2, λ/4) a escala real. Incluye conversión bidireccional, nota musical + cents, desfase en grados, regla 3:1 y muestras para DAW (44,1 / 48 / 96 kHz)."
