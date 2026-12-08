@@ -88,8 +88,8 @@ window.WavingI18N = (() => {
 
       "home.heroTitle": "Calcolatori di Acustica e Ingegneria da Studio",
       "home.heroSub": "Strumenti veloci nel browser per analizzare modi della stanza, posizionamento monitor, tempi di mix, cavi e onde sonore.",
-      "home.t1.title": "1. Room Mode & Standing Wave",
-      "home.t1.desc": "Frequenze modali assiali, nodi di pressione sulle basse e posizione d'ascolto consigliata per lunghezza, larghezza e altezza.",
+      "home.t1.title": "Analizzatore di modi ambientali e onde stazionarie",
+      "home.t1.desc": "Calcola le risonanze assiali, tangenziali e oblique della stanza, la frequenza di Schroeder e i nodi di pressione a bassa frequenza a partire dalle dimensioni della stanza. Include mappe di distribuzione modale 3D, avvisi di raggruppamento di frequenze e zone di posizionamento delle trappole per bassi.",
       "home.t2.title": "2. RT60 Reverberation Time",
       "home.t2.desc": "Stima il tempo di riverberazione (Sabine) combinando materiali di pareti, pavimento, soffitto e pannelli fonoassorbenti.",
       "home.t3.title": "3. SBIR & Monitor Placement",
