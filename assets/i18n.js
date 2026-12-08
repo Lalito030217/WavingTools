@@ -16,7 +16,7 @@ window.WavingI18N = (() => {
 
       "home.heroTitle": "Acoustic Engineering & Studio Calculators",
       "home.heroSub": "Fast, client-side tools to analyze room acoustics, monitor placement, tempo timing, cabling, and wave physics—in metric or imperial units.",
-      "home.t1.title": "1. Room Mode & Standing Wave",
+      "home.t1.title": "Room Mode & Standing Wave",
       "home.t1.desc": "Axial room modes, low-frequency pressure nodes, and suggested listening position from length, width, and height.",
       "home.t2.title": "2. RT60 Reverberation Time",
       "home.t2.desc": "Estimate reverberation decay time (Sabine) by combining wall, floor, ceiling materials, and acoustic panels.",
