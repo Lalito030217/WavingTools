@@ -1,0 +1,154 @@
+/**
+ * WavingTools - Puente de datos compartido (100% client-side)
+ * Conecta calculadoras individuales, estaciones unificadas e informe global.
+ */
+(function (window) {
+  'use strict';
+
+  const STORAGE_KEY = 'wavingtools_session_v1';
+
+  const DEFAULT_STATE = {
+    meta: {
+      projectName: 'Sesión WavingTools',
+      notes: '',
+      unit: 'm',          // 'm' | 'ft'
+      tempC: 20,          // Temperatura del aire en °C
+      sampleRate: 48000,  // Frecuencia de muestreo en Hz
+      updatedAt: null
+    },
+    room: {
+      length: null,
+      width: null,
+      height: null,
+      dFront: null,
+      dSide: null,
+      dFloorCeil: null,
+      listenDist: null,
+      totalArea: null,
+      meanAlpha: null,
+      lastTool: null
+    },
+    timeWave: {
+      bpm: 120,
+      subdivision: '1/4',
+      freqHz: null,
+      deltaDist: null,
+      extraDelayMs: 0,
+      d1SourceMic: null,
+      d2MicSpacing: null,
+      lastTool: null
+    },
+    signalChain: {
+      cableLength: null,
+      gaugeAwg: null,
+      areaMm2: null,
+      material: 'OFC',    // 'OFC' | 'CCA'
+      loadOhm: 8,
+      ampDf: 200,
+      powerWatts: null,
+      lastTool: null
+    },
+    report: {
+      includedDomains: [] // ['room', 'timeWave', 'signalChain']
+    }
+  };
+
+  function deepMerge(target, source) {
+    const output = Object.assign({}, target);
+    if (!source || typeof source !== 'object') return output;
+
+    Object.keys(source).forEach((key) => {
+      const val = source[key];
+      if (val && typeof val === 'object' && !Array.isArray(val)) {
+        output[key] = deepMerge(target[key] || {}, val);
+      } else if (val !== undefined) {
+        output[key] = val;
+      }
+    });
+    return output;
+  }
+
+  function loadState() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return deepMerge({}, DEFAULT_STATE);
+      return deepMerge(DEFAULT_STATE, JSON.parse(raw));
+    } catch (_) {
+      return deepMerge({}, DEFAULT_STATE);
+    }
+  }
+
+  function saveState(nextState) {
+    nextState.meta = Object.assign({}, nextState.meta, {
+      updatedAt: new Date().toISOString()
+    });
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+    } catch (_) {
+      // Si el almacenamiento está bloqueado o lleno, el estado sigue vivo en memoria
+    }
+    return nextState;
+  }
+
+  function updateSection(sectionName, patch) {
+    if (!['meta', 'room', 'timeWave', 'signalChain'].includes(sectionName)) {
+      return loadState();
+    }
+    const current = loadState();
+    current[sectionName] = Object.assign({}, current[sectionName], patch);
+    return saveState(current);
+  }
+
+  function includeInReport(domain) {
+    if (!['room', 'timeWave', 'signalChain'].includes(domain)) return loadState();
+    const current = loadState();
+    if (!current.report.includedDomains.includes(domain)) {
+      current.report.includedDomains.push(domain);
+    }
+    return saveState(current);
+  }
+
+  function resetSession() {
+    return saveState(deepMerge({}, DEFAULT_STATE));
+  }
+
+  /**
+   * Envía datos desde una calculadora hacia su estación o el informe global.
+   * @param {Object} opts
+   * @param {'room'|'timeWave'|'signalChain'} opts.domain
+   * @param {Object} opts.data - Campos a actualizar en el dominio
+   * @param {Object} [opts.meta] - Campos opcionales (unit, tempC, sampleRate)
+   * @param {boolean} [opts.addToReport=true] - Marca el dominio para el informe
+   * @param {string} [opts.redirectUrl] - URL destino (ej. '../stations/room.html')
+   */
+  function transferToStation(opts) {
+    const { domain, data = {}, meta = {}, addToReport = true, redirectUrl } = opts || {};
+    let state = loadState();
+
+    if (meta && typeof meta === 'object') {
+      state.meta = Object.assign({}, state.meta, meta);
+    }
+    if (domain && state[domain]) {
+      state[domain] = Object.assign({}, state[domain], data);
+    }
+    if (addToReport && domain && !state.report.includedDomains.includes(domain)) {
+      state.report.includedDomains.push(domain);
+    }
+
+    saveState(state);
+
+    if (redirectUrl) {
+      window.location.href = redirectUrl;
+    }
+    return state;
+  }
+
+  window.WavingBridge = {
+    loadState,
+    saveState,
+    updateSection,
+    includeInReport,
+    resetSession,
+    transferToStation
+  };
+})(window);
