@@ -177,6 +177,78 @@
         </div>
         
       </a>
+      <!-- =========================================================
+     WAVINGTOOLS PRO (TARIFA ÚNICA) + ESPACIO DE ANUNCIOS
+     Colocar debajo del listado de calculadoras gratuitas en index.html
+     ========================================================= -->
+
+<section id="wt-pro-banner" style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:1.1rem 1.25rem;margin:1.5rem 0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;">
+  <div style="max-width:680px;">
+    <div style="font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;color:#38bdf8;font-weight:700;">
+      WavingTools Pro · Tarifa única
+    </div>
+    <h2 style="margin:0.25rem 0 0.35rem;font-size:1.15rem;color:#f8fafc;">
+      3 Estaciones conectadas + Informe Global imprimible
+    </h2>
+    <p style="margin:0;font-size:0.9rem;color:#94a3b8;">
+      Usá libremente todas las calculadoras individuales. Con la tarifa única habilitás las Estaciones
+      (Acústica de Sala, Tiempo/Onda/Fase y Cadena de Señal), las alertas cruzadas y el Informe Global.
+    </p>
+  </div>
+  <div style="display:flex;gap:0.6rem;align-items:center;">
+    <button id="btn-home-pro-cta" type="button" style="background:#38bdf8;color:#082f49;border:none;border-radius:6px;padding:0.6rem 1rem;font-weight:600;cursor:pointer;">
+      Activar Pro (tarifa única)
+    </button>
+  </div>
+</section>
+
+<!-- Bloque de anuncios separado por margen del CTA Pro -->
+<aside id="wt-ad-slot-home" aria-label="Publicidad" style="margin:2rem 0 1.5rem;padding:0.75rem;background:#0f172a;border:1px dashed #334155;border-radius:8px;text-align:center;">
+  <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:0.4rem;">
+    Publicidad
+  </div>
+  <!-- Reemplazá data-ad-client y data-ad-slot con tus datos reales de AdSense -->
+  <ins class="adsbygoogle"
+       style="display:block;min-height:90px;"
+       data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+       data-ad-slot="XXXXXXXXXX"
+       data-ad-format="auto"
+       data-full-width-responsive="true"></ins>
+</aside>
+
+<script src="js/waving-bridge.js"></script>
+<script src="js/waving-pro-gate.js"></script>
+<script>
+  (function () {
+    const gate = window.WavingProGate;
+    const btn = document.getElementById('btn-home-pro-cta');
+
+    if (gate && btn) {
+      function syncHomeProButton() {
+        btn.textContent = gate.hasProAccess() ? 'Ir al Informe Global' : 'Activar Pro (tarifa única)';
+      }
+
+      btn.addEventListener('click', () => {
+        gate.guardProFeature({
+          reason: 'Desbloqueá las 3 Estaciones y el Informe Global con la tarifa única de WavingTools Pro.',
+          onAllowed: () => {
+            window.location.href = 'stations/global-report.html';
+          }
+        });
+      });
+
+      document.addEventListener('DOMContentLoaded', syncHomeProButton);
+      syncHomeProButton();
+    }
+
+    // Disparar AdSense si ya cargaste el script de adsbygoogle en la página
+    if (Array.isArray(window.adsbygoogle)) {
+      try {
+        window.adsbygoogle.push({});
+      } catch (_) {}
+    }
+  })();
+</script>
     </main>
 
     <footer>
