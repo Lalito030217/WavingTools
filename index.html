@@ -177,39 +177,48 @@
         </div>
         
       </a>
-      <!-- =========================================================
-     WAVINGTOOLS PRO (TARIFA ÚNICA) + ESPACIO DE ANUNCIOS
-     Colocar debajo del listado de calculadoras gratuitas en index.html
+<!-- =========================================================
+     WAVINGTOOLS PRO (ONE-TIME PAYMENT) + AD SLOT
+     Stacked full-width rectangles inside <main> (English default)
      ========================================================= -->
 
-<section id="wt-pro-banner" style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:1.1rem 1.25rem;margin:1.5rem 0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;">
-  <div style="max-width:680px;">
-    <div style="font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;color:#38bdf8;font-weight:700;">
-      WavingTools Pro · Tarifa única
+<section id="wt-pro-banner"
+         data-i18n-section="pro-banner"
+         style="width:100%;flex-basis:100%;box-sizing:border-box;background:#1e293b;border:1px solid #334155;border-radius:10px;padding:1.1rem 1.35rem;margin:1.5rem 0 1rem;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;">
+  <div style="flex:1 1 420px;min-width:0;">
+    <div id="wt-pro-kicker"
+         style="font-size:0.76rem;text-transform:uppercase;letter-spacing:0.06em;color:#38bdf8;font-weight:700;">
+      WavingTools Pro · One-Time Payment
     </div>
-    <h2 style="margin:0.25rem 0 0.35rem;font-size:1.15rem;color:#f8fafc;">
-      3 Estaciones conectadas + Informe Global imprimible
+    <h2 id="wt-pro-title"
+        style="margin:0.25rem 0 0.35rem;font-size:1.15rem;color:#f8fafc;">
+      3 Connected Stations + Printable Global Report
     </h2>
-    <p style="margin:0;font-size:0.9rem;color:#94a3b8;">
-      Usá libremente todas las calculadoras individuales. Con la tarifa única habilitás las Estaciones
-      (Acústica de Sala, Tiempo/Onda/Fase y Cadena de Señal), las alertas cruzadas y el Informe Global.
+    <p id="wt-pro-desc"
+       style="margin:0;font-size:0.9rem;color:#94a3b8;">
+      Use all individual calculators for free. With a one-time payment, unlock the Stations
+      (Room Acoustics, Time/Wave/Phase, and Signal Chain), technical alerts, and the Global Report.
     </p>
   </div>
-  <div style="display:flex;gap:0.6rem;align-items:center;">
-    <button id="btn-home-pro-cta" type="button" style="background:#38bdf8;color:#082f49;border:none;border-radius:6px;padding:0.6rem 1rem;font-weight:600;cursor:pointer;">
-      Activar Pro (tarifa única)
+  <div style="flex:0 0 auto;">
+    <button id="btn-home-pro-cta"
+            type="button"
+            style="background:#38bdf8;color:#082f49;border:none;border-radius:6px;padding:0.65rem 1.05rem;font-weight:600;cursor:pointer;white-space:nowrap;">
+      Unlock Pro (One-Time)
     </button>
   </div>
 </section>
 
-<!-- Bloque de anuncios separado por margen del CTA Pro -->
-<aside id="wt-ad-slot-home" aria-label="Publicidad" style="margin:2rem 0 1.5rem;padding:0.75rem;background:#0f172a;border:1px dashed #334155;border-radius:8px;text-align:center;">
-  <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:0.4rem;">
-    Publicidad
+<!-- Full-width ad rectangle below the Pro banner -->
+<aside id="wt-ad-slot-home"
+       aria-label="Advertisement"
+       style="width:100%;flex-basis:100%;box-sizing:border-box;margin:0 0 1.5rem;padding:0.85rem 1.25rem;background:#0f172a;border:1px dashed #334155;border-radius:8px;text-align:center;">
+  <div id="wt-ad-label"
+       style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.06em;color:#64748b;margin-bottom:0.45rem;">
+    Advertisement
   </div>
-  <!-- Reemplazá data-ad-client y data-ad-slot con tus datos reales de AdSense -->
   <ins class="adsbygoogle"
-       style="display:block;min-height:90px;"
+       style="display:block;width:100%;min-height:90px;"
        data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
        data-ad-slot="XXXXXXXXXX"
        data-ad-format="auto"
@@ -223,30 +232,79 @@
     const gate = window.WavingProGate;
     const btn = document.getElementById('btn-home-pro-cta');
 
-    if (gate && btn) {
-      function syncHomeProButton() {
-        btn.textContent = gate.hasProAccess() ? 'Ir al Informe Global' : 'Activar Pro (tarifa única)';
+    const COPY = {
+      en: {
+        kicker: 'WavingTools Pro · One-Time Payment',
+        title: '3 Connected Stations + Printable Global Report',
+        desc: 'Use all individual calculators for free. With a one-time payment, unlock the Stations (Room Acoustics, Time/Wave/Phase, and Signal Chain), technical alerts, and the Global Report.',
+        ctaUnlock: 'Unlock Pro (One-Time)',
+        ctaReport: 'Open Global Report',
+        adLabel: 'Advertisement',
+        paywallReason: 'Unlock all 3 Stations and the Global Report with a one-time WavingTools Pro payment.'
+      },
+      es: {
+        kicker: 'WavingTools Pro · Tarifa única',
+        title: '3 Estaciones conectadas + Informe Global imprimible',
+        desc: 'Usá gratis todas las calculadoras individuales. Con una tarifa única desbloqueás las Estaciones (Acústica de Sala, Tiempo/Onda/Fase y Cadena de Señal), alertas técnicas y el Informe Global.',
+        ctaUnlock: 'Activar Pro (Tarifa única)',
+        ctaReport: 'Abrir Informe Global',
+        adLabel: 'Publicidad',
+        paywallReason: 'Desbloqueá las 3 Estaciones y el Informe Global con la tarifa única de WavingTools Pro.'
       }
+    };
 
+    function getCurrentLang() {
+      const docLang = (document.documentElement.lang || 'en').toLowerCase();
+      return docLang.startsWith('es') ? 'es' : 'en';
+    }
+
+    function applyBannerTranslations() {
+      const lang = getCurrentLang();
+      const t = COPY[lang] || COPY.en;
+      const isPro = Boolean(gate && gate.hasProAccess());
+
+      const kickerEl = document.getElementById('wt-pro-kicker');
+      const titleEl = document.getElementById('wt-pro-title');
+      const descEl = document.getElementById('wt-pro-desc');
+      const adLabelEl = document.getElementById('wt-ad-label');
+      const adAsideEl = document.getElementById('wt-ad-slot-home');
+
+      if (kickerEl) kickerEl.textContent = t.kicker;
+      if (titleEl) titleEl.textContent = t.title;
+      if (descEl) descEl.textContent = t.desc;
+      if (adLabelEl) adLabelEl.textContent = t.adLabel;
+      if (adAsideEl) adAsideEl.setAttribute('aria-label', t.adLabel);
+
+      if (btn) {
+        btn.textContent = isPro ? t.ctaReport : t.ctaUnlock;
+      }
+    }
+
+    if (gate && btn) {
       btn.addEventListener('click', () => {
+        const t = COPY[getCurrentLang()] || COPY.en;
         gate.guardProFeature({
-          reason: 'Desbloqueá las 3 Estaciones y el Informe Global con la tarifa única de WavingTools Pro.',
+          reason: t.paywallReason,
           onAllowed: () => {
             window.location.href = 'stations/global-report.html';
           }
         });
       });
-
-      document.addEventListener('DOMContentLoaded', syncHomeProButton);
-      syncHomeProButton();
     }
 
-    // Disparar AdSense si ya cargaste el script de adsbygoogle en la página
-    if (Array.isArray(window.adsbygoogle)) {
-      try {
-        window.adsbygoogle.push({});
-      } catch (_) {}
-    }
+    // Si tu traductor cambia <html lang="..."> o dispara un evento personalizado, se actualiza solo
+    const langObserver = new MutationObserver(applyBannerTranslations);
+    langObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['lang']
+    });
+    window.addEventListener('wavingtools:langchange', applyBannerTranslations);
+    document.addEventListener('DOMContentLoaded', applyBannerTranslations);
+    applyBannerTranslations();
+
+    try {
+      (window.adsbygoogle = window.adsbygoogle || []).push({});
+    } catch (_) {}
   })();
 </script>
     </main>
