@@ -152,3 +152,62 @@
     transferToStation
   };
 })(window);
+(function (window) {
+  'use strict';
+
+  const prevBridge = window.WavingBridge;
+  if (!prevBridge) return;
+
+  const METERS_PER_FOOT = 0.3048;
+
+  function speedOfSoundMps(tempC = 20) {
+    const t = Number.isFinite(Number(tempC)) ? Number(tempC) : 20;
+    return 331.3 + 0.606 * t;
+  }
+
+  function convertLength(value, fromUnit, toUnit) {
+    const num = Number(value);
+    if (!Number.isFinite(num) || fromUnit === toUnit) return num;
+    if (fromUnit === 'm' && toUnit === 'ft') return num / METERS_PER_FOOT;
+    if (fromUnit === 'ft' && toUnit === 'm') return num * METERS_PER_FOOT;
+    return num;
+  }
+
+  /**
+   * Lee una sección y normaliza sus longitudes a la unidad activa de la sesión.
+   */
+  function getNormalizedSection(sectionName, lengthKeys = []) {
+    const state = prevBridge.loadState();
+    const targetUnit = state.meta.unit || 'm';
+    const sourceUnit = state.meta._lastDataUnit || targetUnit;
+    const section = Object.assign({}, state[sectionName] || {});
+
+    lengthKeys.forEach((key) => {
+      if (section[key] !== null && section[key] !== undefined && section[key] !== '') {
+        section[key] = convertLength(section[key], sourceUnit, targetUnit);
+      }
+    });
+
+    return {
+      meta: state.meta,
+      section,
+      speedOfSound: speedOfSoundMps(state.meta.tempC)
+    };
+  }
+
+  function setActiveUnit(nextUnit) {
+    if (!['m', 'ft'].includes(nextUnit)) return prevBridge.loadState();
+    const current = prevBridge.loadState();
+    const prevUnit = current.meta.unit || 'm';
+    current.meta._lastDataUnit = prevUnit;
+    current.meta.unit = nextUnit;
+    return prevBridge.saveState(current);
+  }
+
+  window.WavingBridge = Object.assign({}, prevBridge, {
+    speedOfSoundMps,
+    convertLength,
+    getNormalizedSection,
+    setActiveUnit
+  });
+})(window);
