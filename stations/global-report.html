@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Informe Global — WavingTools</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --warn: #f59e0b;
+      --info: #60a5fa;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 3rem;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+
+    .topbar p {
+      margin: 0.25rem 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    button {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem 0.8rem;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .meta-card, .section-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.75rem;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    input, textarea {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem 0.65rem;
+      font-size: 0.92rem;
+      font-family: inherit;
+    }
+
+    .kpi-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin: 0.5rem 0 0.75rem;
+      font-size: 0.92rem;
+    }
+
+    .kpi strong {
+      color: var(--accent);
+    }
+
+    .alerts-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .alert-item {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.88rem;
+    }
+
+    .alert-item.warning { border-left: 4px solid var(--warn); }
+    .alert-item.info { border-left: 4px solid var(--info); }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        color: #0f172a;
+      }
+      .actions {
+        display: none !important;
+      }
+      .meta-card, .section-card {
+        background: #ffffff;
+        border-color: #cbd5e1;
+        break-inside: avoid;
+      }
+      .alert-item {
+        background: #f8fafc;
+        border-color: #cbd5e1;
+      }
+      .kpi strong {
+        color: #0369a1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="topbar">
+      <div>
+        <h1>Informe Global Técnico</h1>
+        <p id="report-meta-summary">Sesión WavingTools</p>
+      </div>
+      <div class="actions">
+        <button id="btn-refresh-report" type="button">Actualizar datos</button>
+        <button id="btn-print-report" class="primary" type="button">Imprimir / Guardar PDF</button>
+      </div>
+    </header>
+
+    <section class="meta-card">
+      <div class="meta-grid">
+        <label>Proyecto / Sala / Sesión
+          <input id="rep-project-name" type="text" placeholder="Ej. Control Room A - Mezcla" />
+        </label>
+        <label>Notas técnicas de sesión
+          <textarea id="rep-notes" rows="2" placeholder="Observaciones generales, mediciones o cambios..."></textarea>
+        </label>
+      </div>
+    </section>
+
+    <section class="section-card" id="block-room">
+      <h2>1. Acústica de Sala</h2>
+      <div id="rep-room-body" class="muted">Sin datos cargados en Acústica de Sala.</div>
+    </section>
+
+    <section class="section-card" id="block-time-wave">
+      <h2>2. Tiempo, Onda y Fase</h2>
+      <div id="rep-tw-body" class="muted">Sin datos cargados en Tiempo, Onda y Fase.</div>
+    </section>
+
+    <section class="section-card" id="block-signal-chain">
+      <h2>3. Cadena de Señal y Potencia</h2>
+      <div id="rep-sc-body" class="muted">Sin datos cargados en Cadena de Señal y Potencia.</div>
+    </section>
+  </main>
+
+  <script src="../js/waving-bridge.js"></script>
+  <script src="../js/room-station-engine.js"></script>
+  <script src="../js/time-wave-station-engine.js"></script>
+  <script src="../js/signal-chain-station-engine.js"></script>
+  <script src="../js/global-report.js"></script>
+</body>
+</html>
