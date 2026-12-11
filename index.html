@@ -177,111 +177,111 @@
         </div>
         
       </a>
-<!-- Contenedor a ancho completo de la grilla: dos rectángulos apilados (Pro arriba, Ad abajo) -->
-<div id="wt-pro-ad-stack"
-     style="grid-column: 1 / -1; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 1rem; margin: 1.5rem 0 1rem;">
-<script src="js/waving-bridge.js"></script>
-<script src="js/waving-pro-gate.js"></script>
-<script>
-  (function () {
-    const gate = window.WavingProGate;
-    const btn = document.getElementById('btn-home-pro-cta');
+      <!-- Contenedor a ancho completo de la grilla: dos rectángulos apilados (Pro arriba, Ad abajo) -->
+      <div id="wt-pro-ad-stack"
+           style="grid-column: 1 / -1; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 1rem; margin: 1.5rem 0 1rem;">
+      <script src="js/waving-bridge.js"></script>
+      <script src="js/waving-pro-gate.js"></script>
+      <script>
+        (function () {
+          const gate = window.WavingProGate;
+          const btn = document.getElementById('btn-home-pro-cta');
 
-    const COPY = {
-      en: {
-        kicker: 'WavingTools Pro · One-Time Payment',
-        title: '3 Connected Stations + Printable Global Report',
-        desc: 'Use all individual calculators for free. With a one-time payment, unlock the Stations (Room Acoustics, Time/Wave/Phase, and Signal Chain), technical alerts, and the Global Report.',
-        ctaUnlock: 'Unlock Pro (One-Time)',
-        ctaReport: 'Open Global Report',
-        adLabel: 'Advertisement',
-        paywallReason: 'Unlock all 3 Stations and the Global Report with a one-time WavingTools Pro payment.'
-      },
-      es: {
-        kicker: 'WavingTools Pro · Tarifa única',
-        title: '3 Estaciones conectadas + Informe Global imprimible',
-        desc: 'Usá gratis todas las calculadoras individuales. Con una tarifa única desbloqueás las Estaciones (Acústica de Sala, Tiempo/Onda/Fase y Cadena de Señal), alertas técnicas y el Informe Global.',
-        ctaUnlock: 'Activar Pro (Tarifa única)',
-        ctaReport: 'Abrir Informe Global',
-        adLabel: 'Publicidad',
-        paywallReason: 'Desbloqueá las 3 Estaciones y el Informe Global con la tarifa única de WavingTools Pro.'
-      },
-      pt: {
-        kicker: 'WavingTools Pro · Pagamento único',
-        title: '3 Estações conectadas + Relatório Global imprimível',
-        desc: 'Use todas as calculadoras individuais gratuitamente. Com um pagamento único, desbloqueie as Estações (Acústica de Sala, Tempo/Onda/Fase e Cadeia de Sinal), alertas técnicos e o Relatório Global.',
-        ctaUnlock: 'Desbloquear Pro (Pagamento único)',
-        ctaReport: 'Abrir Relatório Global',
-        adLabel: 'Publicidade',
-        paywallReason: 'Desbloqueie as 3 Estações e o Relatório Global com o pagamento único do WavingTools Pro.'
-      },
-      ja: {
-        kicker: 'WavingTools Pro · 買い切りプラン',
-        title: '3つの連携ステーション ＋ 印刷可能な総合レポート',
-        desc: '個別の計算機はすべて無料で利用できます。買い切りプランで3つのステーション（ルームアコースティクス、時間・波・位相、シグナルチェーン）、技術アラート、総合レポートを解除できます。',
-        ctaUnlock: 'Proを解除（買い切り）',
-        ctaReport: '総合レポートを開く',
-        adLabel: '広告',
-        paywallReason: 'WavingTools Proの買い切りプランで3つのステーションと総合レポートを解除できます。'
-      }
-    };
+          const COPY = {
+            en: {
+              kicker: 'WavingTools Pro · One-Time Payment',
+              title: '3 Connected Stations + Printable Global Report',
+              desc: 'Use all individual calculators for free. With a one-time payment, unlock the Stations (Room Acoustics, Time/Wave/Phase, and Signal Chain), technical alerts, and the Global Report.',
+              ctaUnlock: 'Unlock Pro (One-Time)',
+              ctaReport: 'Open Global Report',
+              adLabel: 'Advertisement',
+              paywallReason: 'Unlock all 3 Stations and the Global Report with a one-time WavingTools Pro payment.'
+            },
+            es: {
+              kicker: 'WavingTools Pro · Tarifa única',
+              title: '3 Estaciones conectadas + Informe Global imprimible',
+              desc: 'Usá gratis todas las calculadoras individuales. Con una tarifa única desbloqueás las Estaciones (Acústica de Sala, Tiempo/Onda/Fase y Cadena de Señal), alertas técnicas y el Informe Global.',
+              ctaUnlock: 'Activar Pro (Tarifa única)',
+              ctaReport: 'Abrir Informe Global',
+              adLabel: 'Publicidad',
+              paywallReason: 'Desbloqueá las 3 Estaciones y el Informe Global con la tarifa única de WavingTools Pro.'
+            },
+            pt: {
+              kicker: 'WavingTools Pro · Pagamento único',
+              title: '3 Estações conectadas + Relatório Global imprimível',
+              desc: 'Use todas as calculadoras individuais gratuitamente. Com um pagamento único, desbloqueie as Estações (Acústica de Sala, Tempo/Onda/Fase e Cadeia de Sinal), alertas técnicos e o Relatório Global.',
+              ctaUnlock: 'Desbloquear Pro (Pagamento único)',
+              ctaReport: 'Abrir Relatório Global',
+              adLabel: 'Publicidade',
+              paywallReason: 'Desbloqueie as 3 Estações e o Relatório Global com o pagamento único do WavingTools Pro.'
+            },
+            ja: {
+              kicker: 'WavingTools Pro · 買い切りプラン',
+              title: '3つの連携ステーション ＋ 印刷可能な総合レポート',
+              desc: '個別の計算機はすべて無料で利用できます。買い切りプランで3つのステーション（ルームアコースティクス、時間・波・位相、シグナルチェーン）、技術アラート、総合レポートを解除できます。',
+              ctaUnlock: 'Proを解除（買い切り）',
+              ctaReport: '総合レポートを開く',
+              adLabel: '広告',
+              paywallReason: 'WavingTools Proの買い切りプランで3つのステーションと総合レポートを解除できます。'
+            }
+          };
 
-    function getCurrentLang() {
-      const rawLang = (document.documentElement.lang || 'en').toLowerCase();
-      if (rawLang.startsWith('es')) return 'es';
-      if (rawLang.startsWith('pt')) return 'pt';
-      if (rawLang.startsWith('ja')) return 'ja';
-      return 'en';
-    }
-
-    function applyBannerTranslations() {
-      const lang = getCurrentLang();
-      const t = COPY[lang] || COPY.en;
-      const isPro = Boolean(gate && gate.hasProAccess());
-
-      const kickerEl = document.getElementById('wt-pro-kicker');
-      const titleEl = document.getElementById('wt-pro-title');
-      const descEl = document.getElementById('wt-pro-desc');
-      const adLabelEl = document.getElementById('wt-ad-label');
-      const adAsideEl = document.getElementById('wt-ad-slot-home');
-
-      if (kickerEl) kickerEl.textContent = t.kicker;
-      if (titleEl) titleEl.textContent = t.title;
-      if (descEl) descEl.textContent = t.desc;
-      if (adLabelEl) adLabelEl.textContent = t.adLabel;
-      if (adAsideEl) adAsideEl.setAttribute('aria-label', t.adLabel);
-
-      if (btn) {
-        btn.textContent = isPro ? t.ctaReport : t.ctaUnlock;
-      }
-    }
-
-    if (gate && btn) {
-      btn.addEventListener('click', () => {
-        const t = COPY[getCurrentLang()] || COPY.en;
-        gate.guardProFeature({
-          reason: t.paywallReason,
-          onAllowed: () => {
-            window.location.href = 'stations/global-report.html';
+            function getCurrentLang() {
+            const rawLang = (document.documentElement.lang || 'en').toLowerCase();
+            if (rawLang.startsWith('es')) return 'es';
+            if (rawLang.startsWith('pt')) return 'pt';
+            if (rawLang.startsWith('ja')) return 'ja';
+            return 'en';
           }
-        });
-      });
-    }
 
-    const langObserver = new MutationObserver(applyBannerTranslations);
-    langObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['lang']
-    });
-    window.addEventListener('wavingtools:langchange', applyBannerTranslations);
-    document.addEventListener('DOMContentLoaded', applyBannerTranslations);
-    applyBannerTranslations();
+          function applyBannerTranslations() {
+            const lang = getCurrentLang();
+            const t = COPY[lang] || COPY.en;
+            const isPro = Boolean(gate && gate.hasProAccess());
 
-    try {
-      (window.adsbygoogle = window.adsbygoogle || []).push({});
-    } catch (_) {}
-  })();
-</script>
+            const kickerEl = document.getElementById('wt-pro-kicker');
+            const titleEl = document.getElementById('wt-pro-title');
+            const descEl = document.getElementById('wt-pro-desc');
+            const adLabelEl = document.getElementById('wt-ad-label');
+            const adAsideEl = document.getElementById('wt-ad-slot-home');
+
+            if (kickerEl) kickerEl.textContent = t.kicker;
+            if (titleEl) titleEl.textContent = t.title;
+            if (descEl) descEl.textContent = t.desc;
+            if (adLabelEl) adLabelEl.textContent = t.adLabel;
+            if (adAsideEl) adAsideEl.setAttribute('aria-label', t.adLabel);
+
+            if (btn) {
+              btn.textContent = isPro ? t.ctaReport : t.ctaUnlock;
+            }
+          }
+
+          if (gate && btn) {
+            btn.addEventListener('click', () => {
+              const t = COPY[getCurrentLang()] || COPY.en;
+              gate.guardProFeature({
+                reason: t.paywallReason,
+                onAllowed: () => {
+                  window.location.href = 'stations/global-report.html';
+                }
+              });
+            });
+          }
+
+          const langObserver = new MutationObserver(applyBannerTranslations);
+          langObserver.observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ['lang']
+          });
+          window.addEventListener('wavingtools:langchange', applyBannerTranslations);
+          document.addEventListener('DOMContentLoaded', applyBannerTranslations);
+          applyBannerTranslations();
+
+          try {
+            (window.adsbygoogle = window.adsbygoogle || []).push({});
+          } catch (_) {}
+        })();
+      </script>
   <!-- 1. Rectángulo superior: WavingTools Pro -->
   <section id="wt-pro-banner"
            data-i18n-section="pro-banner"
