@@ -1122,6 +1122,80 @@
       update();
     });
   </script>
+  <!-- 1. Script propio de Room Mode (o tu lógica inline) -->
+  <script src="room-modes.js"></script>
+
+  <!-- 2. Función que lee los datos actuales de esta calculadora -->
+  <script>
+    (() => {
+      function readNum(selectors, fallback = null) {
+        for (const sel of selectors) {
+          const el = document.querySelector(sel);
+          if (!el) continue;
+          const raw = 'value' in el ? el.value : el.textContent;
+          const cleaned = String(raw ?? '').replace(',', '.').match(/-?\d+(\.\d+)?/);
+          if (cleaned) return Number(cleaned[0]);
+        }
+        return fallback;
+      }
+
+      function readText(selectors, fallback = null) {
+        for (const sel of selectors) {
+          const el = document.querySelector(sel);
+          if (!el) continue;
+          const txt = ('value' in el ? el.value : el.textContent || '').trim();
+          if (txt) return txt;
+        }
+        return fallback;
+      }
+
+      window.getCurrentCalcPayload = function getCurrentCalcPayload() {
+        const units = readText(['[name="units"]:checked', '#units'], 'metric');
+        const toMeters = units === 'imperial' ? 0.3048 : 1;
+
+        const rawL = readNum(['#length', '#roomLength', '[name="length"]']);
+        const rawW = readNum(['#width', '#roomWidth', '[name="width"]']);
+        const rawH = readNum(['#height', '#roomHeight', '[name="height"]']);
+
+        const length = rawL != null ? Number((rawL * toMeters).toFixed(4)) : null;
+        const width = rawW != null ? Number((rawW * toMeters).toFixed(4)) : null;
+        const height = rawH != null ? Number((rawH * toMeters).toFixed(4)) : null;
+
+        const temperatureC = readNum(['#temp', '#temperature', '[name="temperature"]'], 20);
+        const speedOfSound = readNum(
+          ['#speedOfSound', '#cSpeed', '[name="speedOfSound"]'],
+          Number((331.3 + 0.606 * temperatureC).toFixed(2))
+        );
+
+        const floorMat = readText(['#floorMaterial', '[name="floorMaterial"]']);
+        const wallsMat = readText(['#wallsMaterial', '[name="wallsMaterial"]']);
+        const ceilingMat = readText(['#ceilingMaterial', '[name="ceilingMaterial"]']);
+
+        const hasAnySurface = floorMat || wallsMat || ceilingMat;
+
+        return {
+          tool: 'room-modes',
+          domain: 'room',
+          timestamp: new Date().toISOString(),
+          units,
+          room: {
+            dimensions: { length, width, height },
+            environment: { temperatureC, speedOfSound },
+            surfaces: hasAnySurface
+              ? {
+                  floor: { material: floorMat, absorption: readNum(['#floorAbs', '[name="floorAbs"]']) },
+                  walls: { material: wallsMat, absorption: readNum(['#wallsAbs', '[name="wallsAbs"]']) },
+                  ceiling: { material: ceilingMat, absorption: readNum(['#ceilingAbs', '[name="ceilingAbs"]']) }
+                }
+              : null
+          },
+          outputs: {
+            schroederFrequencyHz: readNum(['#schroeder', '#schroederFreq', '[data-output="schroeder"]'])
+          }
+        };
+      };
+    })();
+  </script>
   <script src="../js/waving-bridge.js"></script>
   <script src="../js/waving-pro-gate.js"></script>
   <script src="../js/pro-nudge-bar.js"></script>
