@@ -1126,7 +1126,7 @@
   
 
   <!-- 2. Función que lee los datos actuales de esta calculadora -->
-  <script>
+ <script>
     (() => {
       function readNum(selectors, fallback = null) {
         for (const sel of selectors) {
@@ -1153,25 +1153,24 @@
         const units = readText(['[name="units"]:checked', '#units'], 'metric');
         const toMeters = units === 'imperial' ? 0.3048 : 1;
 
-        const rawL = readNum(['#length', '#roomLength', '[name="length"]']);
-        const rawW = readNum(['#width', '#roomWidth', '[name="width"]']);
-        const rawH = readNum(['#height', '#roomHeight', '[name="height"]']);
+        const rawL = readNum(['#lenInput', '#length', '#roomLength']);
+        const rawW = readNum(['#widInput', '#width', '#roomWidth']);
+        const rawH = readNum(['#heiInput', '#height', '#roomHeight']);
 
         const length = rawL != null ? Number((rawL * toMeters).toFixed(4)) : null;
         const width = rawW != null ? Number((rawW * toMeters).toFixed(4)) : null;
         const height = rawH != null ? Number((rawH * toMeters).toFixed(4)) : null;
 
-        const temperatureC = readNum(['#temp', '#temperature', '[name="temperature"]'], 20);
+        const temperatureC = readNum(['#tempInput', '#temp', '#temperature'], 20);
         const speedOfSound = readNum(
-          ['#speedOfSound', '#cSpeed', '[name="speedOfSound"]'],
+          ['#customCInput', '#speedOfSound', '#cSpeed'],
           Number((331.3 + 0.606 * temperatureC).toFixed(2))
         );
 
-        const floorMat = readText(['#floorMaterial', '[name="floorMaterial"]']);
-        const wallsMat = readText(['#wallsMaterial', '[name="wallsMaterial"]']);
-        const ceilingMat = readText(['#ceilingMaterial', '[name="ceilingMaterial"]']);
-
-        const hasAnySurface = floorMat || wallsMat || ceilingMat;
+        const rt60Sec = readNum(['#rt60Input']);
+        const maxFreqHz = readNum(['#maxFreqInput']);
+        const typeFilter = readText(['#typeFilterSelect']);
+        const mapMode = readText(['#mapModeSelect']);
 
         return {
           tool: 'room-modes',
@@ -1181,13 +1180,13 @@
           room: {
             dimensions: { length, width, height },
             environment: { temperatureC, speedOfSound },
-            surfaces: hasAnySurface
-              ? {
-                  floor: { material: floorMat, absorption: readNum(['#floorAbs', '[name="floorAbs"]']) },
-                  walls: { material: wallsMat, absorption: readNum(['#wallsAbs', '[name="wallsAbs"]']) },
-                  ceiling: { material: ceilingMat, absorption: readNum(['#ceilingAbs', '[name="ceilingAbs"]']) }
-                }
-              : null
+            rt60Sec,
+            surfaces: null
+          },
+          settings: {
+            maxFreqHz,
+            typeFilter,
+            mapMode
           },
           outputs: {
             schroederFrequencyHz: readNum(['#schroeder', '#schroederFreq', '[data-output="schroeder"]'])
