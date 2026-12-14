@@ -71,16 +71,21 @@
     const hookText = container.dataset.hook || copy.fallbackHook;
     const isPro = typeof gate.hasProAccess === 'function' ? Boolean(gate.hasProAccess()) : false;
 
+   container.style.position = 'sticky';
+    container.style.bottom = '1rem';
+    container.style.zIndex = '40';
+
     container.innerHTML = `
-      <div style="margin-top:1rem;padding:0.85rem 1rem;border-radius:8px;background:#1e293b;border:1px solid #334155;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;">
+      <div style="margin-top:1rem;padding:0.85rem 1rem;border-radius:10px;background:rgba(15, 23, 42, 0.94);backdrop-filter:blur(8px);border:1px solid #38bdf8;box-shadow:0 10px 25px rgba(0, 0, 0, 0.45);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;">
         <div style="font-size:0.88rem;color:#e2e8f0;max-width:560px;">
           <strong style="color:#38bdf8;">${isPro ? copy.badgePro : copy.badgeFree}</strong>
           <span>${hookText}</span>
         </div>
-        <button type="button" data-wt-nudge-btn style="background:${isPro ? '#38bdf8' : '#0f172a'};color:${isPro ? '#082f49' : '#38bdf8'};border:1px solid #38bdf8;border-radius:6px;padding:0.48rem 0.8rem;font-size:0.86rem;font-weight:600;cursor:pointer;">
+        <button type="button" data-wt-nudge-btn style="background:${isPro ? '#38bdf8' : '#082f49'};color:${isPro ? '#082f49' : '#38bdf8'};border:1px solid #38bdf8;border-radius:6px;padding:0.5rem 0.85rem;font-size:0.86rem;font-weight:600;cursor:pointer;white-space:nowrap;">
           ${isPro ? copy.btnPro : copy.btnFree}
         </button>
       </div>
+    
     `;
 
     const btn = container.querySelector('[data-wt-nudge-btn]');
