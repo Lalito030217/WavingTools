@@ -10,7 +10,9 @@
 
   if (!bridge || !engine) return;
 
+  const STORAGE_KEY = 'wavingtools_session_v1';
   const LENGTH_KEYS = ['length', 'width', 'height', 'dFront', 'dSide', 'dFloorCeil', 'listenDist'];
+  let isSyncing = false;
 
   const els = {
     unit: document.getElementById('station-unit'),
@@ -105,15 +107,14 @@
       els.eyring.textContent = evaluation.rt60.eyringSec != null ? `${evaluation.rt60.eyringSec} s` : '—';
       els.rt60Note.textContent =
         evaluation.rt60.meanAlpha != null
-          ? `Coeficiente medio considerado: ᾱ = ${evaluation.rt60.meanAlpha}.`
-          : 'Completá ᾱ para obtener los tiempos Sabine y Eyring.';
+          ? `Coeficiente medio considerado: ᾱ = ${evaluation.rt60.meanAlpha}.`
+          : 'Completá ᾱ para obtener los tiempos Sabine y Eyring.';
     } else {
       els.volume.textContent = '—';
       els.sabine.textContent = '—';
       els.eyring.textContent = '—';
     }
 
-    // Render Modos (mostramos los primeros 15 para mantener la vista ágil)
     if (!evaluation.modes.length) {
       els.modes.innerHTML = '<div class="muted">Completá largo, ancho y alto para listar modos.</div>';
     } else {
@@ -129,7 +130,6 @@
         .join('');
     }
 
-    // Render SBIR
     if (!evaluation.boundaries.length) {
       els.sbir.innerHTML = '<div class="muted">Ingresá distancias a fronteras para ver cancelaciones y refuerzos.</div>';
     } else {
@@ -148,7 +148,6 @@
         .join('');
     }
 
-    // Render Alertas
     if (!evaluation.alerts.length) {
       els.alerts.innerHTML = '<div class="muted">Sin alertas activas con los datos actuales.</div>';
     } else {
@@ -166,17 +165,28 @@
   }
 
   function recalculateAndRender() {
+    if (isSyncing) return;
     persistInputsToBridge();
     const evaluation = engine.evaluateRoomStation();
     renderResults(evaluation);
+  }
+
+  function syncFromBridge() {
+    if (isSyncing) return;
+    isSyncing = true;
+    try {
+      hydrateFromBridge();
+      renderResults(engine.evaluateRoomStation());
+    } finally {
+      isSyncing = false;
+    }
   }
 
   function bindEvents() {
     els.unit.addEventListener('change', () => {
       const nextUnit = els.unit.value === 'ft' ? 'ft' : 'm';
       bridge.setActiveUnit(nextUnit);
-      hydrateFromBridge();
-      recalculateAndRender();
+      syncFromBridge();
     });
 
     [
@@ -204,14 +214,27 @@
         dFloorCeil: null,
         listenDist: null
       });
-      hydrateFromBridge();
-      recalculateAndRender();
+      syncFromBridge();
+    });
+
+    window.addEventListener('storage', (event) => {
+      if (event.key === STORAGE_KEY) {
+        syncFromBridge();
+      }
+    });
+
+    window.addEventListener('focus', syncFromBridge);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        syncFromBridge();
+      }
     });
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     hydrateFromBridge();
     bindEvents();
-    recalculateAndRender();
+    renderResults(engine.evaluateRoomStation());
   });
 })(window, document);
