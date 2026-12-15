@@ -180,47 +180,56 @@
       </div>
     </header>
 
-    <section class="grid">
-      <div class="card">
-        <h2>1. Dimensiones del recinto</h2>
-        <div class="fields">
-          <label>Largo (<span class="unit-label">m</span>)
-            <input id="inp-length" type="number" step="0.05" min="0.1" placeholder="Ej. 4.60" />
-          </label>
-          <label>Ancho (<span class="unit-label">m</span>)
-            <input id="inp-width" type="number" step="0.05" min="0.1" placeholder="Ej. 3.50" />
-          </label>
-          <label>Alto (<span class="unit-label">m</span>)
-            <input id="inp-height" type="number" step="0.05" min="0.1" placeholder="Ej. 2.70" />
-          </label>
-          <label>Absorción media (ᾱ, 0–0.99)
-            <input id="inp-alpha" type="number" step="0.01" min="0.01" max="0.99" placeholder="Ej. 0.22" />
-          </label>
-        </div>
-      </div>
-
-     <div class="card">
-  <h2>2. Fronteras para SBIR (monitores)</h2>
-  <div class="fields">
-    <label>
-      <span>Pared frontal (<span class="unit-label">m</span>)</span>
-      <input id="inp-d-front" type="number" step="0.01" min="0.01" placeholder="Ej. 0.85" />
-    </label>
-    <label>
-      <span>Pared lateral (<span class="unit-label">m</span>)</span>
-      <input id="inp-d-side" type="number" step="0.01" min="0.01" placeholder="Ej. 1.10" />
-    </label>
-    <label>
-      <span>Piso / Techo (<span class="unit-label">m</span>)</span>
-      <input id="inp-d-floor-ceil" type="number" step="0.01" min="0.01" placeholder="Ej. 1.25" />
-    </label>
-    <label>
-      <span>Distancia escucha (<span class="unit-label">m</span>)</span>
-      <input id="inp-listen-dist" type="number" step="0.05" min="0.1" placeholder="Opcional" />
-    </label>
+    
+<section class="grid">
+  <div class="card">
+    <h2>1. Dimensiones del recinto y ambiente</h2>
+    <div class="fields">
+      <label>
+        <span>Largo / Length Lx (<span class="unit-label">m</span>)</span>
+        <input id="inp-length" type="number" step="0.05" min="0.1" placeholder="Ej. 5.50" />
+      </label>
+      <label>
+        <span>Ancho / Width Ly (<span class="unit-label">m</span>)</span>
+        <input id="inp-width" type="number" step="0.05" min="0.1" placeholder="Ej. 4.20" />
+      </label>
+      <label>
+        <span>Alto / Height Lz (<span class="unit-label">m</span>)</span>
+        <input id="inp-height" type="number" step="0.05" min="0.1" placeholder="Ej. 2.80" />
+      </label>
+      <label>
+        <span>Absorción media (ᾱ, 0–0.99)</span>
+        <input id="inp-alpha" type="number" step="0.01" min="0.01" max="0.99" placeholder="Ej. 0.22" />
+      </label>
+      <label>
+        <span>Temperatura (°C)</span>
+        <input id="inp-temp" type="number" step="0.5" min="-20" max="50" placeholder="20.0" />
+      </label>
+    </div>
   </div>
-</div>
-    </section>
+
+  <div class="card">
+    <h2>2. Monitores y escucha (SBIR)</h2>
+    <div class="fields">
+      <label>
+        <span>Parlante X — pared frontal (<span class="unit-label">m</span>)</span>
+        <input id="inp-d-front" type="number" step="0.01" min="0.01" placeholder="Ej. 1.10" />
+      </label>
+      <label>
+        <span>Parlante Y — pared lateral (<span class="unit-label">m</span>)</span>
+        <input id="inp-d-side" type="number" step="0.01" min="0.01" placeholder="Ej. 1.15" />
+      </label>
+      <label>
+        <span>Altura woofer — piso (<span class="unit-label">m</span>)</span>
+        <input id="inp-d-floor-ceil" type="number" step="0.01" min="0.01" placeholder="Ej. 1.05" />
+      </label>
+      <label>
+        <span>Distancia escucha (<span class="unit-label">m</span>)</span>
+        <input id="inp-listen-dist" type="number" step="0.05" min="0.1" placeholder="Ej. 2.09" />
+      </label>
+    </div>
+  </div>
+</section>
 
     <section class="grid">
       <div class="card">
