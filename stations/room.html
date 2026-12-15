@@ -208,28 +208,7 @@
     </div>
   </div>
 
-  <div class="card">
-    <h2>2. Monitores y escucha (SBIR)</h2>
-    <div class="fields">
-      <label>
-        <span>Parlante X — pared frontal (<span class="unit-label">m</span>)</span>
-        <input id="inp-d-front" type="number" step="0.01" min="0.01" placeholder="Ej. 1.10" />
-      </label>
-      <label>
-        <span>Parlante Y — pared lateral (<span class="unit-label">m</span>)</span>
-        <input id="inp-d-side" type="number" step="0.01" min="0.01" placeholder="Ej. 1.15" />
-      </label>
-      <label>
-        <span>Altura woofer — piso (<span class="unit-label">m</span>)</span>
-        <input id="inp-d-floor-ceil" type="number" step="0.01" min="0.01" placeholder="Ej. 1.05" />
-      </label>
-      <label>
-        <span>Distancia escucha (<span class="unit-label">m</span>)</span>
-        <input id="inp-listen-dist" type="number" step="0.05" min="0.1" placeholder="Ej. 2.09" />
-      </label>
-    </div>
-  </div>
-</section>
+  </section>
 
     <section class="grid">
       <div class="card">
@@ -244,7 +223,63 @@
         </div>
         <p class="muted" id="out-rt60-note">Ingresá dimensiones y absorción media (ᾱ) para calcular el decaimiento.</p>
       </div>
-
+      <div class="card">
+  <h2>Monitores, escucha y subwoofer (SBIR)</h2>
+  <div class="fields">
+    <label>
+      <span>Speaker X (from Front Wall) (<span class="unit-label">m</span>)</span>
+      <input id="inp-spk-x" type="number" step="0.05" min="0" />
+    </label>
+    <label>
+      <span>Speaker Y (from Left Wall) (<span class="unit-label">m</span>)</span>
+      <input id="inp-spk-y" type="number" step="0.05" min="0" />
+    </label>
+    <label>
+      <span>Woofer Height (Floor) (<span class="unit-label">m</span>)</span>
+      <input id="inp-spk-z" type="number" step="0.05" min="0" />
+    </label>
+    <label>
+      <span>Listener X (from Front Wall) (<span class="unit-label">m</span>)</span>
+      <input id="inp-lis-x" type="number" step="0.05" min="0" />
+    </label>
+    <label>
+      <span>Listener Y (from Left Wall) (<span class="unit-label">m</span>)</span>
+      <input id="inp-lis-y" type="number" step="0.05" min="0" />
+    </label>
+    <label>
+      <span>Ear Height (Floor) (<span class="unit-label">m</span>)</span>
+      <input id="inp-lis-z" type="number" step="0.05" min="0" />
+    </label>
+    <label>
+      <span>Desk / Console Height (<span class="unit-label">m</span>)</span>
+      <input id="inp-desk-height" type="number" step="0.02" min="0" />
+    </label>
+    <label>
+      <span>Subwoofer + Crossover</span>
+      <select id="inp-sub-mode">
+        <option value="">—</option>
+        <option value="off">Full-Range Monitors Only</option>
+        <option value="on">Monitors + Subwoofer (HPF/LPF)</option>
+      </select>
+    </label>
+    <label>
+      <span>Crossover Frequency (Hz)</span>
+      <input id="inp-xo-freq" type="number" step="5" min="20" max="500" />
+    </label>
+    <label>
+      <span>Subwoofer X (Front Wall) (<span class="unit-label">m</span>)</span>
+      <input id="inp-sub-x" type="number" step="0.05" min="0" />
+    </label>
+    <label>
+      <span>Subwoofer Y (Left Wall) (<span class="unit-label">m</span>)</span>
+      <input id="inp-sub-y" type="number" step="0.05" min="0" />
+    </label>
+    <label>
+      <span>Subwoofer Wall Distance (<span class="unit-label">m</span>)</span>
+      <input id="inp-sub-dist" type="number" step="0.05" min="0" />
+    </label>
+  </div>
+</div>
       <div class="card">
         <h2>Alertas técnicas</h2>
         <div id="out-alerts" class="alerts-list">
