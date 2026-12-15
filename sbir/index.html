@@ -1791,59 +1791,65 @@
       return Boolean(roomBtn && roomBtn.classList.contains('active'));
     }
 
-    function buildSbirPayload() {
-      const roomPatch = { lastTool: 'sbir' };
-      const metaPatch = { unit: getActiveUnit() };
+    function readText(id) {
+  const el = document.getElementById(id);
+  return el ? String(el.value ?? '').trim() : '';
+}
 
-      const tempC = readNum('tempInput');
-      if (tempC !== null) metaPatch.tempC = tempC;
+function buildSbirPayload() {
+  const roomPatch = { lastTool: 'sbir' };
+  const metaPatch = { unit: getActiveUnit() };
 
-      if (isRoomModeActive()) {
-        const length = readNum('roomLenInput');
-        const width = readNum('roomWidInput');
-        const height = readNum('roomHeiInput');
-        const spkX = readNum('spkXInput');
-        const spkY = readNum('spkYInput');
-        const spkZ = readNum('spkZInput');
-        const lisX = readNum('lisXInput');
-        const lisY = readNum('lisYInput');
-        const lisZ = readNum('lisZInput');
+  const tempC = readNum('tempInput');
+  if (tempC !== null) metaPatch.tempC = tempC;
 
-        if (length !== null && length > 0) roomPatch.length = length;
-        if (width !== null && width > 0) roomPatch.width = width;
-        if (height !== null && height > 0) roomPatch.height = height;
+  const length = readNum('roomLenInput');
+  const width = readNum('roomWidInput');
+  const height = readNum('roomHeiInput');
+  if (length !== null && length > 0) roomPatch.length = length;
+  if (width !== null && width > 0) roomPatch.width = width;
+  if (height !== null && height > 0) roomPatch.height = height;
 
-        if (spkX !== null && spkX > 0) roomPatch.dFront = spkX;
-        if (spkY !== null && spkY > 0) roomPatch.dSide = spkY;
-        if (spkZ !== null && spkZ > 0) roomPatch.dFloorCeil = spkZ;
+  const spkX = readNum('spkXInput');
+  const spkY = readNum('spkYInput');
+  const spkZ = readNum('spkZInput');
+  const lisX = readNum('lisXInput');
+  const lisY = readNum('lisYInput');
+  const lisZ = readNum('lisZInput');
+  const deskHeight = readNum('deskHeightInput');
+  const subMode = readText('subModeSelect');
+  const xoFreq = readNum('xoFreqInput');
+  const subX = readNum('subXInput');
+  const subY = readNum('subYInput');
+  const subDist = readNum('subDistInput');
 
-        if (
-          spkX !== null && spkY !== null && spkZ !== null &&
-          lisX !== null && lisY !== null && lisZ !== null
-        ) {
-          const dist3d = Math.hypot(lisX - spkX, lisY - spkY, lisZ - spkZ);
-          if (Number.isFinite(dist3d) && dist3d > 0) {
-            roomPatch.listenDist = Number(dist3d.toFixed(3));
-          }
-        }
-      } else {
-        const dist = readNum('distInput');
-        const boundaryEl = document.getElementById('boundarySelect');
-        const boundary = boundaryEl ? boundaryEl.value : 'frontWall';
+  if (spkX !== null) { roomPatch.spkX = spkX; roomPatch.dFront = spkX; }
+  if (spkY !== null) { roomPatch.spkY = spkY; roomPatch.dSide = spkY; }
+  if (spkZ !== null) { roomPatch.spkZ = spkZ; roomPatch.dFloorCeil = spkZ; }
 
-        if (dist !== null && dist > 0) {
-          if (boundary === 'sideWall') {
-            roomPatch.dSide = dist;
-          } else if (boundary === 'floorCeiling' || boundary === 'desk') {
-            roomPatch.dFloorCeil = dist;
-          } else {
-            roomPatch.dFront = dist;
-          }
-        }
-      }
+  if (lisX !== null) roomPatch.lisX = lisX;
+  if (lisY !== null) roomPatch.lisY = lisY;
+  if (lisZ !== null) roomPatch.lisZ = lisZ;
+  if (deskHeight !== null) roomPatch.deskHeight = deskHeight;
 
-      return { roomPatch, metaPatch };
+  if (subMode) roomPatch.subMode = subMode;
+  if (xoFreq !== null) roomPatch.xoFreq = xoFreq;
+  if (subX !== null) roomPatch.subX = subX;
+  if (subY !== null) roomPatch.subY = subY;
+  if (subDist !== null) roomPatch.subDist = subDist;
+
+  if (
+    spkX !== null && spkY !== null && spkZ !== null &&
+    lisX !== null && lisY !== null && lisZ !== null
+  ) {
+    const dist3d = Math.hypot(lisX - spkX, lisY - spkY, lisZ - spkZ);
+    if (Number.isFinite(dist3d) && dist3d > 0) {
+      roomPatch.listenDist = Number(dist3d.toFixed(3));
     }
+  }
+
+  return { roomPatch, metaPatch };
+}
 
     function pushSbirToBridge({ addToReport = true, redirectUrl = null } = {}) {
       if (!window.WavingBridge) return null;
