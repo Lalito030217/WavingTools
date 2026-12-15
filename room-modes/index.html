@@ -1198,5 +1198,55 @@
   <script src="../js/waving-bridge.js"></script>
   <script src="../js/waving-pro-gate.js"></script>
   <script src="../js/pro-nudge-bar.js"></script>
+  <script>
+    (() => {
+      let syncTimer = null;
+
+      function pushRoomPayloadToBridge({ addToReport = true, redirectUrl = null } = {}) {
+        if (!window.WavingBridge || typeof window.getCurrentCalcPayload !== 'function') return null;
+
+        const raw = window.getCurrentCalcPayload() || {};
+        const dims = raw.room?.dimensions || {};
+        const env = raw.room?.environment || {};
+
+        const roomPatch = { lastTool: raw.tool || 'room-modes' };
+        if (dims.length != null) roomPatch.length = dims.length;
+        if (dims.width != null) roomPatch.width = dims.width;
+        if (dims.height != null) roomPatch.height = dims.height;
+
+        const metaPatch = {};
+        if (env.temperatureC != null) metaPatch.tempC = env.temperatureC;
+        if (raw.units) {
+          metaPatch.unit = raw.units === 'imperial' ? 'ft' : 'm';
+        }
+
+        return window.WavingBridge.transferToStation({
+          domain: 'room',
+          data: roomPatch,
+          meta: metaPatch,
+          addToReport,
+          redirectUrl
+        });
+      }
+
+      function scheduleBridgeSync() {
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => {
+          pushRoomPayloadToBridge({ addToReport: true });
+        }, 150);
+      }
+
+      ['#lenInput', '#widInput', '#heiInput', '#tempInput'].forEach((sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return;
+        el.addEventListener('input', scheduleBridgeSync);
+        el.addEventListener('change', scheduleBridgeSync);
+      });
+
+      window.sendRoomModesToStation = function sendRoomModesToStation(redirectUrl = null) {
+        return pushRoomPayloadToBridge({ addToReport: true, redirectUrl });
+      };
+    })();
+  </script>
 </body>
 </html>
