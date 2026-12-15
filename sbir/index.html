@@ -1766,5 +1766,120 @@
   <script src="../js/waving-bridge.js"></script>
   <script src="../js/waving-pro-gate.js"></script>
   <script src="../js/pro-nudge-bar.js"></script>
+  <script>
+  (() => {
+    let syncTimer = null;
+
+    function readNum(id) {
+      const el = document.getElementById(id);
+      if (!el) return null;
+      const raw = String(el.value ?? '').trim().replace(',', '.');
+      if (raw === '') return null;
+      const num = Number(raw);
+      return Number.isFinite(num) ? num : null;
+    }
+
+    function getActiveUnit() {
+      const imperialBtn = document.getElementById('btnImperial');
+      return imperialBtn && imperialBtn.classList.contains('active') ? 'ft' : 'm';
+    }
+
+    function isRoomModeActive() {
+      const roomPanel = document.getElementById('roomPanel');
+      const roomBtn = document.getElementById('modeRoomBtn');
+      if (roomPanel && !roomPanel.classList.contains('hidden')) return true;
+      return Boolean(roomBtn && roomBtn.classList.contains('active'));
+    }
+
+    function buildSbirPayload() {
+      const roomPatch = { lastTool: 'sbir' };
+      const metaPatch = { unit: getActiveUnit() };
+
+      const tempC = readNum('tempInput');
+      if (tempC !== null) metaPatch.tempC = tempC;
+
+      if (isRoomModeActive()) {
+        const length = readNum('roomLenInput');
+        const width = readNum('roomWidInput');
+        const height = readNum('roomHeiInput');
+        const spkX = readNum('spkXInput');
+        const spkY = readNum('spkYInput');
+        const spkZ = readNum('spkZInput');
+        const lisX = readNum('lisXInput');
+        const lisY = readNum('lisYInput');
+        const lisZ = readNum('lisZInput');
+
+        if (length !== null && length > 0) roomPatch.length = length;
+        if (width !== null && width > 0) roomPatch.width = width;
+        if (height !== null && height > 0) roomPatch.height = height;
+
+        if (spkX !== null && spkX > 0) roomPatch.dFront = spkX;
+        if (spkY !== null && spkY > 0) roomPatch.dSide = spkY;
+        if (spkZ !== null && spkZ > 0) roomPatch.dFloorCeil = spkZ;
+
+        if (
+          spkX !== null && spkY !== null && spkZ !== null &&
+          lisX !== null && lisY !== null && lisZ !== null
+        ) {
+          const dist3d = Math.hypot(lisX - spkX, lisY - spkY, lisZ - spkZ);
+          if (Number.isFinite(dist3d) && dist3d > 0) {
+            roomPatch.listenDist = Number(dist3d.toFixed(3));
+          }
+        }
+      } else {
+        const dist = readNum('distInput');
+        const boundaryEl = document.getElementById('boundarySelect');
+        const boundary = boundaryEl ? boundaryEl.value : 'frontWall';
+
+        if (dist !== null && dist > 0) {
+          if (boundary === 'sideWall') {
+            roomPatch.dSide = dist;
+          } else if (boundary === 'floorCeiling' || boundary === 'desk') {
+            roomPatch.dFloorCeil = dist;
+          } else {
+            roomPatch.dFront = dist;
+          }
+        }
+      }
+
+      return { roomPatch, metaPatch };
+    }
+
+    function pushSbirToBridge({ addToReport = true, redirectUrl = null } = {}) {
+      if (!window.WavingBridge) return null;
+      const { roomPatch, metaPatch } = buildSbirPayload();
+
+      return window.WavingBridge.transferToStation({
+        domain: 'room',
+        data: roomPatch,
+        meta: metaPatch,
+        addToReport,
+        redirectUrl
+      });
+    }
+
+    function scheduleSbirSync() {
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => {
+        pushSbirToBridge({ addToReport: true });
+      }, 150);
+    }
+
+    document.querySelectorAll('input, select').forEach((el) => {
+      el.addEventListener('input', scheduleSbirSync);
+      el.addEventListener('change', scheduleSbirSync);
+    });
+
+    document.querySelectorAll('button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setTimeout(() => pushSbirToBridge({ addToReport: true }), 60);
+      });
+    });
+
+    window.sendSbirToStation = function sendSbirToStation(redirectUrl = null) {
+      return pushSbirToBridge({ addToReport: true, redirectUrl });
+    };
+  })();
+</script>
 </body>
 </html>
