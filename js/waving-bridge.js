@@ -28,7 +28,19 @@
       listenDist: null,
       totalArea: null,
       meanAlpha: null,
-      lastTool: null
+      lastTool: null,
+      spkX: null,        // Speaker X (from Front Wall)
+      spkY: null,        // Speaker Y (from Left Wall)
+      spkZ: null,        // Woofer Height (Floor)
+      lisX: null,        // Listener X (from Front Wall)
+      lisY: null,        // Listener Y (from Left Wall)
+      lisZ: null,        // Ear Height (Floor)
+      deskHeight: null,  // Desk / Console Height
+      subMode: null,     // 'off' | 'on' (Subwoofer + Crossover)
+      xoFreq: null,      // Crossover Frequency (Hz)
+      subX: null,        // Subwoofer X (Front Wall)
+      subY: null,        // Subwoofer Y (Left Wall)
+      subDist: null,     // Subwoofer Wall Distance
     },
     timeWave: {
       bpm: 120,
