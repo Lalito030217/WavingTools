@@ -1168,45 +1168,41 @@
 <script src="../js/waving-bridge.js"></script>
 <script src="../js/waving-pro-gate.js"></script>
 <script src="../js/pro-nudge-bar.js"></script>
-<script>
+  <script>
   (() => {
     let syncTimer = null;
 
-    function readNum(selectors) {
-      for (const sel of selectors) {
-        const el = document.querySelector(sel);
-        if (!el) continue;
-        const raw = String(el.value ?? '').trim().replace(',', '.');
-        if (raw === '') continue;
-        const num = Number(raw);
-        if (Number.isFinite(num)) return num;
-      }
-      return null;
+    function parseNumberFromTextOrInput(el) {
+      if (!el) return null;
+      const rawSource = 'value' in el && el.tagName !== 'BUTTON' ? el.value : el.textContent;
+      const match = String(rawSource ?? '').replace(',', '.').match(/-?\d+(\.\d+)?/);
+      if (!match) return null;
+      const num = Number(match[0]);
+      return Number.isFinite(num) ? num : null;
+    }
+
+    function getActiveUnit() {
+      const imperialBtn = document.getElementById('btnImperial');
+      return imperialBtn && imperialBtn.classList.contains('active') ? 'ft' : 'm';
     }
 
     function buildRt60Payload() {
-      // Ajustá estos selectores a los IDs reales de RT60.html
-      const length = readNum(['#length', '#inp-length', '#roomLength', '[name="length"]']);
-      const width = readNum(['#width', '#inp-width', '#roomWidth', '[name="width"]']);
-      const height = readNum(['#height', '#inp-height', '#roomHeight', '[name="height"]']);
-      const meanAlpha = readNum(['#alpha', '#inp-alpha', '#meanAlpha', '[name="alpha"]']);
-      const totalArea = readNum(['#totalArea', '#surfaceArea', '[name="totalArea"]']);
-      const tempC = readNum(['#temp', '#inp-temp', '#temperature', '[name="temp"]']);
+      const length = parseNumberFromTextOrInput(document.getElementById('lenInput'));
+      const width = parseNumberFromTextOrInput(document.getElementById('widInput'));
+      const height = parseNumberFromTextOrInput(document.getElementById('heiInput'));
+      const meanAlpha = parseNumberFromTextOrInput(document.getElementById('avgAlphaStat'));
+      const absOrArea = parseNumberFromTextOrInput(document.getElementById('absStat'));
 
       const roomPatch = { lastTool: 'rt60' };
-      if (length !== null) roomPatch.length = length;
-      if (width !== null) roomPatch.width = width;
-      if (height !== null) roomPatch.height = height;
-      if (meanAlpha !== null) roomPatch.meanAlpha = meanAlpha;
-      if (totalArea !== null) roomPatch.totalArea = totalArea;
+      if (length !== null && length > 0) roomPatch.length = length;
+      if (width !== null && width > 0) roomPatch.width = width;
+      if (height !== null && height > 0) roomPatch.height = height;
+      if (meanAlpha !== null && meanAlpha >= 0) roomPatch.meanAlpha = meanAlpha;
+      if (absOrArea !== null && absOrArea > 0) roomPatch.totalArea = absOrArea;
 
-      const metaPatch = {};
-      if (tempC !== null) metaPatch.tempC = tempC;
-
-      const unitSelect = document.querySelector('#unit, #inp-unit, [name="unit"]');
-      if (unitSelect && (unitSelect.value === 'm' || unitSelect.value === 'ft')) {
-        metaPatch.unit = unitSelect.value;
-      }
+      const metaPatch = {
+        unit: getActiveUnit()
+      };
 
       return { roomPatch, metaPatch };
     }
@@ -1231,9 +1227,19 @@
       }, 150);
     }
 
-    document.querySelectorAll('input, select').forEach((el) => {
+    ['lenInput', 'widInput', 'heiInput', 'formulaSelect', 'roomTypeSelect', 'targetRtInput', 'wallsMatSelect', 'ceilMatSelect', 'floorMatSelect'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
       el.addEventListener('input', scheduleRt60Sync);
       el.addEventListener('change', scheduleRt60Sync);
+    });
+
+    ['btnMetric', 'btnImperial'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        setTimeout(() => pushRt60ToBridge({ addToReport: true }), 50);
+      });
     });
 
     window.sendRt60ToStation = function sendRt60ToStation(redirectUrl = null) {
