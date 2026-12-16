@@ -68,6 +68,7 @@
     sbir: Object.fromEntries(
       Object.entries(SBIR_FIELD_MAP).map(([key, id]) => [key, document.getElementById(id)])
     ),
+    elevCanvas: document.getElementById('room-elev-canvas')
     planCanvas: document.getElementById('room-plan-canvas'),
     planMetrics: document.getElementById('out-plan-metrics'),
     speed: document.getElementById('out-speed'),
@@ -168,284 +169,448 @@
     bridge.includeInReport('room');
   }
 
-  function renderPlanMetrics(data, unit) {
-    if (!els.planMetrics) return;
-    const {
-      hasRoom,
+  const dragState = {
+    active: null // { view: 'plan' | 'elev', target: 'spk' | 'lis' | 'sub' }
+  };
+
+  function prepareHiDpiCanvas(canvas) {
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(280, Math.round(rect.width || canvas.clientWidth || 600));
+    const cssH = Math.max(220, Math.round(rect.height || canvas.clientHeight || 360));
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+
+    if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+    }
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w: cssW, h: cssH };
+  }
+
+  function getRoomGeometry() {
+    const { meta, section } = bridge.getNormalizedSection('room', LENGTH_KEYS);
+    const unit = meta.unit || 'm';
+    const numOrNull = (v) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : null;
+    };
+
+    const length = numOrNull(section.length);
+    const width = numOrNull(section.width);
+    const height = numOrNull(section.height);
+    const spkX = numOrNull(section.spkX) ?? numOrNull(section.dFront);
+    const spkY = numOrNull(section.spkY) ?? numOrNull(section.dSide);
+    const spkZ = numOrNull(section.spkZ);
+    const lisX = numOrNull(section.lisX);
+    const lisY = numOrNull(section.lisY);
+    const lisZ = numOrNull(section.lisZ);
+    const deskHeight = numOrNull(section.deskHeight);
+    const subActive = section.subMode === 'on';
+    const subX = numOrNull(section.subX);
+    const subY = numOrNull(section.subY);
+
+    return {
+      unit,
+      length,
       width,
+      height,
       spkX,
       spkY,
+      spkZ,
       lisX,
       lisY,
+      lisZ,
+      deskHeight,
       subActive,
       subX,
       subY
-    } = data;
+    };
+  }
 
-    if (!hasRoom || !Number.isFinite(width) || width <= 0) {
+  function getPlanLayout(geom, w, h) {
+    const padX = 56;
+    const padY = 42;
+    const scale = Math.min((w - padX * 2) / geom.length, (h - padY * 2) / geom.width);
+    const roomPxW = geom.length * scale;
+    const roomPxH = geom.width * scale;
+    const originX = (w - roomPxW) / 2;
+    const originY = (h - roomPxH) / 2;
+
+    // x = 0 (frente) a la izquierda, x = L (fondo) a la derecha; y = 0 a y = Ly de arriba a abajo
+    const toPx = (x, y) => ({
+      px: originX + x * scale,
+      py: originY + y * scale
+    });
+    const toWorld = (px, py) => ({
+      x: Math.max(0, Math.min(geom.length, (px - originX) / scale)),
+      y: Math.max(0, Math.min(geom.width, (py - originY) / scale))
+    });
+
+    return { originX, originY, roomPxW, roomPxH, scale, toPx, toWorld };
+  }
+
+  function getElevLayout(geom, w, h) {
+    const padX = 56;
+    const padY = 42;
+    const scale = Math.min((w - padX * 2) / geom.length, (h - padY * 2) / geom.height);
+    const roomPxW = geom.length * scale;
+    const roomPxH = geom.height * scale;
+    const originX = (w - roomPxW) / 2;
+    const floorPxY = (h - roomPxH) / 2 + roomPxH; // y = 0 es el piso, y = h es el techo hacia arriba
+
+    const toPx = (x, z) => ({
+      px: originX + x * scale,
+      py: floorPxY - z * scale
+    });
+    const toWorld = (px, py) => ({
+      x: Math.max(0, Math.min(geom.length, (px - originX) / scale)),
+      z: Math.max(0, Math.min(geom.height, (floorPxY - py) / scale))
+    });
+
+    return { originX, floorPxY, roomPxW, roomPxH, scale, toPx, toWorld };
+  }
+
+  function renderPlanMetrics(geom) {
+    if (!els.planMetrics) return;
+    const { unit, length, width, height, spkX, spkY, spkZ, lisX, lisY, lisZ, deskHeight } = geom;
+    const hasRoom = Number.isFinite(length) && length > 0 && Number.isFinite(width) && width > 0;
+
+    if (!hasRoom) {
       els.planMetrics.innerHTML = `
         <div class="plan-metric-box"><span class="muted">Simetría monitores (L/R)</span><strong>Completá Lx y Ly</strong></div>
         <div class="plan-metric-box"><span class="muted">Simetría escucha (eje central)</span><strong>—</strong></div>
-        <div class="plan-metric-box"><span class="muted">Distancia a paredes (L / R)</span><strong>—</strong></div>
+        <div class="plan-metric-box"><span class="muted">Alturas (Woofer / Oído / Desk)</span><strong>—</strong></div>
         <div class="plan-metric-box"><span class="muted">Triángulo estéreo</span><strong>—</strong></div>
       `;
       return;
     }
 
     const centerY = width / 2;
-
     let spkSymText = 'Sin datos de monitor';
     if (Number.isFinite(spkY)) {
       const rightY = width - spkY;
       const diffLR = Math.abs(rightY - spkY);
-      const offsetCenter = Math.abs(spkY - centerY);
       spkSymText =
         diffLR < 0.02
           ? `Simétrico (Δ ${formatNum(diffLR, 2)} ${unit})`
-          : `Asimetría L/R: ${formatNum(diffLR, 2)} ${unit} (eje: ${formatNum(offsetCenter, 2)} ${unit})`;
+          : `Asimetría L/R: ${formatNum(diffLR, 2)} ${unit}`;
     }
 
     let lisSymText = 'Sin datos de escucha';
     if (Number.isFinite(lisY)) {
       const devCenter = lisY - centerY;
-      const sideLabel = Math.abs(devCenter) < 0.02 ? 'Centrado' : devCenter < 0 ? 'Cargado a Izq.' : 'Cargado a Der.';
-      lisSymText = `${sideLabel} (${formatNum(Math.abs(devCenter), 2)} ${unit} del eje)`;
+      const side = Math.abs(devCenter) < 0.02 ? 'Centrado' : devCenter < 0 ? 'Cargado Izq.' : 'Cargado Der.';
+      lisSymText = `${side} (${formatNum(Math.abs(devCenter), 2)} ${unit})`;
     }
 
-    const wallParts = [];
-    if (Number.isFinite(spkX)) wallParts.push(`Frontal: ${formatNum(spkX, 2)} ${unit}`);
-    if (Number.isFinite(spkY)) {
-      const rWall = Math.max(0, width - spkY);
-      wallParts.push(`Lat. I/D: ${formatNum(spkY, 2)} / ${formatNum(rWall, 2)} ${unit}`);
-    }
-    if (subActive && Number.isFinite(subX) && Number.isFinite(subY)) {
-      wallParts.push(`Sub: (${formatNum(subX, 2)}, ${formatNum(subY, 2)}) ${unit}`);
-    }
-    const wallsText = wallParts.length ? wallParts.join(' · ') : 'Sin coordenadas';
+    const hParts = [];
+    if (Number.isFinite(spkZ)) hParts.push(`Spk: ${formatNum(spkZ, 2)}`);
+    if (Number.isFinite(lisZ)) hParts.push(`Oído: ${formatNum(lisZ, 2)}`);
+    if (Number.isFinite(deskHeight)) hParts.push(`Desk: ${formatNum(deskHeight, 2)}`);
+    if (Number.isFinite(height)) hParts.push(`Techo: ${formatNum(height, 2)}`);
+    const heightsText = hParts.length ? `${hParts.join(' · ')} ${unit}` : '—';
 
     let triText = '—';
     if (Number.isFinite(spkX) && Number.isFinite(spkY) && Number.isFinite(lisX) && Number.isFinite(lisY)) {
-      const rightY = width - spkY;
       const dL = Math.hypot(lisX - spkX, lisY - spkY);
-      const dR = Math.hypot(lisX - spkX, lisY - rightY);
-      const baseLR = Math.abs(rightY - spkY);
-      triText = `L: ${formatNum(dL, 2)} · R: ${formatNum(dR, 2)} · Base: ${formatNum(baseLR, 2)} ${unit}`;
+      const dR = Math.hypot(lisX - spkX, lisY - (width - spkY));
+      const base = Math.abs(width - 2 * spkY);
+      triText = `L: ${formatNum(dL, 2)} · R: ${formatNum(dR, 2)} · Base: ${formatNum(base, 2)} ${unit}`;
     }
 
     els.planMetrics.innerHTML = `
       <div class="plan-metric-box"><span class="muted">Simetría monitores (L/R)</span><strong>${spkSymText}</strong></div>
       <div class="plan-metric-box"><span class="muted">Simetría escucha (eje central)</span><strong>${lisSymText}</strong></div>
-      <div class="plan-metric-box"><span class="muted">Distancias de referencia</span><strong>${wallsText}</strong></div>
+      <div class="plan-metric-box"><span class="muted">Alturas (Woofer / Oído / Desk)</span><strong>${heightsText}</strong></div>
       <div class="plan-metric-box"><span class="muted">Triángulo estéreo</span><strong>${triText}</strong></div>
     `;
   }
 
   function renderRoomPlan() {
-    const canvas = els.planCanvas;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const geom = getRoomGeometry();
+    renderPlanMetrics(geom);
 
-    const { meta, section } = bridge.getNormalizedSection('room', LENGTH_KEYS);
-    const unit = meta.unit || 'm';
+    // 1) PLANTA 2D (x = 0 frente -> x = L fondo)
+    const planSetup = prepareHiDpiCanvas(els.planCanvas);
+    if (planSetup) {
+      const { ctx, w, h } = planSetup;
+      ctx.clearRect(0, 0, w, h);
 
-    const length = Number(section.length);
-    const width = Number(section.width);
-    const spkX = Number.isFinite(Number(section.spkX)) ? Number(section.spkX) : Number(section.dFront);
-    const spkY = Number.isFinite(Number(section.spkY)) ? Number(section.spkY) : Number(section.dSide);
-    const lisX = Number.isFinite(Number(section.lisX)) ? Number(section.lisX) : null;
-    const lisY = Number.isFinite(Number(section.lisY)) ? Number(section.lisY) : null;
-    const subActive = section.subMode === 'on';
-    const subX = Number.isFinite(Number(section.subX)) ? Number(section.subX) : null;
-    const subY = Number.isFinite(Number(section.subY)) ? Number(section.subY) : null;
-
-    console.log('renderRoomPlan:', {
-      length,
-      width,
-      spkX,
-      spkY,
-      lisX,
-      lisY,
-      subActive,
-      subX,
-      subY
-    });
-
-    const hasRoom = Number.isFinite(length) && length > 0 && Number.isFinite(width) && width > 0;
-    const w = canvas.width;
-    const h = canvas.height;
-
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#0b1220';
-    ctx.fillRect(0, 0, w, h);
-
-    if (!hasRoom) {
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '600 16px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Ingresá Largo (Lx) y Ancho (Ly) en la sala o desde SBIR para ver la planta 2D.', w / 2, h / 2);
-      renderPlanMetrics({ hasRoom: false }, unit);
-      return;
-    }
-
-    const padX = 76;
-    const padY = 64;
-    const availW = w - padX * 2;
-    const availH = h - padY * 2;
-    const scale = Math.min(availW / length, availH / width);
-
-    const roomPxW = length * scale;
-    const roomPxH = width * scale;
-    const originX = (w - roomPxW) / 2;
-    const originY = (h - roomPxH) / 2;
-
-    const toPx = (xMeters, yMeters) => ({
-      px: originX + xMeters * scale,
-      py: originY + yMeters * scale
-    });
-
-    const step = unit === 'ft' ? 2 : 0.5;
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
-    ctx.lineWidth = 1;
-    for (let gx = step; gx < length; gx += step) {
-      const p = toPx(gx, 0);
-      ctx.beginPath();
-      ctx.moveTo(p.px, originY);
-      ctx.lineTo(p.px, originY + roomPxH);
-      ctx.stroke();
-    }
-    for (let gy = step; gy < width; gy += step) {
-      const p = toPx(0, gy);
-      ctx.beginPath();
-      ctx.moveTo(originX, p.py);
-      ctx.lineTo(originX + roomPxW, p.py);
-      ctx.stroke();
-    }
-
-    const centerLineY = originY + (width / 2) * scale;
-    ctx.save();
-    ctx.setLineDash([6, 6]);
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
-    ctx.beginPath();
-    ctx.moveTo(originX - 16, centerLineY);
-    ctx.lineTo(originX + roomPxW + 16, centerLineY);
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(originX, originY, roomPxW, roomPxH);
-
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '600 12px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`FRENTE (x = 0) · Lx = ${formatNum(length, 2)} ${unit}`, originX + roomPxW / 2, originY - 14);
-    ctx.fillText(`FONDO (x = ${formatNum(length, 2)} ${unit})`, originX + roomPxW / 2, originY + roomPxH + 22);
-
-    ctx.save();
-    ctx.translate(originX - 20, originY + roomPxH / 2);
-    ctx.rotate(-Math.PI / 2);
-    ctx.fillText(`IZQUIERDA (y = 0) · Ly = ${formatNum(width, 2)} ${unit}`, 0, 0);
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(originX + roomPxW + 22, originY + roomPxH / 2);
-    ctx.rotate(Math.PI / 2);
-    ctx.fillText(`DERECHA (y = ${formatNum(width, 2)} ${unit})`, 0, 0);
-    ctx.restore();
-
-    const hasSpk = Number.isFinite(spkX) && Number.isFinite(spkY);
-    const hasLis = Number.isFinite(lisX) && Number.isFinite(lisY);
-
-    let ptL = null;
-    let ptR = null;
-    if (hasSpk) {
-      const rightY = width - spkY;
-      ptL = toPx(spkX, spkY);
-      ptR = toPx(spkX, rightY);
-
-      ctx.save();
-      ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-      ctx.beginPath();
-      ctx.moveTo(originX, ptL.py);
-      ctx.lineTo(ptL.px, ptL.py);
-      ctx.moveTo(ptL.px, originY);
-      ctx.lineTo(ptL.px, ptL.py);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    const ptLis = hasLis ? toPx(lisX, lisY) : null;
-
-    if (ptL && ptR && ptLis) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(ptL.px, ptL.py);
-      ctx.lineTo(ptR.px, ptR.py);
-      ctx.lineTo(ptLis.px, ptLis.py);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    if (subActive && Number.isFinite(subX) && Number.isFinite(subY)) {
-      const ptSub = toPx(subX, subY);
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.2)';
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 2;
-      ctx.fillRect(ptSub.px - 9, ptSub.py - 9, 18, 18);
-      ctx.strokeRect(ptSub.px - 9, ptSub.py - 9, 18, 18);
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = '600 11px system-ui, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText('SUB', ptSub.px + 13, ptSub.py + 4);
-    }
-
-    if (ptL && ptR) {
-      [
-        { pt: ptL, tag: 'L' },
-        { pt: ptR, tag: 'R' }
-      ].forEach(({ pt, tag }) => {
-        ctx.beginPath();
-        ctx.arc(pt.px, pt.py, 8, 0, Math.PI * 2);
-        ctx.fillStyle = '#38bdf8';
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = '#082f49';
-        ctx.stroke();
-
-        ctx.fillStyle = '#e0f2fe';
-        ctx.font = '700 12px system-ui, sans-serif';
+      if (!(geom.length > 0 && geom.width > 0)) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 13px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`MON ${tag}`, pt.px, pt.py - 13);
-      });
+        ctx.fillText('Completá Largo (Lx) y Ancho (Ly) para ver la planta 2D.', w / 2, h / 2);
+      } else {
+        const lay = getPlanLayout(geom, w, h);
+        const centerY = lay.originY + (geom.width / 2) * lay.scale;
+
+        // Eje central
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.beginPath();
+        ctx.moveTo(lay.originX, centerY);
+        ctx.lineTo(lay.originX + lay.roomPxW, centerY);
+        ctx.stroke();
+        ctx.restore();
+
+        // Sala
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(lay.originX, lay.originY, lay.roomPxW, lay.roomPxH);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Frente x = 0`, lay.originX + lay.roomPxW / 2, lay.originY - 10);
+        ctx.fillText(`Fondo x = ${formatNum(geom.length, 2)} ${geom.unit}`, lay.originX + lay.roomPxW / 2, lay.originY + lay.roomPxH + 16);
+
+        const hasSpk = Number.isFinite(geom.spkX) && Number.isFinite(geom.spkY);
+        const hasLis = Number.isFinite(geom.lisX) && Number.isFinite(geom.lisY);
+        const ptL = hasSpk ? lay.toPx(geom.spkX, geom.spkY) : null;
+        const ptR = hasSpk ? lay.toPx(geom.spkX, geom.width - geom.spkY) : null;
+        const ptLis = hasLis ? lay.toPx(geom.lisX, geom.lisY) : null;
+
+        if (ptL && ptR && ptLis) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(ptL.px, ptL.py);
+          ctx.lineTo(ptR.px, ptR.py);
+          ctx.lineTo(ptLis.px, ptLis.py);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (geom.subActive && Number.isFinite(geom.subX) && Number.isFinite(geom.subY)) {
+          const ptSub = lay.toPx(geom.subX, geom.subY);
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2;
+          ctx.fillRect(ptSub.px - 7, ptSub.py - 7, 14, 14);
+          ctx.strokeRect(ptSub.px - 7, ptSub.py - 7, 14, 14);
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = '700 10px system-ui, sans-serif';
+          ctx.fillText('SUB', ptSub.px, ptSub.py - 11);
+        }
+
+        if (ptL && ptR) {
+          [
+            { pt: ptL, label: 'L' },
+            { pt: ptR, label: 'R' }
+          ].forEach(({ pt, label }) => {
+            ctx.beginPath();
+            ctx.arc(pt.px, pt.py, 7, 0, Math.PI * 2);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fill();
+            ctx.strokeStyle = '#082f49';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.fillStyle = '#e0f2fe';
+            ctx.font = '700 10px system-ui, sans-serif';
+            ctx.fillText(label, pt.px, pt.py - 10);
+          });
+        }
+
+        if (ptLis) {
+          ctx.beginPath();
+          ctx.arc(ptLis.px, ptLis.py, 7, 0, Math.PI * 2);
+          ctx.fillStyle = '#22c55e';
+          ctx.fill();
+          ctx.strokeStyle = '#052e16';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = '#bbf7d0';
+          ctx.font = '700 10px system-ui, sans-serif';
+          ctx.fillText('OÍDO', ptLis.px, ptLis.py + 18);
+        }
+      }
     }
 
-    if (ptLis) {
-      ctx.beginPath();
-      ctx.arc(ptLis.px, ptLis.py, 8, 0, Math.PI * 2);
-      ctx.fillStyle = '#22c55e';
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#052e16';
-      ctx.stroke();
+    // 2) ELEVACIÓN 2D (piso y = 0 -> techo y = h)
+    const elevSetup = prepareHiDpiCanvas(els.elevCanvas);
+    if (elevSetup) {
+      const { ctx, w, h } = elevSetup;
+      ctx.clearRect(0, 0, w, h);
 
-      ctx.fillStyle = '#bbf7d0';
-      ctx.font = '700 12px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('ESCUCHA', ptLis.px, ptLis.py + 21);
+      if (!(geom.length > 0 && geom.height > 0)) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 13px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Completá Largo (Lx) y Alto (Lz) para ver piso (y = 0) y techo (y = h).', w / 2, h / 2);
+      } else {
+        const lay = getElevLayout(geom, w, h);
+        const topPxY = lay.floorPxY - lay.roomPxH;
+
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(lay.originX, topPxY, lay.roomPxW, lay.roomPxH);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Techo y = h (${formatNum(geom.height, 2)} ${geom.unit})`, lay.originX + lay.roomPxW / 2, topPxY - 10);
+        ctx.fillText(`Piso y = 0 · Frente x = 0`, lay.originX + lay.roomPxW / 2, lay.floorPxY + 16);
+
+        if (Number.isFinite(geom.deskHeight) && geom.deskHeight > 0 && geom.deskHeight < geom.height) {
+          const deskPy = lay.floorPxY - geom.deskHeight * lay.scale;
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = '#a855f7';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(lay.originX, deskPy);
+          ctx.lineTo(lay.originX + lay.roomPxW, deskPy);
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = '#d8b4fe';
+          ctx.font = '600 10px system-ui, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(`Desk ${formatNum(geom.deskHeight, 2)}`, lay.originX + lay.roomPxW - 6, deskPy - 4);
+          ctx.textAlign = 'center';
+        }
+
+        if (Number.isFinite(geom.spkX) && Number.isFinite(geom.spkZ)) {
+          const ptSpk = lay.toPx(geom.spkX, geom.spkZ);
+          ctx.beginPath();
+          ctx.arc(ptSpk.px, ptSpk.py, 7, 0, Math.PI * 2);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fill();
+          ctx.strokeStyle = '#082f49';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = '#e0f2fe';
+          ctx.font = '700 10px system-ui, sans-serif';
+          ctx.fillText(`SPK (${formatNum(geom.spkZ, 2)})`, ptSpk.px, ptSpk.py - 11);
+        }
+
+        if (Number.isFinite(geom.lisX) && Number.isFinite(geom.lisZ)) {
+          const ptLis = lay.toPx(geom.lisX, geom.lisZ);
+          ctx.beginPath();
+          ctx.arc(ptLis.px, ptLis.py, 7, 0, Math.PI * 2);
+          ctx.fillStyle = '#22c55e';
+          ctx.fill();
+          ctx.strokeStyle = '#052e16';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = '#bbf7d0';
+          ctx.font = '700 10px system-ui, sans-serif';
+          ctx.fillText(`OÍDO (${formatNum(geom.lisZ, 2)})`, ptLis.px, ptLis.py + 18);
+        }
+      }
     }
-
-    renderPlanMetrics(
-      { hasRoom: true, width, spkX, spkY, lisX, lisY, subActive, subX, subY },
-      unit
-    );
   }
+
+  function applyDraggedPoint(view, target, clientX, clientY) {
+    const geom = getRoomGeometry();
+    const canvas = view === 'plan' ? els.planCanvas : els.elevCanvas;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    const roundStep = (v) => Number(Math.max(0, v).toFixed(2));
+
+    if (view === 'plan' && geom.length > 0 && geom.width > 0) {
+      const lay = getPlanLayout(geom, rect.width, rect.height);
+      const wPos = lay.toWorld(px, py);
+      const x = roundStep(wPos.x);
+      const y = roundStep(wPos.y);
+
+      if (target === 'spk') {
+        if (els.sbir.spkX) els.sbir.spkX.value = x;
+        if (els.sbir.spkY) els.sbir.spkY.value = y;
+      } else if (target === 'lis') {
+        if (els.sbir.lisX) els.sbir.lisX.value = x;
+        if (els.sbir.lisY) els.sbir.lisY.value = y;
+      } else if (target === 'sub') {
+        if (els.sbir.subX) els.sbir.subX.value = x;
+        if (els.sbir.subY) els.sbir.subY.value = y;
+      }
+      recalculateAndRender();
+    }
+
+    if (view === 'elev' && geom.length > 0 && geom.height > 0) {
+      const lay = getElevLayout(geom, rect.width, rect.height);
+      const wPos = lay.toWorld(px, py);
+      const x = roundStep(wPos.x);
+      const z = roundStep(wPos.z);
+
+      if (target === 'spk') {
+        if (els.sbir.spkX) els.sbir.spkX.value = x;
+        if (els.sbir.spkZ) els.sbir.spkZ.value = z;
+      } else if (target === 'lis') {
+        if (els.sbir.lisX) els.sbir.lisX.value = x;
+        if (els.sbir.lisZ) els.sbir.lisZ.value = z;
+      }
+      recalculateAndRender();
+    }
+  }
+
+  function bindCanvasDrag(canvas, view) {
+    if (!canvas) return;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const geom = getRoomGeometry();
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+
+      const candidates = [];
+      if (view === 'plan' && geom.length > 0 && geom.width > 0) {
+        const lay = getPlanLayout(geom, rect.width, rect.height);
+        if (Number.isFinite(geom.spkX) && Number.isFinite(geom.spkY)) {
+          const p = lay.toPx(geom.spkX, geom.spkY);
+          candidates.push({ target: 'spk', dist: Math.hypot(px - p.px, py - p.py) });
+        }
+        if (Number.isFinite(geom.lisX) && Number.isFinite(geom.lisY)) {
+          const p = lay.toPx(geom.lisX, geom.lisY);
+          candidates.push({ target: 'lis', dist: Math.hypot(px - p.px, py - p.py) });
+        }
+        if (geom.subActive && Number.isFinite(geom.subX) && Number.isFinite(geom.subY)) {
+          const p = lay.toPx(geom.subX, geom.subY);
+          candidates.push({ target: 'sub', dist: Math.hypot(px - p.px, py - p.py) });
+        }
+      } else if (view === 'elev' && geom.length > 0 && geom.height > 0) {
+        const lay = getElevLayout(geom, rect.width, rect.height);
+        if (Number.isFinite(geom.spkX) && Number.isFinite(geom.spkZ)) {
+          const p = lay.toPx(geom.spkX, geom.spkZ);
+          candidates.push({ target: 'spk', dist: Math.hypot(px - p.px, py - p.py) });
+        }
+        if (Number.isFinite(geom.lisX) && Number.isFinite(geom.lisZ)) {
+          const p = lay.toPx(geom.lisX, geom.lisZ);
+          candidates.push({ target: 'lis', dist: Math.hypot(px - p.px, py - p.py) });
+        }
+      }
+
+      candidates.sort((a, b) => a.dist - b.dist);
+      if (candidates[0] && candidates[0].dist <= 22) {
+        dragState.active = { view, target: candidates[0].target };
+        canvas.setPointerCapture(e.pointerId);
+        applyDraggedPoint(view, candidates[0].target, e.clientX, e.clientY);
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragState.active || dragState.active.view !== view) return;
+      applyDraggedPoint(view, dragState.active.target, e.clientX, e.clientY);
+    });
+
+    const endDrag = () => {
+      dragState.active = null;
+    };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+  } 
+    
   function renderResults(evaluation) {
     const unit = evaluation.unit;
     const speedUnit = unit === 'ft' ? 'ft/s' : 'm/s';
