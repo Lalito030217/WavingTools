@@ -259,14 +259,22 @@
     const subX = Number.isFinite(Number(section.subX)) ? Number(section.subX) : null;
     const subY = Number.isFinite(Number(section.subY)) ? Number(section.subY) : null;
 
+    console.log('renderRoomPlan:', {
+      length,
+      width,
+      spkX,
+      spkY,
+      lisX,
+      lisY,
+      subActive,
+      subX,
+      subY
+    });
+
     const hasRoom = Number.isFinite(length) && length > 0 && Number.isFinite(width) && width > 0;
     const w = canvas.width;
     const h = canvas.height;
-        renderPlanMetrics(
-      { hasRoom: true, width, spkX, spkY, lisX, lisY, subActive, subX, subY },
-      unit
-    );
-  }
+
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = '#0b1220';
     ctx.fillRect(0, 0, w, h);
@@ -432,8 +440,12 @@
       ctx.textAlign = 'center';
       ctx.fillText('ESCUCHA', ptLis.px, ptLis.py + 21);
     }
-    console.log('renderRoomPlan:', { length, width, spkX, spkY, lisX, lisY, subActive, subX, subY });
 
+    renderPlanMetrics(
+      { hasRoom: true, width, spkX, spkY, lisX, lisY, subActive, subX, subY },
+      unit
+    );
+  }
   function renderResults(evaluation) {
     const unit = evaluation.unit;
     const speedUnit = unit === 'ft' ? 'ft/s' : 'm/s';
