@@ -313,7 +313,282 @@
         syncFromBridge();
       });
     }
+function renderPlanMetrics(data, unit) {
+    if (!els.planMetrics) return;
+    const {
+      hasRoom,
+      width,
+      spkX,
+      spkY,
+      lisX,
+      lisY,
+      subActive,
+      subX,
+      subY
+    } = data;
 
+    if (!hasRoom || !Number.isFinite(width) || width <= 0) {
+      els.planMetrics.innerHTML = `
+        <div class="plan-metric-box"><span class="muted">Simetría monitores (L/R)</span><strong>Completá Lx y Ly</strong></div>
+        <div class="plan-metric-box"><span class="muted">Simetría escucha (eje central)</span><strong>—</strong></div>
+        <div class="plan-metric-box"><span class="muted">Distancia a paredes (L / R)</span><strong>—</strong></div>
+        <div class="plan-metric-box"><span class="muted">Triángulo estéreo</span><strong>—</strong></div>
+      `;
+      return;
+    }
+
+    const centerY = width / 2;
+
+    let spkSymText = 'Sin datos de monitor';
+    if (Number.isFinite(spkY)) {
+      const rightY = width - spkY;
+      const diffLR = Math.abs(rightY - spkY);
+      const offsetCenter = Math.abs(spkY - centerY);
+      spkSymText =
+        diffLR < 0.02
+          ? `Simétrico (Δ ${formatNum(diffLR, 2)} ${unit})`
+          : `Asimetría L/R: ${formatNum(diffLR, 2)} ${unit} (eje: ${formatNum(offsetCenter, 2)} ${unit})`;
+    }
+
+    let lisSymText = 'Sin datos de escucha';
+    if (Number.isFinite(lisY)) {
+      const devCenter = lisY - centerY;
+      const sideLabel = Math.abs(devCenter) < 0.02 ? 'Centrado' : devCenter < 0 ? 'Cargado a Izq.' : 'Cargado a Der.';
+      lisSymText = `${sideLabel} (${formatNum(Math.abs(devCenter), 2)} ${unit} del eje)`;
+    }
+
+    const wallParts = [];
+    if (Number.isFinite(spkX)) wallParts.push(`Frontal: ${formatNum(spkX, 2)} ${unit}`);
+    if (Number.isFinite(spkY)) {
+      const rWall = Math.max(0, width - spkY);
+      wallParts.push(`Lat. I/D: ${formatNum(spkY, 2)} / ${formatNum(rWall, 2)} ${unit}`);
+    }
+    if (subActive && Number.isFinite(subX) && Number.isFinite(subY)) {
+      wallParts.push(`Sub: (${formatNum(subX, 2)}, ${formatNum(subY, 2)}) ${unit}`);
+    }
+    const wallsText = wallParts.length ? wallParts.join(' · ') : 'Sin coordenadas';
+
+    let triText = '—';
+    if (Number.isFinite(spkX) && Number.isFinite(spkY) && Number.isFinite(lisX) && Number.isFinite(lisY)) {
+      const rightY = width - spkY;
+      const dL = Math.hypot(lisX - spkX, lisY - spkY);
+      const dR = Math.hypot(lisX - spkX, lisY - rightY);
+      const baseLR = Math.abs(rightY - spkY);
+      triText = `L: ${formatNum(dL, 2)} · R: ${formatNum(dR, 2)} · Base: ${formatNum(baseLR, 2)} ${unit}`;
+    }
+
+    els.planMetrics.innerHTML = `
+      <div class="plan-metric-box"><span class="muted">Simetría monitores (L/R)</span><strong>${spkSymText}</strong></div>
+      <div class="plan-metric-box"><span class="muted">Simetría escucha (eje central)</span><strong>${lisSymText}</strong></div>
+      <div class="plan-metric-box"><span class="muted">Distancias de referencia</span><strong>${wallsText}</strong></div>
+      <div class="plan-metric-box"><span class="muted">Triángulo estéreo</span><strong>${triText}</strong></div>
+    `;
+  }
+
+  function renderRoomPlan() {
+    const canvas = els.planCanvas;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const { meta, section } = bridge.getNormalizedSection('room', LENGTH_KEYS);
+    const unit = meta.unit || 'm';
+
+    const length = Number(section.length);
+    const width = Number(section.width);
+    const spkX = Number.isFinite(Number(section.spkX)) ? Number(section.spkX) : Number(section.dFront);
+    const spkY = Number.isFinite(Number(section.spkY)) ? Number(section.spkY) : Number(section.dSide);
+    const lisX = Number.isFinite(Number(section.lisX)) ? Number(section.lisX) : null;
+    const lisY = Number.isFinite(Number(section.lisY)) ? Number(section.lisY) : null;
+    const subActive = section.subMode === 'on';
+    const subX = Number.isFinite(Number(section.subX)) ? Number(section.subX) : null;
+    const subY = Number.isFinite(Number(section.subY)) ? Number(section.subY) : null;
+
+    const hasRoom = Number.isFinite(length) && length > 0 && Number.isFinite(width) && width > 0;
+    const w = canvas.width;
+    const h = canvas.height;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#0b1220';
+    ctx.fillRect(0, 0, w, h);
+
+    if (!hasRoom) {
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 16px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Ingresá Largo (Lx) y Ancho (Ly) en la sala o desde SBIR para ver la planta 2D.', w / 2, h / 2);
+      renderPlanMetrics({ hasRoom: false }, unit);
+      return;
+    }
+
+    const padX = 76;
+    const padY = 64;
+    const availW = w - padX * 2;
+    const availH = h - padY * 2;
+    const scale = Math.min(availW / length, availH / width);
+
+    const roomPxW = length * scale;
+    const roomPxH = width * scale;
+    const originX = (w - roomPxW) / 2;
+    const originY = (h - roomPxH) / 2;
+
+    // En planta: X (frente -> fondo) va de izquierda a derecha; Y (izq -> der) va de arriba a abajo
+    const toPx = (xMeters, yMeters) => ({
+      px: originX + xMeters * scale,
+      py: originY + yMeters * scale
+    });
+
+    // Grilla suave cada 0.5 m (o equivalente en ft)
+    const step = unit === 'ft' ? 2 : 0.5;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+    ctx.lineWidth = 1;
+    for (let gx = step; gx < length; gx += step) {
+      const p = toPx(gx, 0);
+      ctx.beginPath();
+      ctx.moveTo(p.px, originY);
+      ctx.lineTo(p.px, originY + roomPxH);
+      ctx.stroke();
+    }
+    for (let gy = step; gy < width; gy += step) {
+      const p = toPx(0, gy);
+      ctx.beginPath();
+      ctx.moveTo(originX, p.py);
+      ctx.lineTo(originX + roomPxW, p.py);
+      ctx.stroke();
+    }
+
+    // Eje central de simetría (y = width / 2)
+    const centerLineY = originY + (width / 2) * scale;
+    ctx.save();
+    ctx.setLineDash([6, 6]);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.beginPath();
+    ctx.moveTo(originX - 16, centerLineY);
+    ctx.lineTo(originX + roomPxW + 16, centerLineY);
+    ctx.stroke();
+    ctx.restore();
+
+    // Contorno de sala
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(originX, originY, roomPxW, roomPxH);
+
+    // Etiquetas de paredes
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`FRENTE (x = 0) · Lx = ${formatNum(length, 2)} ${unit}`, originX + roomPxW / 2, originY - 14);
+    ctx.fillText(`FONDO (x = ${formatNum(length, 2)} ${unit})`, originX + roomPxW / 2, originY + roomPxH + 22);
+
+    ctx.save();
+    ctx.translate(originX - 20, originY + roomPxH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText(`IZQUIERDA (y = 0) · Ly = ${formatNum(width, 2)} ${unit}`, 0, 0);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(originX + roomPxW + 22, originY + roomPxH / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.fillText(`DERECHA (y = ${formatNum(width, 2)} ${unit})`, 0, 0);
+    ctx.restore();
+
+    const hasSpk = Number.isFinite(spkX) && Number.isFinite(spkY);
+    const hasLis = Number.isFinite(lisX) && Number.isFinite(lisY);
+
+    let ptL = null;
+    let ptR = null;
+    if (hasSpk) {
+      const rightY = width - spkY;
+      ptL = toPx(spkX, spkY);
+      ptR = toPx(spkX, rightY);
+
+      // Líneas de distancia a pared frontal e izquierda desde monitor L
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.beginPath();
+      ctx.moveTo(originX, ptL.py);
+      ctx.lineTo(ptL.px, ptL.py);
+      ctx.moveTo(ptL.px, originY);
+      ctx.lineTo(ptL.px, ptL.py);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const ptLis = hasLis ? toPx(lisX, lisY) : null;
+
+    // Triángulo estéreo
+    if (ptL && ptR && ptLis) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(ptL.px, ptL.py);
+      ctx.lineTo(ptR.px, ptR.py);
+      ctx.lineTo(ptLis.px, ptLis.py);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Subwoofer activo
+    if (subActive && Number.isFinite(subX) && Number.isFinite(subY)) {
+      const ptSub = toPx(subX, subY);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.2)';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.fillRect(ptSub.px - 9, ptSub.py - 9, 18, 18);
+      ctx.strokeRect(ptSub.px - 9, ptSub.py - 9, 18, 18);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '600 11px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('SUB', ptSub.px + 13, ptSub.py + 4);
+    }
+
+    // Dibujar monitores L y R
+    if (ptL && ptR) {
+      [
+        { pt: ptL, tag: 'L' },
+        { pt: ptR, tag: 'R' }
+      ].forEach(({ pt, tag }) => {
+        ctx.beginPath();
+        ctx.arc(pt.px, pt.py, 8, 0, Math.PI * 2);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#082f49';
+        ctx.stroke();
+
+        ctx.fillStyle = '#e0f2fe';
+        ctx.font = '700 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`MON ${tag}`, pt.px, pt.py - 13);
+      });
+    }
+
+    // Dibujar punto de escucha
+    if (ptLis) {
+      ctx.beginPath();
+      ctx.arc(ptLis.px, ptLis.py, 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#22c55e';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#052e16';
+      ctx.stroke();
+
+      ctx.fillStyle = '#bbf7d0';
+      ctx.font = '700 12px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('ESCUCHA', ptLis.px, ptLis.py + 21);
+    }
+
+    renderPlanMetrics(
+      { hasRoom: true, width, spkX, spkY, lisX, lisY, subActive, subX, subY },
+      unit
+    );
+  }
     window.addEventListener('storage', (event) => {
       if (event.key === STORAGE_KEY) {
         syncFromBridge();
