@@ -217,6 +217,33 @@
       display: block;
       font-size: 0.92rem;
     }
+    .dual-canvas-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .station-canvas {
+      display: block;
+      width: 100%;
+      height: 360px;
+      background: #090f1d;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .station-canvas:active {
+      cursor: grabbing;
+    }
+
+    .canvas-hint {
+      margin-top: 0.45rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
