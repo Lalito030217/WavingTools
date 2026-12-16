@@ -607,4 +607,9 @@
     bindEvents();
     renderResults(engine.evaluateRoomStation());
   });
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    hydrateFromBridge();
+    bindEvents();
+    renderResults(engine.evaluateRoomStation());
+  }
 })(window, document);
