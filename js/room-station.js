@@ -68,6 +68,8 @@
     sbir: Object.fromEntries(
       Object.entries(SBIR_FIELD_MAP).map(([key, id]) => [key, document.getElementById(id)])
     ),
+    planCanvas: document.getElementById('room-plan-canvas'),
+    planMetrics: document.getElementById('out-plan-metrics'),
     speed: document.getElementById('out-speed'),
     volume: document.getElementById('out-volume'),
     sabine: document.getElementById('out-sabine'),
@@ -166,154 +168,7 @@
     bridge.includeInReport('room');
   }
 
-  function renderResults(evaluation) {
-    const unit = evaluation.unit;
-    const speedUnit = unit === 'ft' ? 'ft/s' : 'm/s';
-    const volUnit = unit === 'ft' ? 'ft³' : 'm³';
-
-    if (els.speed) els.speed.textContent = `${evaluation.speedOfSound} ${speedUnit}`;
-
-    if (evaluation.rt60) {
-      const volDisplay =
-        unit === 'ft'
-          ? (evaluation.rt60.volumeM3 / 0.028316846592).toFixed(1)
-          : evaluation.rt60.volumeM3;
-      if (els.volume) els.volume.textContent = `${volDisplay} ${volUnit}`;
-      if (els.sabine) els.sabine.textContent = evaluation.rt60.sabineSec != null ? `${evaluation.rt60.sabineSec} s` : '—';
-      if (els.eyring) els.eyring.textContent = evaluation.rt60.eyringSec != null ? `${evaluation.rt60.eyringSec} s` : '—';
-      if (els.rt60Note) {
-        els.rt60Note.textContent =
-          evaluation.rt60.meanAlpha != null
-            ? `Coeficiente medio considerado: ᾱ = ${evaluation.rt60.meanAlpha}.`
-            : 'Completá ᾱ para obtener los tiempos Sabine y Eyring.';
-      }
-    } else {
-      if (els.volume) els.volume.textContent = '—';
-      if (els.sabine) els.sabine.textContent = '—';
-      if (els.eyring) els.eyring.textContent = '—';
-    }
-
-    if (els.modes) {
-      if (!evaluation.modes.length) {
-        els.modes.innerHTML = '<div class="muted">Completá largo, ancho y alto para listar modos.</div>';
-      } else {
-        els.modes.innerHTML = evaluation.modes
-          .slice(0, 15)
-          .map(
-            (m) => `
-            <div class="mode-item">
-              <strong>${m.freqHz} Hz</strong> — Modo ${m.label} <span class="muted">(${m.type})</span>
-            </div>
-          `
-          )
-          .join('');
-      }
-    }
-
-    if (els.sbirOut) {
-      if (!evaluation.boundaries.length) {
-        els.sbirOut.innerHTML = '<div class="muted">Ingresá distancias a fronteras para ver cancelaciones y refuerzos.</div>';
-      } else {
-        els.sbirOut.innerHTML = evaluation.boundaries
-          .map((b) => {
-            const nullsText = b.nulls.length ? b.nulls.slice(0, 4).join(' Hz, ') + ' Hz' : '—';
-            const peaksText = b.peaks.length ? b.peaks.slice(0, 4).join(' Hz, ') + ' Hz' : '—';
-            return `
-              <div class="sbir-item">
-                <div><strong>${b.boundary}</strong> (retardo ${b.delayMs} ms)</div>
-                <div class="muted">Valles (cancelación): ${nullsText}</div>
-                <div class="muted">Picos (refuerzo): ${peaksText}</div>
-              </div>
-            `;
-          })
-          .join('');
-      }
-    }
-
-    if (els.alerts) {
-      if (!evaluation.alerts.length) {
-        els.alerts.innerHTML = '<div class="muted">Sin alertas activas con los datos actuales.</div>';
-      } else {
-        els.alerts.innerHTML = evaluation.alerts
-          .map(
-            (a) => `
-            <div class="alert-item ${a.severity}">
-              <div><strong>${a.title}</strong></div>
-              <div class="muted">${a.detail}</div>
-            </div>
-          `
-          )
-          .join('');
-      }
-    }
-  }
-
-  function recalculateAndRender() {
-    if (isSyncing) return;
-    persistInputsToBridge();
-    const evaluation = engine.evaluateRoomStation();
-    renderResults(evaluation);
-  }
-
-  function syncFromBridge() {
-    if (isSyncing) return;
-    isSyncing = true;
-    try {
-      hydrateFromBridge();
-      renderResults(engine.evaluateRoomStation());
-    } finally {
-      isSyncing = false;
-    }
-  }
-
-  function bindEvents() {
-    if (els.unit) {
-      els.unit.addEventListener('change', () => {
-        const nextUnit = els.unit.value === 'ft' ? 'ft' : 'm';
-        bridge.setActiveUnit(nextUnit);
-        syncFromBridge();
-      });
-    }
-
-    const allInputs = [
-      els.temp,
-      els.length,
-      els.width,
-      els.height,
-      els.alpha,
-      els.dFront,
-      els.dSide,
-      els.dFloorCeil,
-      els.listenDist,
-      ...Object.values(els.sbir)
-    ].filter(Boolean);
-
-    allInputs.forEach((input) => {
-      input.addEventListener('input', recalculateAndRender);
-      input.addEventListener('change', recalculateAndRender);
-    });
-
-    if (els.clearBtn) {
-      els.clearBtn.addEventListener('click', () => {
-        const clearedSbir = Object.fromEntries(
-          Object.keys(SBIR_FIELD_MAP).map((key) => [key, null])
-        );
-
-        bridge.updateSection('room', {
-          length: null,
-          width: null,
-          height: null,
-          meanAlpha: null,
-          dFront: null,
-          dSide: null,
-          dFloorCeil: null,
-          listenDist: null,
-          ...clearedSbir
-        });
-        syncFromBridge();
-      });
-    }
-function renderPlanMetrics(data, unit) {
+  function renderPlanMetrics(data, unit) {
     if (!els.planMetrics) return;
     const {
       hasRoom,
@@ -432,13 +287,11 @@ function renderPlanMetrics(data, unit) {
     const originX = (w - roomPxW) / 2;
     const originY = (h - roomPxH) / 2;
 
-    // En planta: X (frente -> fondo) va de izquierda a derecha; Y (izq -> der) va de arriba a abajo
     const toPx = (xMeters, yMeters) => ({
       px: originX + xMeters * scale,
       py: originY + yMeters * scale
     });
 
-    // Grilla suave cada 0.5 m (o equivalente en ft)
     const step = unit === 'ft' ? 2 : 0.5;
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
     ctx.lineWidth = 1;
@@ -457,7 +310,6 @@ function renderPlanMetrics(data, unit) {
       ctx.stroke();
     }
 
-    // Eje central de simetría (y = width / 2)
     const centerLineY = originY + (width / 2) * scale;
     ctx.save();
     ctx.setLineDash([6, 6]);
@@ -468,12 +320,10 @@ function renderPlanMetrics(data, unit) {
     ctx.stroke();
     ctx.restore();
 
-    // Contorno de sala
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 2;
     ctx.strokeRect(originX, originY, roomPxW, roomPxH);
 
-    // Etiquetas de paredes
     ctx.fillStyle = '#94a3b8';
     ctx.font = '600 12px system-ui, sans-serif';
     ctx.textAlign = 'center';
@@ -502,7 +352,6 @@ function renderPlanMetrics(data, unit) {
       ptL = toPx(spkX, spkY);
       ptR = toPx(spkX, rightY);
 
-      // Líneas de distancia a pared frontal e izquierda desde monitor L
       ctx.save();
       ctx.setLineDash([4, 4]);
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
@@ -517,7 +366,6 @@ function renderPlanMetrics(data, unit) {
 
     const ptLis = hasLis ? toPx(lisX, lisY) : null;
 
-    // Triángulo estéreo
     if (ptL && ptR && ptLis) {
       ctx.save();
       ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
@@ -533,7 +381,6 @@ function renderPlanMetrics(data, unit) {
       ctx.restore();
     }
 
-    // Subwoofer activo
     if (subActive && Number.isFinite(subX) && Number.isFinite(subY)) {
       const ptSub = toPx(subX, subY);
       ctx.fillStyle = 'rgba(245, 158, 11, 0.2)';
@@ -547,7 +394,6 @@ function renderPlanMetrics(data, unit) {
       ctx.fillText('SUB', ptSub.px + 13, ptSub.py + 4);
     }
 
-    // Dibujar monitores L y R
     if (ptL && ptR) {
       [
         { pt: ptL, tag: 'L' },
@@ -568,7 +414,6 @@ function renderPlanMetrics(data, unit) {
       });
     }
 
-    // Dibujar punto de escucha
     if (ptLis) {
       ctx.beginPath();
       ctx.arc(ptLis.px, ptLis.py, 8, 0, Math.PI * 2);
@@ -589,6 +434,157 @@ function renderPlanMetrics(data, unit) {
       unit
     );
   }
+
+  function renderResults(evaluation) {
+    const unit = evaluation.unit;
+    const speedUnit = unit === 'ft' ? 'ft/s' : 'm/s';
+    const volUnit = unit === 'ft' ? 'ft³' : 'm³';
+
+    if (els.speed) els.speed.textContent = `${evaluation.speedOfSound} ${speedUnit}`;
+
+    if (evaluation.rt60) {
+      const volDisplay =
+        unit === 'ft'
+          ? (evaluation.rt60.volumeM3 / 0.028316846592).toFixed(1)
+          : evaluation.rt60.volumeM3;
+      if (els.volume) els.volume.textContent = `${volDisplay} ${volUnit}`;
+      if (els.sabine) els.sabine.textContent = evaluation.rt60.sabineSec != null ? `${evaluation.rt60.sabineSec} s` : '—';
+      if (els.eyring) els.eyring.textContent = evaluation.rt60.eyringSec != null ? `${evaluation.rt60.eyringSec} s` : '—';
+      if (els.rt60Note) {
+        els.rt60Note.textContent =
+          evaluation.rt60.meanAlpha != null
+            ? `Coeficiente medio considerado: ᾱ = ${evaluation.rt60.meanAlpha}.`
+            : 'Completá ᾱ para obtener los tiempos Sabine y Eyring.';
+      }
+    } else {
+      if (els.volume) els.volume.textContent = '—';
+      if (els.sabine) els.sabine.textContent = '—';
+      if (els.eyring) els.eyring.textContent = '—';
+    }
+
+    if (els.modes) {
+      if (!evaluation.modes.length) {
+        els.modes.innerHTML = '<div class="muted">Completá largo, ancho y alto para listar modos.</div>';
+      } else {
+        els.modes.innerHTML = evaluation.modes
+          .slice(0, 15)
+          .map(
+            (m) => `
+            <div class="mode-item">
+              <strong>${m.freqHz} Hz</strong> — Modo ${m.label} <span class="muted">(${m.type})</span>
+            </div>
+          `
+          )
+          .join('');
+      }
+    }
+
+    if (els.sbirOut) {
+      if (!evaluation.boundaries.length) {
+        els.sbirOut.innerHTML = '<div class="muted">Ingresá distancias a fronteras para ver cancelaciones y refuerzos.</div>';
+      } else {
+        els.sbirOut.innerHTML = evaluation.boundaries
+          .map((b) => {
+            const nullsText = b.nulls.length ? b.nulls.slice(0, 4).join(' Hz, ') + ' Hz' : '—';
+            const peaksText = b.peaks.length ? b.peaks.slice(0, 4).join(' Hz, ') + ' Hz' : '—';
+            return `
+              <div class="sbir-item">
+                <div><strong>${b.boundary}</strong> (retardo ${b.delayMs} ms)</div>
+                <div class="muted">Valles (cancelación): ${nullsText}</div>
+                <div class="muted">Picos (refuerzo): ${peaksText}</div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    if (els.alerts) {
+      if (!evaluation.alerts.length) {
+        els.alerts.innerHTML = '<div class="muted">Sin alertas activas con los datos actuales.</div>';
+      } else {
+        els.alerts.innerHTML = evaluation.alerts
+          .map(
+            (a) => `
+            <div class="alert-item ${a.severity}">
+              <div><strong>${a.title}</strong></div>
+              <div class="muted">${a.detail}</div>
+            </div>
+          `
+          )
+          .join('');
+      }
+    }
+
+    renderRoomPlan();
+  }
+
+  function recalculateAndRender() {
+    if (isSyncing) return;
+    persistInputsToBridge();
+    const evaluation = engine.evaluateRoomStation();
+    renderResults(evaluation);
+  }
+
+  function syncFromBridge() {
+    if (isSyncing) return;
+    isSyncing = true;
+    try {
+      hydrateFromBridge();
+      renderResults(engine.evaluateRoomStation());
+    } finally {
+      isSyncing = false;
+    }
+  }
+
+  function bindEvents() {
+    if (els.unit) {
+      els.unit.addEventListener('change', () => {
+        const nextUnit = els.unit.value === 'ft' ? 'ft' : 'm';
+        bridge.setActiveUnit(nextUnit);
+        syncFromBridge();
+      });
+    }
+
+    const allInputs = [
+      els.temp,
+      els.length,
+      els.width,
+      els.height,
+      els.alpha,
+      els.dFront,
+      els.dSide,
+      els.dFloorCeil,
+      els.listenDist,
+      ...Object.values(els.sbir)
+    ].filter(Boolean);
+
+    allInputs.forEach((input) => {
+      input.addEventListener('input', recalculateAndRender);
+      input.addEventListener('change', recalculateAndRender);
+    });
+
+    if (els.clearBtn) {
+      els.clearBtn.addEventListener('click', () => {
+        const clearedSbir = Object.fromEntries(
+          Object.keys(SBIR_FIELD_MAP).map((key) => [key, null])
+        );
+
+        bridge.updateSection('room', {
+          length: null,
+          width: null,
+          height: null,
+          meanAlpha: null,
+          dFront: null,
+          dSide: null,
+          dFloorCeil: null,
+          listenDist: null,
+          ...clearedSbir
+        });
+        syncFromBridge();
+      });
+    }
+
     window.addEventListener('storage', (event) => {
       if (event.key === STORAGE_KEY) {
         syncFromBridge();
@@ -602,6 +598,8 @@ function renderPlanMetrics(data, unit) {
         syncFromBridge();
       }
     });
+
+    window.addEventListener('resize', renderRoomPlan);
   }
 
   document.addEventListener('DOMContentLoaded', () => {
