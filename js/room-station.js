@@ -714,6 +714,8 @@
   }
 
   function bindEvents() {
+    bindCanvasDrag(els.planCanvas, 'plan');
+    bindCanvasDrag(els.elevCanvas, 'elev');
     if (els.unit) {
       els.unit.addEventListener('change', () => {
         const nextUnit = els.unit.value === 'ft' ? 'ft' : 'm';
