@@ -11,7 +11,46 @@
   if (!bridge || !engine) return;
 
   const STORAGE_KEY = 'wavingtools_session_v1';
-  const LENGTH_KEYS = ['length', 'width', 'height', 'dFront', 'dSide', 'dFloorCeil', 'listenDist'];
+
+  const SBIR_FIELD_MAP = {
+    spkX: 'inp-spk-x',
+    spkY: 'inp-spk-y',
+    spkZ: 'inp-spk-z',
+    lisX: 'inp-lis-x',
+    lisY: 'inp-lis-y',
+    lisZ: 'inp-lis-z',
+    deskHeight: 'inp-desk-height',
+    subMode: 'inp-sub-mode',
+    xoFreq: 'inp-xo-freq',
+    subX: 'inp-sub-x',
+    subY: 'inp-sub-y',
+    subDist: 'inp-sub-dist'
+  };
+
+  const SBIR_LENGTH_KEYS = [
+    'spkX',
+    'spkY',
+    'spkZ',
+    'lisX',
+    'lisY',
+    'lisZ',
+    'deskHeight',
+    'subX',
+    'subY',
+    'subDist'
+  ];
+
+  const LENGTH_KEYS = [
+    'length',
+    'width',
+    'height',
+    'dFront',
+    'dSide',
+    'dFloorCeil',
+    'listenDist',
+    ...SBIR_LENGTH_KEYS
+  ];
+
   let isSyncing = false;
 
   const els = {
@@ -26,6 +65,9 @@
     dSide: document.getElementById('inp-d-side'),
     dFloorCeil: document.getElementById('inp-d-floor-ceil'),
     listenDist: document.getElementById('inp-listen-dist'),
+    sbir: Object.fromEntries(
+      Object.entries(SBIR_FIELD_MAP).map(([key, id]) => [key, document.getElementById(id)])
+    ),
     speed: document.getElementById('out-speed'),
     volume: document.getElementById('out-volume'),
     sabine: document.getElementById('out-sabine'),
@@ -33,11 +75,11 @@
     rt60Note: document.getElementById('out-rt60-note'),
     alerts: document.getElementById('out-alerts'),
     modes: document.getElementById('out-modes'),
-    sbir: document.getElementById('out-sbir')
+    sbirOut: document.getElementById('out-sbir')
   };
 
   function formatNum(val, decimals = 2) {
-    if (val === null || val === undefined || Number.isNaN(Number(val))) return '';
+    if (val === null || val === undefined || val === '' || Number.isNaN(Number(val))) return '';
     return Number(val).toFixed(decimals).replace(/\.?0+$/, '');
   }
 
@@ -47,33 +89,66 @@
     });
   }
 
+  function hydrateSbirFields(section = {}) {
+    Object.keys(SBIR_FIELD_MAP).forEach((key) => {
+      const inputEl = els.sbir[key];
+      if (!inputEl) return;
+      const val = section[key];
+
+      if (key === 'subMode') {
+        inputEl.value = val === null || val === undefined ? '' : String(val);
+      } else {
+        inputEl.value = formatNum(val, 2);
+      }
+    });
+  }
+
   function hydrateFromBridge() {
     const { meta, section } = bridge.getNormalizedSection('room', LENGTH_KEYS);
     const unit = meta.unit || 'm';
 
-    els.unit.value = unit;
-    els.temp.value = meta.tempC ?? 20;
+    if (els.unit) els.unit.value = unit;
+    if (els.temp) els.temp.value = meta.tempC ?? 20;
     setUnitLabels(unit);
 
-    els.length.value = formatNum(section.length, 2);
-    els.width.value = formatNum(section.width, 2);
-    els.height.value = formatNum(section.height, 2);
-    els.alpha.value = section.meanAlpha != null ? formatNum(section.meanAlpha, 2) : '';
-    els.dFront.value = formatNum(section.dFront, 2);
-    els.dSide.value = formatNum(section.dSide, 2);
-    els.dFloorCeil.value = formatNum(section.dFloorCeil, 2);
-    els.listenDist.value = formatNum(section.listenDist, 2);
+    if (els.length) els.length.value = formatNum(section.length, 2);
+    if (els.width) els.width.value = formatNum(section.width, 2);
+    if (els.height) els.height.value = formatNum(section.height, 2);
+    if (els.alpha) els.alpha.value = section.meanAlpha != null ? formatNum(section.meanAlpha, 2) : '';
+    if (els.dFront) els.dFront.value = formatNum(section.dFront, 2);
+    if (els.dSide) els.dSide.value = formatNum(section.dSide, 2);
+    if (els.dFloorCeil) els.dFloorCeil.value = formatNum(section.dFloorCeil, 2);
+    if (els.listenDist) els.listenDist.value = formatNum(section.listenDist, 2);
+
+    hydrateSbirFields(section);
   }
 
   function parseOptionalNumber(inputEl) {
-    if (!inputEl || inputEl.value.trim() === '') return null;
-    const num = Number(inputEl.value);
+    if (!inputEl) return null;
+    const raw = String(inputEl.value ?? '').trim().replace(',', '.');
+    if (raw === '') return null;
+    const num = Number(raw);
     return Number.isFinite(num) ? num : null;
   }
 
+  function collectSbirPatch() {
+    const patch = {};
+    Object.keys(SBIR_FIELD_MAP).forEach((key) => {
+      const inputEl = els.sbir[key];
+      if (!inputEl) return;
+
+      if (key === 'subMode') {
+        patch[key] = inputEl.value === '' ? null : inputEl.value;
+      } else {
+        patch[key] = parseOptionalNumber(inputEl);
+      }
+    });
+    return patch;
+  }
+
   function persistInputsToBridge() {
-    const unit = els.unit.value === 'ft' ? 'ft' : 'm';
-    const tempVal = Number(els.temp.value);
+    const unit = els.unit && els.unit.value === 'ft' ? 'ft' : 'm';
+    const tempVal = els.temp ? Number(els.temp.value) : 20;
     const tempC = Number.isFinite(tempVal) ? tempVal : 20;
 
     bridge.updateSection('meta', { unit, tempC });
@@ -85,7 +160,8 @@
       dFront: parseOptionalNumber(els.dFront),
       dSide: parseOptionalNumber(els.dSide),
       dFloorCeil: parseOptionalNumber(els.dFloorCeil),
-      listenDist: parseOptionalNumber(els.listenDist)
+      listenDist: parseOptionalNumber(els.listenDist),
+      ...collectSbirPatch()
     });
     bridge.includeInReport('room');
   }
@@ -95,72 +171,80 @@
     const speedUnit = unit === 'ft' ? 'ft/s' : 'm/s';
     const volUnit = unit === 'ft' ? 'ft³' : 'm³';
 
-    els.speed.textContent = `${evaluation.speedOfSound} ${speedUnit}`;
+    if (els.speed) els.speed.textContent = `${evaluation.speedOfSound} ${speedUnit}`;
 
     if (evaluation.rt60) {
       const volDisplay =
         unit === 'ft'
           ? (evaluation.rt60.volumeM3 / 0.028316846592).toFixed(1)
           : evaluation.rt60.volumeM3;
-      els.volume.textContent = `${volDisplay} ${volUnit}`;
-      els.sabine.textContent = evaluation.rt60.sabineSec != null ? `${evaluation.rt60.sabineSec} s` : '—';
-      els.eyring.textContent = evaluation.rt60.eyringSec != null ? `${evaluation.rt60.eyringSec} s` : '—';
-      els.rt60Note.textContent =
-        evaluation.rt60.meanAlpha != null
-          ? `Coeficiente medio considerado: ᾱ = ${evaluation.rt60.meanAlpha}.`
-          : 'Completá ᾱ para obtener los tiempos Sabine y Eyring.';
+      if (els.volume) els.volume.textContent = `${volDisplay} ${volUnit}`;
+      if (els.sabine) els.sabine.textContent = evaluation.rt60.sabineSec != null ? `${evaluation.rt60.sabineSec} s` : '—';
+      if (els.eyring) els.eyring.textContent = evaluation.rt60.eyringSec != null ? `${evaluation.rt60.eyringSec} s` : '—';
+      if (els.rt60Note) {
+        els.rt60Note.textContent =
+          evaluation.rt60.meanAlpha != null
+            ? `Coeficiente medio considerado: ᾱ = ${evaluation.rt60.meanAlpha}.`
+            : 'Completá ᾱ para obtener los tiempos Sabine y Eyring.';
+      }
     } else {
-      els.volume.textContent = '—';
-      els.sabine.textContent = '—';
-      els.eyring.textContent = '—';
+      if (els.volume) els.volume.textContent = '—';
+      if (els.sabine) els.sabine.textContent = '—';
+      if (els.eyring) els.eyring.textContent = '—';
     }
 
-    if (!evaluation.modes.length) {
-      els.modes.innerHTML = '<div class="muted">Completá largo, ancho y alto para listar modos.</div>';
-    } else {
-      els.modes.innerHTML = evaluation.modes
-        .slice(0, 15)
-        .map(
-          (m) => `
-          <div class="mode-item">
-            <strong>${m.freqHz} Hz</strong> — Modo ${m.label} <span class="muted">(${m.type})</span>
-          </div>
-        `
-        )
-        .join('');
-    }
-
-    if (!evaluation.boundaries.length) {
-      els.sbir.innerHTML = '<div class="muted">Ingresá distancias a fronteras para ver cancelaciones y refuerzos.</div>';
-    } else {
-      els.sbir.innerHTML = evaluation.boundaries
-        .map((b) => {
-          const nullsText = b.nulls.length ? b.nulls.slice(0, 4).join(' Hz, ') + ' Hz' : '—';
-          const peaksText = b.peaks.length ? b.peaks.slice(0, 4).join(' Hz, ') + ' Hz' : '—';
-          return `
-            <div class="sbir-item">
-              <div><strong>${b.boundary}</strong> (retardo ${b.delayMs} ms)</div>
-              <div class="muted">Valles (cancelación): ${nullsText}</div>
-              <div class="muted">Picos (refuerzo): ${peaksText}</div>
+    if (els.modes) {
+      if (!evaluation.modes.length) {
+        els.modes.innerHTML = '<div class="muted">Completá largo, ancho y alto para listar modos.</div>';
+      } else {
+        els.modes.innerHTML = evaluation.modes
+          .slice(0, 15)
+          .map(
+            (m) => `
+            <div class="mode-item">
+              <strong>${m.freqHz} Hz</strong> — Modo ${m.label} <span class="muted">(${m.type})</span>
             </div>
-          `;
-        })
-        .join('');
+          `
+          )
+          .join('');
+      }
     }
 
-    if (!evaluation.alerts.length) {
-      els.alerts.innerHTML = '<div class="muted">Sin alertas activas con los datos actuales.</div>';
-    } else {
-      els.alerts.innerHTML = evaluation.alerts
-        .map(
-          (a) => `
-          <div class="alert-item ${a.severity}">
-            <div><strong>${a.title}</strong></div>
-            <div class="muted">${a.detail}</div>
-          </div>
-        `
-        )
-        .join('');
+    if (els.sbirOut) {
+      if (!evaluation.boundaries.length) {
+        els.sbirOut.innerHTML = '<div class="muted">Ingresá distancias a fronteras para ver cancelaciones y refuerzos.</div>';
+      } else {
+        els.sbirOut.innerHTML = evaluation.boundaries
+          .map((b) => {
+            const nullsText = b.nulls.length ? b.nulls.slice(0, 4).join(' Hz, ') + ' Hz' : '—';
+            const peaksText = b.peaks.length ? b.peaks.slice(0, 4).join(' Hz, ') + ' Hz' : '—';
+            return `
+              <div class="sbir-item">
+                <div><strong>${b.boundary}</strong> (retardo ${b.delayMs} ms)</div>
+                <div class="muted">Valles (cancelación): ${nullsText}</div>
+                <div class="muted">Picos (refuerzo): ${peaksText}</div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    if (els.alerts) {
+      if (!evaluation.alerts.length) {
+        els.alerts.innerHTML = '<div class="muted">Sin alertas activas con los datos actuales.</div>';
+      } else {
+        els.alerts.innerHTML = evaluation.alerts
+          .map(
+            (a) => `
+            <div class="alert-item ${a.severity}">
+              <div><strong>${a.title}</strong></div>
+              <div class="muted">${a.detail}</div>
+            </div>
+          `
+          )
+          .join('');
+      }
     }
   }
 
@@ -183,13 +267,15 @@
   }
 
   function bindEvents() {
-    els.unit.addEventListener('change', () => {
-      const nextUnit = els.unit.value === 'ft' ? 'ft' : 'm';
-      bridge.setActiveUnit(nextUnit);
-      syncFromBridge();
-    });
+    if (els.unit) {
+      els.unit.addEventListener('change', () => {
+        const nextUnit = els.unit.value === 'ft' ? 'ft' : 'm';
+        bridge.setActiveUnit(nextUnit);
+        syncFromBridge();
+      });
+    }
 
-    [
+    const allInputs = [
       els.temp,
       els.length,
       els.width,
@@ -198,24 +284,35 @@
       els.dFront,
       els.dSide,
       els.dFloorCeil,
-      els.listenDist
-    ].forEach((input) => {
+      els.listenDist,
+      ...Object.values(els.sbir)
+    ].filter(Boolean);
+
+    allInputs.forEach((input) => {
       input.addEventListener('input', recalculateAndRender);
+      input.addEventListener('change', recalculateAndRender);
     });
 
-    els.clearBtn.addEventListener('click', () => {
-      bridge.updateSection('room', {
-        length: null,
-        width: null,
-        height: null,
-        meanAlpha: null,
-        dFront: null,
-        dSide: null,
-        dFloorCeil: null,
-        listenDist: null
+    if (els.clearBtn) {
+      els.clearBtn.addEventListener('click', () => {
+        const clearedSbir = Object.fromEntries(
+          Object.keys(SBIR_FIELD_MAP).map((key) => [key, null])
+        );
+
+        bridge.updateSection('room', {
+          length: null,
+          width: null,
+          height: null,
+          meanAlpha: null,
+          dFront: null,
+          dSide: null,
+          dFloorCeil: null,
+          listenDist: null,
+          ...clearedSbir
+        });
+        syncFromBridge();
       });
-      syncFromBridge();
-    });
+    }
 
     window.addEventListener('storage', (event) => {
       if (event.key === STORAGE_KEY) {
