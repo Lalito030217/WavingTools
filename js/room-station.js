@@ -428,6 +428,7 @@
       ctx.textAlign = 'center';
       ctx.fillText('ESCUCHA', ptLis.px, ptLis.py + 21);
     }
+    console.log('renderRoomPlan:', { length, width, spkX, spkY, lisX, lisY, subActive, subX, subY });
 
     renderPlanMetrics(
       { hasRoom: true, width, spkX, spkY, lisX, lisY, subActive, subX, subY },
