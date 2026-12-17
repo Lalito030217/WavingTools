@@ -1,6 +1,6 @@
 /**
  * WavingTools - Conexión DOM para la Estación de Acústica de Sala.
- * Sincroniza inputs <-> WavingBridge <-> RoomStationEngine.
+ * Sincroniza inputs <-> WavingBridge <-> RoomStationEngine + Planos 2D interactivos.
  */
 (function (window, document) {
   'use strict';
@@ -63,6 +63,7 @@
   const LENGTH_KEYS = ['length', 'width', 'height', ...SBIR_LENGTH_KEYS];
 
   let isSyncing = false;
+  let dragState = null; // { view: 'top' | 'side', target: 'spk' | 'lis' | 'sub' }
 
   const els = {
     unit: document.getElementById('station-unit'),
@@ -82,7 +83,8 @@
     sbir: Object.fromEntries(
       Object.entries(SBIR_FIELD_MAP).map(([key, id]) => [key, document.getElementById(id)])
     ),
-    planCanvas: document.getElementById('room-plan-canvas'),
+    topCanvas: document.getElementById('planTopCanvas'),
+    sideCanvas: document.getElementById('planSideCanvas'),
     planMetrics: document.getElementById('out-plan-metrics'),
     speed: document.getElementById('out-speed'),
     volume: document.getElementById('out-volume'),
@@ -272,8 +274,8 @@
   function prepareHiDpiCanvas(canvas) {
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
-    const cssW = Math.max(280, Math.round(rect.width || canvas.clientWidth || 800));
-    const cssH = Math.max(220, Math.round(rect.height || canvas.clientHeight || 360));
+    const cssW = Math.max(240, Math.round(rect.width || canvas.clientWidth || 440));
+    const cssH = Math.max(180, Math.round(rect.height || canvas.clientHeight || 280));
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
 
     if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
@@ -287,7 +289,7 @@
     return { ctx, w: cssW, h: cssH };
   }
 
-  function getPlanGeometry(unit) {
+  function getRoomGeometry(unit) {
     const num = (el) => {
       const v = parseOptionalNumber(el);
       return Number.isFinite(v) ? v : null;
@@ -295,28 +297,94 @@
 
     const length = num(els.length);
     const width = num(els.width);
+    const height = num(els.height);
     const spkX = num(els.sbir.spkX);
     const spkY = num(els.sbir.spkY);
+    const spkZ = num(els.sbir.spkZ);
     const lisX = num(els.sbir.lisX);
     const lisY = num(els.sbir.lisY);
+    const lisZ = num(els.sbir.lisZ);
+    const deskHeight = num(els.sbir.deskHeight);
     const subMode = els.sbir.subMode ? els.sbir.subMode.value : '';
     const subActive = subMode === 'on';
     const subX = num(els.sbir.subX);
     const subY = num(els.sbir.subY);
     const subDist = num(els.sbir.subDist);
 
-    return { unit, length, width, spkX, spkY, lisX, lisY, subActive, subX, subY, subDist };
+    return {
+      unit,
+      length,
+      width,
+      height,
+      spkX,
+      spkY,
+      spkZ,
+      lisX,
+      lisY,
+      lisZ,
+      deskHeight,
+      subActive,
+      subX,
+      subY,
+      subDist
+    };
+  }
+
+  // Vista superior (Planta): pared frontal en x = 0 (izquierda) -> trasera en x = length (derecha)
+  // Eje vertical del plano: y = 0 (arriba) -> y = width (abajo)
+  function getTopLayout(g, w, h) {
+    const padX = 46;
+    const padY = 34;
+    const scale = Math.min((w - padX * 2) / g.length, (h - padY * 2) / g.width);
+    const roomPxW = g.length * scale;
+    const roomPxH = g.width * scale;
+    const originX = (w - roomPxW) / 2;
+    const originY = (h - roomPxH) / 2;
+
+    const toPx = (x, y) => ({
+      px: originX + x * scale,
+      py: originY + y * scale
+    });
+    const toWorld = (px, py) => ({
+      x: Math.max(0, Math.min(g.length, (px - originX) / scale)),
+      y: Math.max(0, Math.min(g.width, (py - originY) / scale))
+    });
+
+    return { originX, originY, roomPxW, roomPxH, scale, toPx, toWorld };
+  }
+
+  // Vista lateral (Elevación): frente x = 0 (izquierda) -> fondo x = length (derecha)
+  // Eje vertical: piso = 0 (abajo) -> techo = h / height (arriba)
+  function getSideLayout(g, w, h) {
+    const padX = 46;
+    const padY = 34;
+    const scale = Math.min((w - padX * 2) / g.length, (h - padY * 2) / g.height);
+    const roomPxW = g.length * scale;
+    const roomPxH = g.height * scale;
+    const originX = (w - roomPxW) / 2;
+    const floorPxY = (h - roomPxH) / 2 + roomPxH;
+
+    const toPx = (x, z) => ({
+      px: originX + x * scale,
+      py: floorPxY - z * scale
+    });
+    const toWorld = (px, py) => ({
+      x: Math.max(0, Math.min(g.length, (px - originX) / scale)),
+      z: Math.max(0, Math.min(g.height, (floorPxY - py) / scale))
+    });
+
+    return { originX, floorPxY, roomPxW, roomPxH, scale, toPx, toWorld };
   }
 
   function renderPlanMetrics(g) {
     if (!els.planMetrics) return;
-    const { unit, length, width, spkX, spkY, lisX, lisY, subActive, subX, subY, subDist } = g;
+    const { unit, length, width, height, spkX, spkY, spkZ, lisX, lisY, lisZ, deskHeight, subActive, subX, subY, subDist } = g;
 
     if (!(length > 0 && width > 0)) {
       els.planMetrics.innerHTML = `
         <div class="plan-metric-box"><span class="muted">Simetría monitores (L/R)</span><strong>Completá Lx y Ly</strong></div>
         <div class="plan-metric-box"><span class="muted">Simetría escucha (eje central)</span><strong>—</strong></div>
-        <div class="plan-metric-box"><span class="muted">Distancias reales a paredes</span><strong>—</strong></div>
+        <div class="plan-metric-box"><span class="muted">Distancias reales y alturas</span><strong>—</strong></div>
         <div class="plan-metric-box"><span class="muted">Triángulo estéreo</span><strong>—</strong></div>
       `;
       return;
@@ -340,25 +408,26 @@
       lisSymText = `${side} (${formatNum(Math.abs(dev), 2)} ${unit} del eje)`;
     }
 
-    const wallItems = [];
+    const items = [];
     if (Number.isFinite(spkX)) {
-      wallItems.push(`Spk frente: ${formatNum(spkX, 2)} · fondo: ${formatNum(Math.max(0, length - spkX), 2)} ${unit}`);
-    }
-    if (Number.isFinite(spkY)) {
-      wallItems.push(`Spk izq/der: ${formatNum(spkY, 2)} / ${formatNum(Math.max(0, width - spkY), 2)} ${unit}`);
+      items.push(`Spk X: ${formatNum(spkX, 2)} · fondo: ${formatNum(Math.max(0, length - spkX), 2)} ${unit}`);
     }
     if (Number.isFinite(lisX)) {
-      wallItems.push(`Oyente frente: ${formatNum(lisX, 2)} · fondo: ${formatNum(Math.max(0, length - lisX), 2)} ${unit}`);
+      items.push(`Oyente X: ${formatNum(lisX, 2)} ${unit}`);
     }
+    if (Number.isFinite(spkZ)) items.push(`Woofer Z: ${formatNum(spkZ, 2)} ${unit}`);
+    if (Number.isFinite(lisZ)) items.push(`Oído Z: ${formatNum(lisZ, 2)} ${unit}`);
+    if (Number.isFinite(deskHeight)) items.push(`Desk: ${formatNum(deskHeight, 2)} ${unit}`);
+    if (Number.isFinite(height)) items.push(`Techo h: ${formatNum(height, 2)} ${unit}`);
     if (subActive) {
       if (Number.isFinite(subX) && Number.isFinite(subY)) {
-        wallItems.push(`Sub (${formatNum(subX, 2)}, ${formatNum(subY, 2)}) ${unit}`);
+        items.push(`Sub (${formatNum(subX, 2)}, ${formatNum(subY, 2)}) ${unit}`);
       }
       if (Number.isFinite(subDist)) {
-        wallItems.push(`Sub a pared: ${formatNum(subDist, 2)} ${unit}`);
+        items.push(`Sub pared: ${formatNum(subDist, 2)} ${unit}`);
       }
     }
-    const wallsText = wallItems.length ? wallItems.join(' · ') : 'Sin coordenadas aún';
+    const wallsText = items.length ? items.join(' · ') : 'Arrastrá puntos o completá campos';
 
     let triText = '—';
     if (Number.isFinite(spkX) && Number.isFinite(spkY) && Number.isFinite(lisX) && Number.isFinite(lisY)) {
@@ -372,103 +441,58 @@
     els.planMetrics.innerHTML = `
       <div class="plan-metric-box"><span class="muted">Simetría monitores (L/R)</span><strong>${spkSymText}</strong></div>
       <div class="plan-metric-box"><span class="muted">Simetría escucha (eje central)</span><strong>${lisSymText}</strong></div>
-      <div class="plan-metric-box"><span class="muted">Distancias reales a paredes</span><strong>${wallsText}</strong></div>
+      <div class="plan-metric-box"><span class="muted">Distancias reales y alturas</span><strong>${wallsText}</strong></div>
       <div class="plan-metric-box"><span class="muted">Triángulo estéreo</span><strong>${triText}</strong></div>
     `;
   }
 
-  function renderRoomPlan(unit) {
-    const setup = prepareHiDpiCanvas(els.planCanvas);
+  function renderTopPlan(g) {
+    const setup = prepareHiDpiCanvas(els.topCanvas);
     if (!setup) return;
     const { ctx, w, h } = setup;
     ctx.clearRect(0, 0, w, h);
 
-    const g = getPlanGeometry(unit);
-    renderPlanMetrics(g);
-
     if (!(g.length > 0 && g.width > 0)) {
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '600 13px system-ui, sans-serif';
+      ctx.font = '600 12px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Completá Largo (Lx) y Ancho (Ly) de la sala para dibujar la planta 2D.', w / 2, h / 2);
+      ctx.fillText('Completá Largo (Lx) y Ancho (Ly) para la vista superior.', w / 2, h / 2);
       return;
     }
 
-    const padX = 64;
-    const padY = 48;
-    const scale = Math.min((w - padX * 2) / g.length, (h - padY * 2) / g.width);
-    const roomPxW = g.length * scale;
-    const roomPxH = g.width * scale;
-    const originX = (w - roomPxW) / 2;
-    const originY = (h - roomPxH) / 2;
+    const lay = getTopLayout(g, w, h);
+    const centerY = lay.originY + (g.width / 2) * lay.scale;
 
-    const toPx = (x, y) => ({
-      px: originX + x * scale,
-      py: originY + y * scale
-    });
-
-    // Eje central longitudinal
-    const centerY = originY + (g.width / 2) * scale;
     ctx.save();
     ctx.setLineDash([5, 5]);
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
     ctx.beginPath();
-    ctx.moveTo(originX - 10, centerY);
-    ctx.lineTo(originX + roomPxW + 10, centerY);
+    ctx.moveTo(lay.originX, centerY);
+    ctx.lineTo(lay.originX + lay.roomPxW, centerY);
     ctx.stroke();
     ctx.restore();
 
-    // Rectángulo de la sala
     ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(originX, originY, roomPxW, roomPxH);
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(lay.originX, lay.originY, lay.roomPxW, lay.roomPxH);
 
-    // Etiquetas de paredes
     ctx.fillStyle = '#94a3b8';
-    ctx.font = '600 11px system-ui, sans-serif';
+    ctx.font = '600 10px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`Frente (x = 0) · Lx = ${formatNum(g.length, 2)} ${unit}`, originX + roomPxW / 2, originY - 12);
-    ctx.fillText(`Fondo (x = ${formatNum(g.length, 2)} ${unit})`, originX + roomPxW / 2, originY + roomPxH + 18);
-
-    ctx.save();
-    ctx.translate(originX - 16, originY + roomPxH / 2);
-    ctx.rotate(-Math.PI / 2);
-    ctx.fillText(`Izq (y = 0) · Ly = ${formatNum(g.width, 2)} ${unit}`, 0, 0);
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(originX + roomPxW + 18, originY + roomPxH / 2);
-    ctx.rotate(Math.PI / 2);
-    ctx.fillText(`Der (y = ${formatNum(g.width, 2)} ${unit})`, 0, 0);
-    ctx.restore();
+    ctx.fillText(`Frente x = 0`, lay.originX + lay.roomPxW / 2, lay.originY - 10);
+    ctx.fillText(`Fondo x = ${formatNum(g.length, 2)} ${g.unit}`, lay.originX + lay.roomPxW / 2, lay.originY + lay.roomPxH + 15);
 
     const hasSpk = Number.isFinite(g.spkX) && Number.isFinite(g.spkY);
     const hasLis = Number.isFinite(g.lisX) && Number.isFinite(g.lisY);
+    const ptL = hasSpk ? lay.toPx(g.spkX, g.spkY) : null;
+    const ptR = hasSpk ? lay.toPx(g.spkX, Math.max(0, g.width - g.spkY)) : null;
+    const ptLis = hasLis ? lay.toPx(g.lisX, g.lisY) : null;
 
-    const ptL = hasSpk ? toPx(g.spkX, g.spkY) : null;
-    const ptR = hasSpk ? toPx(g.spkX, Math.max(0, g.width - g.spkY)) : null;
-    const ptLis = hasLis ? toPx(g.lisX, g.lisY) : null;
-
-    // Líneas de distancia a paredes para monitor L (como referencia visual)
-    if (ptL) {
-      ctx.save();
-      ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-      ctx.beginPath();
-      ctx.moveTo(originX, ptL.py);
-      ctx.lineTo(ptL.px, ptL.py);
-      ctx.moveTo(ptL.px, originY);
-      ctx.lineTo(ptL.px, ptL.py);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Triángulo estéreo
     if (ptL && ptR && ptLis) {
       ctx.save();
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.09)';
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
-      ctx.lineWidth = 1.6;
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.10)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.8)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(ptL.px, ptL.py);
       ctx.lineTo(ptR.px, ptR.py);
@@ -479,56 +503,234 @@
       ctx.restore();
     }
 
-    // Subwoofer activo
     if (g.subActive && Number.isFinite(g.subX) && Number.isFinite(g.subY)) {
-      const ptSub = toPx(g.subX, g.subY);
+      const ptSub = lay.toPx(g.subX, g.subY);
       ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
       ctx.strokeStyle = '#f59e0b';
       ctx.lineWidth = 2;
-      ctx.fillRect(ptSub.px - 8, ptSub.py - 8, 16, 16);
-      ctx.strokeRect(ptSub.px - 8, ptSub.py - 8, 16, 16);
+      ctx.fillRect(ptSub.px - 7, ptSub.py - 7, 14, 14);
+      ctx.strokeRect(ptSub.px - 7, ptSub.py - 7, 14, 14);
       ctx.fillStyle = '#fbbf24';
-      ctx.font = '700 11px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('SUB', ptSub.px, ptSub.py - 12);
+      ctx.font = '700 10px system-ui, sans-serif';
+      ctx.fillText('SUB', ptSub.px, ptSub.py - 11);
     }
 
-    // Monitores L y R
     if (ptL && ptR) {
       [
-        { pt: ptL, label: 'MON L' },
-        { pt: ptR, label: 'MON R' }
+        { pt: ptL, label: 'L' },
+        { pt: ptR, label: 'R' }
       ].forEach(({ pt, label }) => {
         ctx.beginPath();
-        ctx.arc(pt.px, pt.py, 7.5, 0, Math.PI * 2);
+        ctx.arc(pt.px, pt.py, 7, 0, Math.PI * 2);
         ctx.fillStyle = '#38bdf8';
         ctx.fill();
-        ctx.lineWidth = 2;
         ctx.strokeStyle = '#082f49';
+        ctx.lineWidth = 1.5;
         ctx.stroke();
-
         ctx.fillStyle = '#e0f2fe';
-        ctx.font = '700 11px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(label, pt.px, pt.py - 12);
+        ctx.font = '700 10px system-ui, sans-serif';
+        ctx.fillText(label, pt.px, pt.py - 10);
       });
     }
 
-    // Punto de escucha
     if (ptLis) {
       ctx.beginPath();
-      ctx.arc(ptLis.px, ptLis.py, 7.5, 0, Math.PI * 2);
+      ctx.arc(ptLis.px, ptLis.py, 7, 0, Math.PI * 2);
       ctx.fillStyle = '#22c55e';
       ctx.fill();
-      ctx.lineWidth = 2;
       ctx.strokeStyle = '#052e16';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
-
       ctx.fillStyle = '#bbf7d0';
-      ctx.font = '700 11px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('ESCUCHA', ptLis.px, ptLis.py + 20);
+      ctx.font = '700 10px system-ui, sans-serif';
+      ctx.fillText('OÍDO', ptLis.px, ptLis.py + 18);
     }
+  }
+
+  function renderSidePlan(g) {
+    const setup = prepareHiDpiCanvas(els.sideCanvas);
+    if (!setup) return;
+    const { ctx, w, h } = setup;
+    ctx.clearRect(0, 0, w, h);
+
+    if (!(g.length > 0 && g.height > 0)) {
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 12px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Completá Largo (Lx) y Alto (Lz) para la vista lateral (0 a h).', w / 2, h / 2);
+      return;
+    }
+
+    const lay = getSideLayout(g, w, h);
+    const topPxY = lay.floorPxY - lay.roomPxH;
+
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(lay.originX, topPxY, lay.roomPxW, lay.roomPxH);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Techo y = h (${formatNum(g.height, 2)} ${g.unit})`, lay.originX + lay.roomPxW / 2, topPxY - 10);
+    ctx.fillText(`Piso y = 0 · Frente x = 0 → Fondo x = ${formatNum(g.length, 2)} ${g.unit}`, lay.originX + lay.roomPxW / 2, lay.floorPxY + 15);
+
+    if (Number.isFinite(g.deskHeight) && g.deskHeight > 0 && g.deskHeight < g.height) {
+      const deskPy = lay.floorPxY - g.deskHeight * lay.scale;
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = '#a855f7';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(lay.originX, deskPy);
+      ctx.lineTo(lay.originX + lay.roomPxW, deskPy);
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#d8b4fe';
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`Desk ${formatNum(g.deskHeight, 2)}`, lay.originX + lay.roomPxW - 6, deskPy - 4);
+      ctx.textAlign = 'center';
+    }
+
+    if (Number.isFinite(g.spkX) && Number.isFinite(g.spkZ)) {
+      const ptSpk = lay.toPx(g.spkX, g.spkZ);
+      ctx.beginPath();
+      ctx.arc(ptSpk.px, ptSpk.py, 7, 0, Math.PI * 2);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fill();
+      ctx.strokeStyle = '#082f49';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = '700 10px system-ui, sans-serif';
+      ctx.fillText(`SPK (${formatNum(g.spkX, 2)}, ${formatNum(g.spkZ, 2)})`, ptSpk.px, ptSpk.py - 11);
+    }
+
+    if (Number.isFinite(g.lisX) && Number.isFinite(g.lisZ)) {
+      const ptLis = lay.toPx(g.lisX, g.lisZ);
+      ctx.beginPath();
+      ctx.arc(ptLis.px, ptLis.py, 7, 0, Math.PI * 2);
+      ctx.fillStyle = '#22c55e';
+      ctx.fill();
+      ctx.strokeStyle = '#052e16';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#bbf7d0';
+      ctx.font = '700 10px system-ui, sans-serif';
+      ctx.fillText(`OÍDO (${formatNum(g.lisX, 2)}, ${formatNum(g.lisZ, 2)})`, ptLis.px, ptLis.py + 18);
+    }
+  }
+
+  function renderBothPlans(unit) {
+    const g = getRoomGeometry(unit);
+    renderPlanMetrics(g);
+    renderTopPlan(g);
+    renderSidePlan(g);
+  }
+
+  function applyDragToInputs(view, target, clientX, clientY) {
+    const unit = els.unit && els.unit.value === 'ft' ? 'ft' : 'm';
+    const g = getRoomGeometry(unit);
+    const canvas = view === 'top' ? els.topCanvas : els.sideCanvas;
+    if (!canvas) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    const roundCoord = (v) => Number(Math.max(0, v).toFixed(2));
+
+    if (view === 'top' && g.length > 0 && g.width > 0) {
+      const lay = getTopLayout(g, rect.width, rect.height);
+      const wPos = lay.toWorld(px, py);
+      const xStr = formatNum(roundCoord(wPos.x), 2);
+      const yStr = formatNum(roundCoord(wPos.y), 2);
+
+      if (target === 'spk') {
+        if (els.sbir.spkX) els.sbir.spkX.value = xStr;
+        if (els.sbir.spkY) els.sbir.spkY.value = yStr;
+      } else if (target === 'lis') {
+        if (els.sbir.lisX) els.sbir.lisX.value = xStr;
+        if (els.sbir.lisY) els.sbir.lisY.value = yStr;
+      } else if (target === 'sub') {
+        if (els.sbir.subX) els.sbir.subX.value = xStr;
+        if (els.sbir.subY) els.sbir.subY.value = yStr;
+      }
+      evaluateCurrent();
+    }
+
+    if (view === 'side' && g.length > 0 && g.height > 0) {
+      const lay = getSideLayout(g, rect.width, rect.height);
+      const wPos = lay.toWorld(px, py);
+      const xStr = formatNum(roundCoord(wPos.x), 2);
+      const zStr = formatNum(roundCoord(wPos.z), 2);
+
+      if (target === 'spk') {
+        if (els.sbir.spkX) els.sbir.spkX.value = xStr;
+        if (els.sbir.spkZ) els.sbir.spkZ.value = zStr;
+      } else if (target === 'lis') {
+        if (els.sbir.lisX) els.sbir.lisX.value = xStr;
+        if (els.sbir.lisZ) els.sbir.lisZ.value = zStr;
+      }
+      evaluateCurrent();
+    }
+  }
+
+  function bindCanvasDrag(canvas, view) {
+    if (!canvas) return;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const unit = els.unit && els.unit.value === 'ft' ? 'ft' : 'm';
+      const g = getRoomGeometry(unit);
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+
+      const candidates = [];
+
+      if (view === 'top' && g.length > 0 && g.width > 0) {
+        const lay = getTopLayout(g, rect.width, rect.height);
+        if (Number.isFinite(g.spkX) && Number.isFinite(g.spkY)) {
+          const p = lay.toPx(g.spkX, g.spkY);
+          candidates.push({ target: 'spk', dist: Math.hypot(px - p.px, py - p.py) });
+        }
+        if (Number.isFinite(g.lisX) && Number.isFinite(g.lisY)) {
+          const p = lay.toPx(g.lisX, g.lisY);
+          candidates.push({ target: 'lis', dist: Math.hypot(px - p.px, py - p.py) });
+        }
+        if (g.subActive && Number.isFinite(g.subX) && Number.isFinite(g.subY)) {
+          const p = lay.toPx(g.subX, g.subY);
+          candidates.push({ target: 'sub', dist: Math.hypot(px - p.px, py - p.py) });
+        }
+      } else if (view === 'side' && g.length > 0 && g.height > 0) {
+        const lay = getSideLayout(g, rect.width, rect.height);
+        if (Number.isFinite(g.spkX) && Number.isFinite(g.spkZ)) {
+          const p = lay.toPx(g.spkX, g.spkZ);
+          candidates.push({ target: 'spk', dist: Math.hypot(px - p.px, py - p.py) });
+        }
+        if (Number.isFinite(g.lisX) && Number.isFinite(g.lisZ)) {
+          const p = lay.toPx(g.lisX, g.lisZ);
+          candidates.push({ target: 'lis', dist: Math.hypot(px - p.px, py - p.py) });
+        }
+      }
+
+      candidates.sort((a, b) => a.dist - b.dist);
+      if (candidates[0] && candidates[0].dist <= 22) {
+        dragState = { view, target: candidates[0].target };
+        canvas.setPointerCapture(e.pointerId);
+        applyDragToInputs(view, candidates[0].target, e.clientX, e.clientY);
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragState || dragState.view !== view) return;
+      applyDragToInputs(view, dragState.target, e.clientX, e.clientY);
+    });
+
+    const stopDrag = () => {
+      dragState = null;
+    };
+    canvas.addEventListener('pointerup', stopDrag);
+    canvas.addEventListener('pointercancel', stopDrag);
   }
 
   function renderResults(evaluation, summary) {
@@ -619,7 +821,7 @@
       }
     }
 
-    renderRoomPlan(unit);
+    renderBothPlans(unit);
   }
 
   function evaluateCurrent() {
@@ -732,6 +934,9 @@
       el.addEventListener('change', evaluateCurrent);
     });
 
+    bindCanvasDrag(els.topCanvas, 'top');
+    bindCanvasDrag(els.sideCanvas, 'side');
+
     if (els.clearBtn) {
       els.clearBtn.addEventListener('click', () => {
         const clearedSbir = Object.fromEntries(
@@ -764,7 +969,7 @@
 
     window.addEventListener('resize', () => {
       const unit = els.unit && els.unit.value === 'ft' ? 'ft' : 'm';
-      renderRoomPlan(unit);
+      renderBothPlans(unit);
     });
   }
 
