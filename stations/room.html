@@ -268,7 +268,88 @@
         <button id="btn-clear-room" type="button">Limpiar sala</button>
       </div>
     </header>
+<section class="grid">
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>Caja única: Recinto, temperatura y superficies (RT60)</h2>
 
+    <div class="fields">
+      <label>
+        <span>Largo / Length Lx (<span class="unit-label">m</span>)</span>
+        <input id="inp-length" type="number" step="0.05" min="0.1" placeholder="Ej. 5.50" />
+      </label>
+      <label>
+        <span>Ancho / Width Ly (<span class="unit-label">m</span>)</span>
+        <input id="inp-width" type="number" step="0.05" min="0.1" placeholder="Ej. 4.20" />
+      </label>
+      <label>
+        <span>Alto / Height Lz (<span class="unit-label">m</span>)</span>
+        <input id="inp-height" type="number" step="0.05" min="0.1" placeholder="Ej. 2.80" />
+      </label>
+      <label>
+        <span>Temperatura (°C)</span>
+        <input id="inp-temp" type="number" step="0.5" value="20" />
+      </label>
+    </div>
+
+    <hr style="border: 0; border-top: 1px solid var(--border); margin: 1rem 0;" />
+
+    <div class="fields" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+      <div>
+        <label>
+          <span>Tipo de paredes</span>
+          <select id="sel-mat-walls" data-surface="walls">
+            <option value="">Personalizado / Manual</option>
+            <option value="0.04">Yeso / Mampostería (~0.04)</option>
+            <option value="0.10">Madera machimbrada (~0.10)</option>
+            <option value="0.55">Panel acústico poroso (~0.55)</option>
+            <option value="0.03">Vidrio / Ventanales (~0.03)</option>
+          </select>
+        </label>
+        <label style="margin-top: 0.5rem;">
+          <span>α Paredes (0–0.99)</span>
+          <input id="inp-alpha-walls" type="number" step="0.01" min="0.01" max="0.99" placeholder="Ej. 0.08" />
+        </label>
+      </div>
+
+      <div>
+        <label>
+          <span>Tipo de piso</span>
+          <select id="sel-mat-floor" data-surface="floor">
+            <option value="">Personalizado / Manual</option>
+            <option value="0.02">Porcelanato / Hormigón (~0.02)</option>
+            <option value="0.08">Madera / Flotante (~0.08)</option>
+            <option value="0.25">Alfombra / Moqueta (~0.25)</option>
+          </select>
+        </label>
+        <label style="margin-top: 0.5rem;">
+          <span>α Piso (0–0.99)</span>
+          <input id="inp-alpha-floor" type="number" step="0.01" min="0.01" max="0.99" placeholder="Ej. 0.08" />
+        </label>
+      </div>
+
+      <div>
+        <label>
+          <span>Tipo de techo</span>
+          <select id="sel-mat-ceiling" data-surface="ceiling">
+            <option value="">Personalizado / Manual</option>
+            <option value="0.05">Yeso / Losa (~0.05)</option>
+            <option value="0.12">Madera / Listones (~0.12)</option>
+            <option value="0.70">Cielorraso acústico (~0.70)</option>
+          </select>
+        </label>
+        <label style="margin-top: 0.5rem;">
+          <span>α Techo (0–0.99)</span>
+          <input id="inp-alpha-ceiling" type="number" step="0.01" min="0.01" max="0.99" placeholder="Ej. 0.20" />
+        </label>
+      </div>
+    </div>
+
+    <div class="kpi-row" style="margin-top: 1rem;">
+      <div class="kpi">α promedio ponderado (ᾱ): <strong id="out-alpha-weighted">—</strong></div>
+      <div class="kpi">Áreas (Paredes / Piso / Techo): <strong id="out-areas-summary">—</strong></div>
+    </div>
+  </div>
+</section>
     
 <section class="grid">
   <div class="card">
