@@ -388,13 +388,23 @@
 
     <section class="grid">
       <div class="card card-full">
-        <h2>Planta 2D en vivo (vista superior Lx × Ly)</h2>
-        <canvas id="room-plan-canvas" class="plan-canvas"></canvas>
+        <h2>Planos 2D interactivos (Planta superior y Elevación lateral)</h2>
+        <div class="two-col-canvas">
+          <div class="canvas-box">
+            <div class="canvas-caption">Vista superior (Planta): Frente x = 0 → Fondo x = Lx · Ancho Ly — Arrastrá Monitores, Escucha o Sub</div>
+            <canvas id="planTopCanvas" class="plan-canvas"></canvas>
+          </div>
+          <div class="canvas-box">
+            <div class="canvas-caption">Vista lateral (Elevación): Piso = 0 → Techo = h (Lz) · Frente x = 0 → Fondo x = Lx — Arrastrá Monitor o Escucha</div>
+            <canvas id="planSideCanvas" class="plan-canvas"></canvas>
+          </div>
+        </div>
         <div class="plan-legend">
-          <span><i class="swatch" style="background:var(--accent)"></i>Monitores L / R</span>
-          <span><i class="swatch" style="background:var(--ok)"></i>Punto de escucha</span>
+          <span><i class="swatch" style="background:var(--accent)"></i>Monitores L / R (y altura Z)</span>
+          <span><i class="swatch" style="background:var(--ok)"></i>Punto de escucha / Oído</span>
           <span><i class="swatch" style="background:rgba(56,189,248,0.6)"></i>Triángulo estéreo</span>
           <span><i class="swatch" style="background:var(--sub)"></i>Subwoofer (si está activo)</span>
+          <span><i class="swatch" style="background:#a855f7"></i>Plano escritorio / consola</span>
         </div>
         <div id="out-plan-metrics" class="plan-metrics">
           <div class="plan-metric-box">
@@ -406,7 +416,7 @@
             <strong>—</strong>
           </div>
           <div class="plan-metric-box">
-            <span class="muted">Distancias reales a paredes</span>
+            <span class="muted">Distancias reales y alturas</span>
             <strong>—</strong>
           </div>
           <div class="plan-metric-box">
