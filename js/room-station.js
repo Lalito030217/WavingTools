@@ -68,6 +68,78 @@
     sbir: Object.fromEntries(
       Object.entries(SBIR_FIELD_MAP).map(([key, id]) => [key, document.getElementById(id)])
     ),
+    const MATERIALS = [
+    { id: 'drywall', alpha: 0.05, label: 'Yeso / Durlock pintado (α ≈ 0,05)' },
+    { id: 'concrete', alpha: 0.03, label: 'Hormigón / Ladrillo visto (α ≈ 0,03)' },
+    { id: 'glass', alpha: 0.04, label: 'Vidrio / Ventanal (α ≈ 0,04)' },
+    { id: 'wood', alpha: 0.10, label: 'Madera / Parquet (α ≈ 0,10)' },
+    { id: 'carpet', alpha: 0.25, label: 'Alfombra / Moqueta (α ≈ 0,25)' },
+    { id: 'act_ceil', alpha: 0.55, label: 'Cielorraso acústico (α ≈ 0,55)' },
+    { id: 'foam_50', alpha: 0.65, label: 'Espuma / Lana 50 mm (α ≈ 0,65)' },
+    { id: 'bass_100', alpha: 0.85, label: 'Absorbente / Trampa 100 mm (α ≈ 0,85)' }
+  ];
+
+  const ROOM_TARGETS = {
+    studio: 0.35,
+    cinema: 0.45,
+    office: 0.60,
+    classroom: 0.75,
+    rehearsal: 0.65
+  };
+
+  function getMaterialAlpha(matId, fallback = 0.05) {
+    const found = MATERIALS.find((m) => m.id === matId);
+    return found ? found.alpha : fallback;
+  }
+
+  function populateMaterialSelect(selectEl, defaultId) {
+    if (!selectEl) return;
+    selectEl.innerHTML = MATERIALS.map(
+      (m) => `<option value="${m.id}">${m.label}</option>`
+    ).join('');
+    selectEl.value = defaultId;
+  }
+
+  function computeRt60FromSurfaces({ lengthM, widthM, heightM, wallsMat, ceilMat, floorMat }) {
+    if (!(lengthM > 0 && widthM > 0 && heightM > 0)) {
+      return null;
+    }
+
+    const volumeM3 = lengthM * widthM * heightM;
+    const areaFloorM2 = lengthM * widthM;
+    const areaCeilM2 = lengthM * widthM;
+    const areaWallsM2 = 2 * (lengthM + widthM) * heightM;
+    const totalAreaM2 = areaWallsM2 + areaCeilM2 + areaFloorM2;
+
+    const aWalls = getMaterialAlpha(wallsMat, 0.05);
+    const aCeil = getMaterialAlpha(ceilMat, 0.25);
+    const aFloor = getMaterialAlpha(floorMat, 0.10);
+
+    const sabinsWalls = areaWallsM2 * aWalls;
+    const sabinsCeil = areaCeilM2 * aCeil;
+    const sabinsFloor = areaFloorM2 * aFloor;
+    const totalSabins = sabinsWalls + sabinsCeil + sabinsFloor;
+
+    const meanAlpha = totalAreaM2 > 0 ? totalSabins / totalAreaM2 : 0;
+    const sabineSec = totalSabins > 0 ? (0.161 * volumeM3) / totalSabins : null;
+    const eyringDenom = -totalAreaM2 * Math.log(Math.max(0.0001, 1 - Math.min(0.9999, meanAlpha)));
+    const eyringSec = eyringDenom > 0 ? (0.161 * volumeM3) / eyringDenom : null;
+
+    return {
+      volumeM3,
+      totalAreaM2,
+      areaWallsM2,
+      areaCeilM2,
+      areaFloorM2,
+      aWalls,
+      aCeil,
+      aFloor,
+      totalSabins,
+      meanAlpha,
+      sabineSec,
+      eyringSec
+    };
+  }
     elevCanvas: document.getElementById('room-elev-canvas')
     planCanvas: document.getElementById('room-plan-canvas'),
     planMetrics: document.getElementById('out-plan-metrics'),
