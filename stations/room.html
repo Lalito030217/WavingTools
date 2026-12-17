@@ -293,6 +293,17 @@
     <div class="fields" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
       <div>
         <label>
+          <span data-i18n="rt.roomType">Room Type Target & Tolerance</span>
+          <select id="roomTypeSelect">
+            <option value="studio" selected data-i18n="rt.type.studio">Recording / Control Studio (~0.35 s)</option>
+            <option value="cinema" data-i18n="rt.type.cinema">Home Cinema (~0.45 s)</option>
+            <option value="office" data-i18n="rt.type.office">Office / Meeting (~0.60 s)</option>
+            <option value="classroom" data-i18n="rt.type.classroom">Classroom / Lecture (~0.75 s)</option>
+            <option value="rehearsal" data-i18n="rt.type.rehearsal">Rehearsal Room (~0.65 s)</option>
+            <option value="custom" data-i18n="rt.type.custom">Custom Target (s)</option>
+          </select>
+        </label>
+        <label>
           <span>Tipo de paredes</span>
           <select id="sel-mat-walls" data-surface="walls">
             <option value="">Personalizado / Manual</option>
