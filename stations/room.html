@@ -303,15 +303,10 @@
           <option value="custom" data-i18n="rt.type.custom">Custom Target (s)</option>
         </select>
       </label>
-        <label>
-          <span>Tipo de paredes</span>
-          <select id="sel-mat-walls" data-surface="walls">
-            <option value="">Personalizado / Manual</option>
-            <option value="0.04">Yeso / Mampostería (~0.04)</option>
-            <option value="0.10">Madera machimbrada (~0.10)</option>
-            <option value="0.55">Panel acústico poroso (~0.55)</option>
-            <option value="0.03">Vidrio / Ventanales (~0.03)</option>
-          </select>
+      <label>
+          <span data-i18n="rt.wallsMat">Walls Material</span>
+          <select id="wallsMatSelect"></select>
+          <span class="alpha-hint" id="wallsAlphaHint">α = 0.05</span>
         </label>
         <label style="margin-top: 0.5rem;">
           <span>α Paredes (0–0.99)</span>
