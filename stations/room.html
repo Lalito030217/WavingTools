@@ -16,7 +16,7 @@
       --info: #60a5fa;
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -54,8 +54,9 @@
 
     .controls-inline {
       display: flex;
-      gap: 0.5rem;
-      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: flex-end;
     }
 
     .grid {
@@ -72,6 +73,10 @@
       padding: 1rem;
     }
 
+    .card-full {
+      grid-column: 1 / -1;
+    }
+
     .card h2 {
       margin: 0 0 0.75rem;
       font-size: 1.1rem;
@@ -79,8 +84,20 @@
 
     .fields {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 0.75rem;
+    }
+
+    .surfaces-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .divider {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 1rem 0;
     }
 
     label {
@@ -110,18 +127,16 @@
       background: #1e293b;
     }
 
-    button.primary {
-      background: var(--accent);
-      color: #082f49;
+    button:hover {
       border-color: var(--accent);
-      font-weight: 600;
     }
 
     .kpi-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 1rem;
-      margin-bottom: 0.75rem;
+      gap: 1.15rem;
+      margin-top: 0.85rem;
+      margin-bottom: 0.5rem;
       font-size: 0.95rem;
     }
 
@@ -153,96 +168,7 @@
 
     .muted {
       color: var(--muted);
-      font-size: 0.85rem;
-    }
-    .canvas-card {
-      grid-column: 1 / -1;
-    }
-
-    .room-canvas-wrap {
-      background: #090f1d;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.5rem;
-      overflow: hidden;
-    }
-
-    #room-plan-canvas {
-      display: block;
-      width: 100%;
-      height: auto;
-      aspect-ratio: 16 / 9;
-      max-height: 430px;
-    }
-
-    .plan-legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.85rem 1.25rem;
-      margin-top: 0.65rem;
       font-size: 0.82rem;
-      color: var(--muted);
-    }
-
-    .plan-legend span {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-    }
-
-    .swatch {
-      width: 10px;
-      height: 10px;
-      border-radius: 2px;
-      display: inline-block;
-    }
-
-    .plan-metrics {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 0.6rem;
-      margin-top: 0.75rem;
-    }
-
-    .plan-metric-box {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.55rem 0.7rem;
-      font-size: 0.84rem;
-    }
-
-    .plan-metric-box strong {
-      color: var(--text);
-      display: block;
-      font-size: 0.92rem;
-    }
-    .dual-canvas-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
-      gap: 1rem;
-      margin-bottom: 1.5rem;
-    }
-
-    .station-canvas {
-      display: block;
-      width: 100%;
-      height: 360px;
-      background: #090f1d;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      cursor: grab;
-      touch-action: none;
-    }
-
-    .station-canvas:active {
-      cursor: grabbing;
-    }
-
-    .canvas-hint {
-      margin-top: 0.45rem;
-      font-size: 0.8rem;
-      color: var(--muted);
     }
   </style>
 </head>
@@ -251,169 +177,91 @@
     <header class="topbar">
       <div>
         <h1>Estación de Acústica de Sala</h1>
-        <p>Modos propios, RT60 (Sabine y Eyring) y SBIR con estado compartido de sesión.</p>
+        <p>Caja única de recinto, superficies y temperatura sincronizada con WavingBridge.</p>
       </div>
       <div class="controls-inline">
         <label>
-          Unidad
+          <span>Unidad</span>
           <select id="station-unit">
             <option value="m">Metros (m)</option>
             <option value="ft">Pies (ft)</option>
           </select>
         </label>
-        
+        <label>
+          <span>Temperatura (°C)</span>
+          <input id="station-temp" type="number" step="0.5" value="20" />
+        </label>
         <button id="btn-clear-room" type="button">Limpiar sala</button>
       </div>
     </header>
-    <section class="grid">
-  <div class="card" style="grid-column: 1 / -1;">
-    <h2>Recinto, temperatura y superficies (RT60)</h2>
-
-    <div class="fields" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
-      <label>
-        <span>Largo / Length Lx (<span class="unit-label">m</span>)</span>
-        <input id="inp-length" type="number" step="0.05" min="0.1" placeholder="Ej. 5.50" />
-      </label>
-      <label>
-        <span>Ancho / Width Ly (<span class="unit-label">m</span>)</span>
-        <input id="inp-width" type="number" step="0.05" min="0.1" placeholder="Ej. 4.20" />
-      </label>
-      <label>
-        <span>Alto / Height Lz (<span class="unit-label">m</span>)</span>
-        <input id="inp-height" type="number" step="0.05" min="0.1" placeholder="Ej. 2.80" />
-      </label>
-      <label>
-        <span>Temperatura (°C)</span>
-        <input id="station-temp" type="number" step="0.5" value="20" />
-      </label>
-      <label>
-        <span>Tipo de sala (objetivo RT60)</span>
-        <select id="inp-room-type">
-          <option value="studio">Estudio / Control (~0,35 s)</option>
-          <option value="cinema">Home Cinema (~0,45 s)</option>
-          <option value="office">Oficina / Reunión (~0,60 s)</option>
-          <option value="classroom">Aula / Auditorio (~0,75 s)</option>
-          <option value="rehearsal">Sala de ensayo (~0,65 s)</option>
-          <option value="custom">Objetivo personalizado</option>
-        </select>
-      </label>
-      <label>
-        <span>RT60 objetivo (s)</span>
-        <input id="inp-target-rt" type="number" step="0.05" min="0.1" max="4.0" value="0.35" />
-      </label>
-    </div>
-
-    <hr style="border: 0; border-top: 1px solid var(--border); margin: 1rem 0;" />
-
-    <div class="fields" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
-      <label>
-        <span>Material de muros / paredes</span>
-        <select id="sel-walls-mat"></select>
-        <span class="muted" id="hint-walls-alpha">α = —</span>
-      </label>
-      <label>
-        <span>Material de techo</span>
-        <select id="sel-ceil-mat"></select>
-        <span class="muted" id="hint-ceil-alpha">α = —</span>
-      </label>
-      <label>
-        <span>Material de piso</span>
-        <select id="sel-floor-mat"></select>
-        <span class="muted" id="hint-floor-alpha">α = —</span>
-      </label>
-    </div>
-
-    <div class="kpi-row" style="margin-top: 1rem;">
-      <div class="kpi">Vel. sonido: <strong id="out-speed">—</strong></div>
-      <div class="kpi">Volumen: <strong id="out-volume">—</strong></div>
-      <div class="kpi">Área total: <strong id="out-area-total">—</strong></div>
-      <div class="kpi">Absorción total: <strong id="out-abs-total">—</strong></div>
-      <div class="kpi">α promedio ponderado (ᾱ): <strong id="out-alpha-weighted">—</strong></div>
-    </div>
-    <div class="kpi-row">
-      <div class="kpi">Sabine: <strong id="out-sabine">—</strong></div>
-      <div class="kpi">Eyring: <strong id="out-eyring">—</strong></div>
-    </div>
-    <p class="muted" id="out-rt60-note">Elegí dimensiones y materiales para calcular automáticamente ᾱ, Sabine y Eyring.</p>
-  </div>
-</section>
-    
 
     <section class="grid">
-      <div class="card">
-        <h2>RT60 y contexto físico</h2>
+      <div class="card card-full">
+        <h2>Recinto y superficies (RT60 con α promedio ponderado)</h2>
+
+        <div class="fields">
+          <label>
+            <span>Largo / Length Lx (<span class="unit-label">m</span>)</span>
+            <input id="inp-length" type="number" step="0.05" min="0.1" placeholder="Ej. 5.50" />
+          </label>
+          <label>
+            <span>Ancho / Width Ly (<span class="unit-label">m</span>)</span>
+            <input id="inp-width" type="number" step="0.05" min="0.1" placeholder="Ej. 4.20" />
+          </label>
+          <label>
+            <span>Alto / Height Lz (<span class="unit-label">m</span>)</span>
+            <input id="inp-height" type="number" step="0.05" min="0.1" placeholder="Ej. 2.80" />
+          </label>
+          <label>
+            <span>Tipo de sala (objetivo RT60)</span>
+            <select id="inp-room-type">
+              <option value="studio">Estudio / Control (~0,35 s)</option>
+              <option value="cinema">Home Cinema (~0,45 s)</option>
+              <option value="office">Oficina / Reunión (~0,60 s)</option>
+              <option value="classroom">Aula / Auditorio (~0,75 s)</option>
+              <option value="rehearsal">Sala de ensayo (~0,65 s)</option>
+              <option value="custom">Objetivo personalizado</option>
+            </select>
+          </label>
+          <label>
+            <span>RT60 objetivo (s)</span>
+            <input id="inp-target-rt" type="number" step="0.05" min="0.1" max="4.0" value="0.35" />
+          </label>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="surfaces-grid">
+          <label>
+            <span>Material de muros / paredes</span>
+            <select id="sel-walls-mat"></select>
+            <span class="muted" id="hint-walls-alpha">α = —</span>
+          </label>
+          <label>
+            <span>Material de techo</span>
+            <select id="sel-ceil-mat"></select>
+            <span class="muted" id="hint-ceil-alpha">α = —</span>
+          </label>
+          <label>
+            <span>Material de piso</span>
+            <select id="sel-floor-mat"></select>
+            <span class="muted" id="hint-floor-alpha">α = —</span>
+          </label>
+        </div>
+
         <div class="kpi-row">
           <div class="kpi">Vel. sonido: <strong id="out-speed">—</strong></div>
           <div class="kpi">Volumen: <strong id="out-volume">—</strong></div>
+          <div class="kpi">Área total: <strong id="out-area-total">—</strong></div>
+          <div class="kpi">Absorción total: <strong id="out-abs-total">—</strong></div>
+          <div class="kpi">α promedio ponderado (ᾱ): <strong id="out-alpha-weighted">—</strong></div>
         </div>
         <div class="kpi-row">
           <div class="kpi">Sabine: <strong id="out-sabine">—</strong></div>
           <div class="kpi">Eyring: <strong id="out-eyring">—</strong></div>
+          <div class="kpi">Objetivo RT60: <strong id="out-target-status">—</strong></div>
         </div>
-        <p class="muted" id="out-rt60-note">Ingresá dimensiones y absorción media (ᾱ) para calcular el decaimiento.</p>
-      </div>
-      <div class="card">
-  <h2>Monitores, escucha y subwoofer (SBIR)</h2>
-  <div class="fields">
-    <label>
-      <span>Speaker X (from Front Wall) (<span class="unit-label">m</span>)</span>
-      <input id="inp-spk-x" type="number" step="0.05" min="0" />
-    </label>
-    <label>
-      <span>Speaker Y (from Left Wall) (<span class="unit-label">m</span>)</span>
-      <input id="inp-spk-y" type="number" step="0.05" min="0" />
-    </label>
-    <label>
-      <span>Woofer Height (Floor) (<span class="unit-label">m</span>)</span>
-      <input id="inp-spk-z" type="number" step="0.05" min="0" />
-    </label>
-    <label>
-      <span>Listener X (from Front Wall) (<span class="unit-label">m</span>)</span>
-      <input id="inp-lis-x" type="number" step="0.05" min="0" />
-    </label>
-    <label>
-      <span>Listener Y (from Left Wall) (<span class="unit-label">m</span>)</span>
-      <input id="inp-lis-y" type="number" step="0.05" min="0" />
-    </label>
-    <label>
-      <span>Ear Height (Floor) (<span class="unit-label">m</span>)</span>
-      <input id="inp-lis-z" type="number" step="0.05" min="0" />
-    </label>
-    <label>
-      <span>Desk / Console Height (<span class="unit-label">m</span>)</span>
-      <input id="inp-desk-height" type="number" step="0.02" min="0" />
-    </label>
-    <label>
-      <span>Subwoofer + Crossover</span>
-      <select id="inp-sub-mode">
-        <option value="">—</option>
-        <option value="off">Full-Range Monitors Only</option>
-        <option value="on">Monitors + Subwoofer (HPF/LPF)</option>
-      </select>
-    </label>
-    <label>
-      <span>Crossover Frequency (Hz)</span>
-      <input id="inp-xo-freq" type="number" step="5" min="20" max="500" />
-    </label>
-    <label>
-      <span>Subwoofer X (Front Wall) (<span class="unit-label">m</span>)</span>
-      <input id="inp-sub-x" type="number" step="0.05" min="0" />
-    </label>
-    <label>
-      <span>Subwoofer Y (Left Wall) (<span class="unit-label">m</span>)</span>
-      <input id="inp-sub-y" type="number" step="0.05" min="0" />
-    </label>
-    <label>
-      <span>Subwoofer Wall Distance (<span class="unit-label">m</span>)</span>
-      <input id="inp-sub-dist" type="number" step="0.05" min="0" />
-    </label>
-  </div>
-</div>
-      <div class="card">
-        <h2>Alertas técnicas</h2>
-        <div id="out-alerts" class="alerts-list">
-          <div class="muted">Sin alertas activas con los datos actuales.</div>
-        </div>
+        <p class="muted" id="out-rt60-note">Completá largo, ancho y alto para calcular áreas, ᾱ ponderado y tiempos RT60.</p>
       </div>
     </section>
 
@@ -426,45 +274,9 @@
       </div>
 
       <div class="card">
-        <h2>Interferencia por frontera (SBIR)</h2>
-        <div id="out-sbir" class="sbir-list">
-          <div class="muted">Ingresá distancias a fronteras para ver cancelaciones y refuerzos.</div>
-        </div>
-      </div>
-    </section>
-
-    <section class="dual-canvas-grid">
-      <div class="card">
-        <h2>Planta 2D interactiva (Frente x = 0 → Fondo x = L)</h2>
-        <canvas id="room-plan-canvas" class="station-canvas"></canvas>
-        <div class="canvas-hint">Arrastrá Monitores, Escucha o Sub para actualizar coordenadas en vivo.</div>
-        <div class="plan-legend">
-          <span><i class="swatch" style="background:#38bdf8"></i>Monitores L / R</span>
-          <span><i class="swatch" style="background:#22c55e"></i>Punto de escucha</span>
-          <span><i class="swatch" style="background:#f59e0b"></i>Subwoofer</span>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Perfil / Elevación 2D (Piso y = 0 → Techo y = h)</h2>
-        <canvas id="room-elev-canvas" class="station-canvas"></canvas>
-        <div class="canvas-hint">Arrastrá Monitor o Escucha para ajustar altura (Z) y distancia frontal (X).</div>
-        <div class="plan-legend">
-          <span><i class="swatch" style="background:#38bdf8"></i>Woofer (Z)</span>
-          <span><i class="swatch" style="background:#22c55e"></i>Oído / Escucha (Z)</span>
-          <span><i class="swatch" style="background:#a855f7"></i>Escritorio / Consola</span>
-        </div>
-      </div>
-    </section>
-
-    <section class="grid">
-      <div class="card canvas-card">
-        <h2>Lectura geométrica y simetría</h2>
-        <div id="out-plan-metrics" class="plan-metrics">
-          <div class="plan-metric-box"><span class="muted">Simetría monitores (L/R)</span><strong>—</strong></div>
-          <div class="plan-metric-box"><span class="muted">Simetría escucha (eje central)</span><strong>—</strong></div>
-          <div class="plan-metric-box"><span class="muted">Alturas (Woofer / Oído / Desk)</span><strong>—</strong></div>
-          <div class="plan-metric-box"><span class="muted">Triángulo estéreo</span><strong>—</strong></div>
+        <h2>Alertas técnicas</h2>
+        <div id="out-alerts" class="alerts-list">
+          <div class="muted">Sin alertas activas con los datos actuales.</div>
         </div>
       </div>
     </section>
