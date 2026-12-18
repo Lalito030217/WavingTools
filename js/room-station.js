@@ -82,7 +82,10 @@
     floorAlphaHint: document.getElementById('hint-floor-alpha'),
     sbir: Object.fromEntries(
       Object.entries(SBIR_FIELD_MAP).map(([key, id]) => [key, document.getElementById(id)])
-    ),  
+    ),
+    lbirRear: document.getElementById('out-lbir-rear'),
+    subNull: document.getElementById('out-sub-null'),
+    subPeak: document.getElementById('out-sub-peak'),
     sbirF1: document.getElementById('out-sbir-f1'),
     sbirF2: document.getElementById('out-sbir-f2'),
     sbirPeak: document.getElementById('out-sbir-peak'),
