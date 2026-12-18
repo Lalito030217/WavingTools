@@ -437,7 +437,23 @@
         <div class="sbir-kpi"><div class="lbl">Sub · Refuerzo / Δt</div><div class="val" id="out-sub-peak">—</div></div>
       </div>
     </section>
-
+    <section class="block">
+      <div class="topbar" style="margin-bottom:0.4rem;">
+        <h2 style="margin:0;font-size:1.02rem;">Curva combinada SBIR + Modos propios (20–500 Hz)</h2>
+        <div class="controls-inline">
+          <button type="button" id="btn-curve-all">Combinada</button>
+          <button type="button" id="btn-curve-sbir">Solo SBIR</button>
+          <button type="button" id="btn-curve-modes">Solo Modos</button>
+        </div>
+      </div>
+      <div class="canvas-caption">Suma de interferencia de frontera (frentes/sub) + resonancias modales de la sala en dB relativos.</div>
+      <canvas id="combinedCurveCanvas" class="plan-canvas" style="height:230px;cursor:crosshair;"></canvas>
+      <div class="plan-legend">
+        <span><i class="swatch" style="background:#38bdf8"></i>Curva combinada</span>
+        <span><i class="swatch" style="background:#f59e0b"></i>SBIR (fronteras)</span>
+        <span><i class="swatch" style="background:#a855f7"></i>Modos propios</span>
+      </div>
+    </section>
     
     <section class="drawer-bar">
       <button type="button" class="popup-trigger" data-modal-open="modal-modes">
