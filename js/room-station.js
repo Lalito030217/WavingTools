@@ -1088,6 +1088,7 @@
     }
 
     renderBothPlans(unit);
+    renderCombinedCurve(g, evaluation.tempC, evaluation.modes);
   }
 
   function evaluateCurrent() {
@@ -1169,6 +1170,26 @@
   btn.addEventListener('click', () => {
     const modal = document.getElementById(btn.getAttribute('data-modal-open'));
     if (modal) modal.classList.add('open');
+    const setCurveMode = (nextMode) => {
+      curveMode = nextMode;
+      const unit = els.unit && els.unit.value === 'ft' ? 'ft' : 'm';
+      const tempRaw = els.temp ? Number(els.temp.value) : 20;
+      const tempC = Number.isFinite(tempRaw) ? tempRaw : 20;
+      const evalNow = engine.evaluateRoomStation({
+        unit,
+        tempC,
+        room: {
+          length: parseOptionalNumber(els.length),
+          width: parseOptionalNumber(els.width),
+          height: parseOptionalNumber(els.height)
+        }
+      });
+      renderCombinedCurve(getRoomGeometry(unit), tempC, evalNow.modes);
+    };
+
+    if (els.btnCurveAll) els.btnCurveAll.addEventListener('click', () => setCurveMode('all'));
+    if (els.btnCurveSbir) els.btnCurveSbir.addEventListener('click', () => setCurveMode('sbir'));
+    if (els.btnCurveModes) els.btnCurveModes.addEventListener('click', () => setCurveMode('modes'));
   });
 });
 document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
@@ -1195,7 +1216,7 @@ document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
         evaluateCurrent();
       });
     }
-
+    
     const inputs = [
       els.temp,
       els.length,
