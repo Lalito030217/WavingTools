@@ -540,15 +540,16 @@
       });
     }
 
+    // Punto de escucha (ámbar)
     if (ptLis) {
       ctx.beginPath();
       ctx.arc(ptLis.px, ptLis.py, 7, 0, Math.PI * 2);
-      ctx.fillStyle = '#22c55e';
+      ctx.fillStyle = '#f59e0b';
       ctx.fill();
-      ctx.strokeStyle = '#052e16';
+      ctx.strokeStyle = '#451a03';
       ctx.lineWidth = 1.5;
       ctx.stroke();
-      ctx.fillStyle = '#bbf7d0';
+      ctx.fillStyle = '#fef3c7';
       ctx.font = '700 10px system-ui, sans-serif';
       ctx.fillText('OÍDO', ptLis.px, ptLis.py + 18);
     }
