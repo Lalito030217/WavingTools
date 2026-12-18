@@ -978,22 +978,50 @@
       ctx.restore();
     }
 
-    // 2. Respuesta SBIR por suma fasorial
-    const cMps = engine.speedOfSound(tempC, 'm');
+     const cMps = engine.speedOfSound(tempC, 'm');
     const lenM = toMeters(g.length, g.unit);
     const widM = toMeters(g.width, g.unit);
     const heiM = toMeters(g.height, g.unit);
+
     const spkXM = toMeters(g.spkX, g.unit);
     const spkYM = toMeters(g.spkY, g.unit);
     const spkZM = toMeters(g.spkZ, g.unit);
+    const lisXM = toMeters(g.lisX, g.unit);
+    const lisYM = toMeters(g.lisY, g.unit);
 
     const distancesM = [];
-    if (Number.isFinite(spkXM)) distancesM.push(spkXM);
+    if (Number.isFinite(spkXM)) distancesM.push({ d: spkXM, w: 0.65 });
     if (Number.isFinite(spkYM) && Number.isFinite(widM)) {
-      distancesM.push(Math.min(spkYM, Math.max(0.05, widM - spkYM)));
+      distancesM.push({ d: Math.min(spkYM, Math.max(0.05, widM - spkYM)), w: 0.55 });
     }
     if (Number.isFinite(spkZM) && Number.isFinite(heiM)) {
-      distancesM.push(Math.min(spkZM, Math.max(0.05, heiM - spkZM)));
+      distancesM.push({ d: Math.min(spkZM, Math.max(0.05, heiM - spkZM)), w: 0.55 });
+    }
+    if (Number.isFinite(lenM) && Number.isFinite(lisXM)) {
+      distancesM.push({ d: Math.max(0.05, lenM - lisXM), w: 0.35 });
+    }
+
+    let subDeltaM = null;
+    if (g.subActive) {
+      const subXM = toMeters(g.subX, g.unit);
+      const subYM = toMeters(g.subY, g.unit);
+      const subDistM = toMeters(g.subDist, g.unit);
+      const wallM = Number.isFinite(subDistM)
+        ? subDistM
+        : (Number.isFinite(subXM) && Number.isFinite(lenM)
+            ? Math.min(subXM, Math.max(0.05, lenM - subXM))
+            : null);
+      if (wallM) distancesM.push({ d: wallM, w: 0.55 });
+
+      if (
+        Number.isFinite(subXM) && Number.isFinite(subYM) &&
+        Number.isFinite(spkXM) && Number.isFinite(spkYM) &&
+        Number.isFinite(lisXM) && Number.isFinite(lisYM)
+      ) {
+        const dSpkLis = Math.hypot(lisXM - spkXM, lisYM - spkYM);
+        const dSubLis = Math.hypot(lisXM - subXM, lisYM - subYM);
+        subDeltaM = Math.abs(dSubLis - dSpkLis);
+      }
     }
 
     const bins = 240;
@@ -1004,13 +1032,24 @@
 
       let re = 1;
       let im = 0;
-      for (let d = 0; d < distancesM.length; d++) {
-        re += 0.65 * Math.cos(k * 2 * distancesM[d]);
-        im -= 0.65 * Math.sin(k * 2 * distancesM[d]);
+      for (let dIdx = 0; dIdx < distancesM.length; dIdx++) {
+        const item = distancesM[dIdx];
+        const phase = k * 2 * item.d;
+        re += item.w * Math.cos(phase);
+        im -= item.w * Math.sin(phase);
       }
-      const sbirDb = 20 * Math.log10(Math.max(0.08, Math.hypot(re, im) / (1 + distancesM.length * 0.45)));
 
-      // Envolvente modal acotada (evita saturar en +18 dB)
+      // Interacción sub vs. monitor en la zona de cruce (ponderada hasta ~160 Hz)
+      if (subDeltaM && f <= 180) {
+        const xoFade = 1 / (1 + Math.pow(f / 100, 4));
+        const subPhase = k * subDeltaM;
+        re += 0.45 * xoFade * Math.cos(subPhase);
+        im -= 0.45 * xoFade * Math.sin(subPhase);
+      }
+
+      const norm = 1 + distancesM.reduce((acc, item) => acc + item.w * 0.5, 0);
+      const sbirDb = 20 * Math.log10(Math.max(0.08, Math.hypot(re, im) / norm));
+
       let env = 0;
       for (let mIdx = 0; mIdx < modeList.length; mIdx++) {
         const m = modeList[mIdx];
@@ -1023,7 +1062,6 @@
 
       points.push({ f, sbirDb, combinedDb: sbirDb + modeEnvelopeDb });
     }
-
     const drawCurve = (getter, color, width, dash = []) => {
       ctx.save();
       ctx.setLineDash(dash);
