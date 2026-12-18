@@ -373,6 +373,30 @@
       </div>
       <p class="muted" id="out-rt60-note" style="margin:0.45rem 0 0;">Completá Lx, Ly y Lz para calcular áreas, ᾱ ponderado y RT60.</p>
     </section>
+    <section class="card block">
+      <h2>Ubicación de monitores, escucha y subwoofer (SBIR)</h2>
+      <div class="sbir-fields">
+        <label><span>Monitor X (pared frontal)</span><input id="inp-spk-x" type="number" step="0.05" min="0" /></label>
+        <label><span>Monitor Y (pared izq.)</span><input id="inp-spk-y" type="number" step="0.05" min="0" /></label>
+        <label><span>Altura woofer (piso)</span><input id="inp-spk-z" type="number" step="0.05" min="0" /></label>
+        <label><span>Oyente X (pared frontal)</span><input id="inp-lis-x" type="number" step="0.05" min="0" /></label>
+        <label><span>Oyente Y (pared izq.)</span><input id="inp-lis-y" type="number" step="0.05" min="0" /></label>
+        <label><span>Altura oído (piso)</span><input id="inp-lis-z" type="number" step="0.05" min="0" /></label>
+        <label><span>Altura escritorio / consola</span><input id="inp-desk-height" type="number" step="0.02" min="0" /></label>
+        <label>
+          <span>Subwoofer + Crossover</span>
+          <select id="inp-sub-mode">
+            <option value="">—</option>
+            <option value="off">Solo monitores full-range</option>
+            <option value="on">Monitores + Subwoofer</option>
+          </select>
+        </label>
+        <label><span>Frecuencia de cruce (Hz)</span><input id="inp-xo-freq" type="number" step="5" min="20" max="500" /></label>
+        <label><span>Subwoofer X (pared frontal)</span><input id="inp-sub-x" type="number" step="0.05" min="0" /></label>
+        <label><span>Subwoofer Y (pared izq.)</span><input id="inp-sub-y" type="number" step="0.05" min="0" /></label>
+        <label><span>Distancia del sub a pared</span><input id="inp-sub-dist" type="number" step="0.05" min="0" /></label>
+      </div>
+    </section>
 
     <section class="block">
       <div class="two-col-canvas">
@@ -409,31 +433,7 @@
       </div>
     </section>
 
-    <section class="card block">
-      <h2>Ubicación de monitores, escucha y subwoofer (SBIR)</h2>
-      <div class="sbir-fields">
-        <label><span>Monitor X (pared frontal)</span><input id="inp-spk-x" type="number" step="0.05" min="0" /></label>
-        <label><span>Monitor Y (pared izq.)</span><input id="inp-spk-y" type="number" step="0.05" min="0" /></label>
-        <label><span>Altura woofer (piso)</span><input id="inp-spk-z" type="number" step="0.05" min="0" /></label>
-        <label><span>Oyente X (pared frontal)</span><input id="inp-lis-x" type="number" step="0.05" min="0" /></label>
-        <label><span>Oyente Y (pared izq.)</span><input id="inp-lis-y" type="number" step="0.05" min="0" /></label>
-        <label><span>Altura oído (piso)</span><input id="inp-lis-z" type="number" step="0.05" min="0" /></label>
-        <label><span>Altura escritorio / consola</span><input id="inp-desk-height" type="number" step="0.02" min="0" /></label>
-        <label>
-          <span>Subwoofer + Crossover</span>
-          <select id="inp-sub-mode">
-            <option value="">—</option>
-            <option value="off">Solo monitores full-range</option>
-            <option value="on">Monitores + Subwoofer</option>
-          </select>
-        </label>
-        <label><span>Frecuencia de cruce (Hz)</span><input id="inp-xo-freq" type="number" step="5" min="20" max="500" /></label>
-        <label><span>Subwoofer X (pared frontal)</span><input id="inp-sub-x" type="number" step="0.05" min="0" /></label>
-        <label><span>Subwoofer Y (pared izq.)</span><input id="inp-sub-y" type="number" step="0.05" min="0" /></label>
-        <label><span>Distancia del sub a pared</span><input id="inp-sub-dist" type="number" step="0.05" min="0" /></label>
-      </div>
-    </section>
-
+    
     <section class="drawer-bar">
       <button type="button" class="popup-trigger" data-modal-open="modal-modes">
         <span>Modos propios (hasta 300 Hz)</span>
