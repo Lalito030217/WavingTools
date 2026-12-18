@@ -82,6 +82,7 @@
     floorAlphaHint: document.getElementById('hint-floor-alpha'),
     sbir: Object.fromEntries(
       Object.entries(SBIR_FIELD_MAP).map(([key, id]) => [key, document.getElementById(id)])
+    ),  
     sbirF1: document.getElementById('out-sbir-f1'),
     sbirF2: document.getElementById('out-sbir-f2'),
     sbirPeak: document.getElementById('out-sbir-peak'),
@@ -89,7 +90,6 @@
     sweetSpot: document.getElementById('out-sweet-spot'),
     badgeModes: document.getElementById('badge-modes'),
     badgeAlerts: document.getElementById('badge-alerts'),
-    ),
     topCanvas: document.getElementById('planTopCanvas'),
     sideCanvas: document.getElementById('planSideCanvas'),
     planMetrics: document.getElementById('out-plan-metrics'),
