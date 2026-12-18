@@ -1233,11 +1233,14 @@
     }
   }
 
-  function bindEvents() {
+function bindEvents() {
     document.querySelectorAll('[data-modal-open]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const modal = document.getElementById(btn.getAttribute('data-modal-open'));
-    if (modal) modal.classList.add('open');
+      btn.addEventListener('click', () => {
+        const modal = document.getElementById(btn.getAttribute('data-modal-open'));
+        if (modal) modal.classList.add('open');
+      });
+    });
+
     const setCurveMode = (nextMode) => {
       curveMode = nextMode;
       const unit = els.unit && els.unit.value === 'ft' ? 'ft' : 'm';
