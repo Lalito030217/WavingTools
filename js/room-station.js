@@ -192,7 +192,70 @@
       totalSabins: Number(totalSabins.toFixed(2))
     };
   }
+  function computeSbirFromCoords(g, tempC) {
+    const cMps = engine.speedOfSound(tempC, 'm');
+    const lenM = toMeters(g.length, g.unit);
+    const widM = toMeters(g.width, g.unit);
+    const heiM = toMeters(g.height, g.unit);
 
+    const spkXM = toMeters(g.spkX, g.unit);
+    const spkYM = toMeters(g.spkY, g.unit);
+    const spkZM = toMeters(g.spkZ, g.unit);
+    const lisXM = toMeters(g.lisX, g.unit);
+    const lisYM = toMeters(g.lisY, g.unit);
+
+    // Frontera dominante para SBIR (en metros): menor distancia activa entre frente, lateral y piso/techo
+    const candidates = [];
+    if (Number.isFinite(spkXM)) candidates.push({ name: 'front', dM: spkXM });
+    if (Number.isFinite(spkYM) && Number.isFinite(widM)) {
+      candidates.push({ name: 'side', dM: Math.min(spkYM, Math.max(0.01, widM - spkYM)) });
+    }
+    if (Number.isFinite(spkZM) && Number.isFinite(heiM)) {
+      candidates.push({ name: 'floor_ceil', dM: Math.min(spkZM, Math.max(0.01, heiM - spkZM)) });
+    }
+    candidates.sort((a, b) => a.dM - b.dM);
+
+    const primary = candidates[0] ? engine.computeBoundarySBIR(candidates[0].name, candidates[0].dM, cMps, 500) : null;
+
+    // LBIR - Rear Wall Null (distancia del oyente a la pared trasera: L - lisX)
+    let lbirRear = null;
+    if (Number.isFinite(lenM) && Number.isFinite(lisXM)) {
+      const rearDistM = Math.max(0.01, lenM - lisXM);
+      const deltaM = 2 * rearDistM;
+      const fNull = cMps / (4 * rearDistM);
+      const delayMs = (deltaM / cMps) * 1000;
+      lbirRear = {
+        rearDistDisplay: fromMeters(rearDistM, g.unit),
+        fNullHz: Number(fNull.toFixed(1)),
+        delayMs: Number(delayMs.toFixed(2))
+      };
+    }
+
+    // Sub a pared (si está activo)
+    let subWall = null;
+    if (g.subActive) {
+      const subXM = toMeters(g.subX, g.unit);
+      const subYM = toMeters(g.subY, g.unit);
+      const subDistM = toMeters(g.subDist, g.unit);
+      const wallDistM = Number.isFinite(subDistM)
+        ? subDistM
+        : (Number.isFinite(subXM) && Number.isFinite(lenM)
+            ? Math.min(subXM, Math.max(0.01, lenM - subXM))
+            : null);
+      if (wallDistM) {
+        const sbirSub = engine.computeBoundarySBIR('sub_wall', wallDistM, cMps, 300);
+        subWall = {
+          distDisplay: fromMeters(wallDistM, g.unit),
+          fNullHz: sbirSub?.primaryNullHz ?? null,
+          fPeakHz: sbirSub?.primaryPeakHz ?? null,
+          delayMs: sbirSub?.delayMs ?? null,
+          coordsOk: Number.isFinite(subXM) && Number.isFinite(subYM)
+        };
+      }
+    }
+
+    return { primary, lbirRear, subWall };
+  }
   function hydrateSbirFields(section = {}) {
     Object.keys(SBIR_FIELD_MAP).forEach((key) => {
       const inputEl = els.sbir[key];
