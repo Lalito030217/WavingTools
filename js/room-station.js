@@ -510,18 +510,18 @@
       ctx.restore();
     }
 
+    // Subwoofer activo (violeta)
     if (g.subActive && Number.isFinite(g.subX) && Number.isFinite(g.subY)) {
       const ptSub = lay.toPx(g.subX, g.subY);
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
-      ctx.strokeStyle = '#f59e0b';
+      ctx.fillStyle = 'rgba(168, 85, 247, 0.35)';
+      ctx.strokeStyle = '#a855f7';
       ctx.lineWidth = 2;
       ctx.fillRect(ptSub.px - 7, ptSub.py - 7, 14, 14);
       ctx.strokeRect(ptSub.px - 7, ptSub.py - 7, 14, 14);
-      ctx.fillStyle = '#fbbf24';
+      ctx.fillStyle = '#e9d5ff';
       ctx.font = '700 10px system-ui, sans-serif';
       ctx.fillText('SUB', ptSub.px, ptSub.py - 11);
     }
-
     if (ptL && ptR) {
       [
         { pt: ptL, label: 'L' },
