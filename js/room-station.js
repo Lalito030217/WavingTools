@@ -1261,8 +1261,8 @@ function bindEvents() {
     if (els.btnCurveAll) els.btnCurveAll.addEventListener('click', () => setCurveMode('all'));
     if (els.btnCurveSbir) els.btnCurveSbir.addEventListener('click', () => setCurveMode('sbir'));
     if (els.btnCurveModes) els.btnCurveModes.addEventListener('click', () => setCurveMode('modes'));
-  });
-});
+  
+
 document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
   backdrop.addEventListener('click', (e) => {
     if (e.target === backdrop || e.target.closest('[data-modal-close]')) {
