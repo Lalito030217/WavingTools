@@ -893,24 +893,25 @@
     const { ctx, w, h } = setup;
     ctx.clearRect(0, 0, w, h);
 
-    const padL = 44;
-    const padR = 14;
-    const padT = 14;
-    const padB = 26;
+    // Sincronizar estado visual de los botones
+    if (els.btnCurveAll) els.btnCurveAll.classList.toggle('is-active', curveMode === 'all');
+    if (els.btnCurveSbir) els.btnCurveSbir.classList.toggle('is-active', curveMode === 'sbir');
+    if (els.btnCurveModes) els.btnCurveModes.classList.toggle('is-active', curveMode === 'modes');
+
+    const padL = 48;
+    const padR = 16;
+    const padT = 16;
+    const padB = 34;
     const plotW = Math.max(60, w - padL - padR);
     const plotH = Math.max(60, h - padT - padB);
-
     const fMin = 20;
     const fMax = 500;
     const dbMin = -18;
     const dbMax = 18;
 
-    const xOfFreq = (f) =>
-      padL + (Math.log(f / fMin) / Math.log(fMax / fMin)) * plotW;
-    const yOfDb = (db) => {
-      const clamped = Math.max(dbMin, Math.min(dbMax, db));
-      return padT + ((dbMax - clamped) / (dbMax - dbMin)) * plotH;
-    };
+    const xOfFreq = (f) => padL + (Math.log(f / fMin) / Math.log(fMax / fMin)) * plotW;
+    const yOfDb = (db) => padT + ((dbMax - Math.max(dbMin, Math.min(dbMax, db))) / (dbMax - dbMin)) * plotH;
+    const yZero = yOfDb(0);
 
     // Grilla dB
     ctx.font = '600 10px system-ui, sans-serif';
@@ -927,7 +928,7 @@
       ctx.fillText(`${db > 0 ? '+' : ''}${db} dB`, padL - 6, y + 3);
     });
 
-    // Grilla frecuencia logarítmica
+    // Grilla frecuencia logarítmica + unidad Hz
     ctx.textAlign = 'center';
     [20, 30, 50, 80, 100, 150, 200, 300, 500].forEach((f) => {
       const x = xOfFreq(f);
@@ -937,12 +938,81 @@
       ctx.lineTo(x, padT + plotH);
       ctx.stroke();
       ctx.fillStyle = '#94a3b8';
-      ctx.fillText(`${f}`, x, padT + plotH + 16);
+      ctx.fillText(`${f}`, x, padT + plotH + 14);
     });
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText('Frecuencia (Hz)', padL + plotW / 2, h - 4);
 
-    const points = computeCombinedResponse(g, tempC, modes);
+    const modeList = Array.isArray(modes) ? modes.filter((m) => m && m.freqHz >= fMin && m.freqHz <= fMax) : [];
 
-    const drawSeries = (getter, color, width, dash = []) => {
+    // 1. Barras verticales de modos propios (siempre visibles en 'all' y 'modes', tenues en 'sbir')
+    if (curveMode !== 'sbir' && modeList.length) {
+      ctx.save();
+      modeList.forEach((m) => {
+        const x = xOfFreq(m.freqHz);
+        const heightFactor = m.type === 'axial' ? 1.0 : m.type === 'tangential' ? 0.62 : 0.36;
+        const barTop = yOfDb(14 * heightFactor);
+        ctx.strokeStyle = m.type === 'axial'
+          ? 'rgba(168, 85, 247, 0.72)'
+          : m.type === 'tangential'
+            ? 'rgba(192, 132, 252, 0.42)'
+            : 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = m.type === 'axial' ? 2 : 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x, yZero);
+        ctx.lineTo(x, barTop);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    // 2. Respuesta SBIR por suma fasorial
+    const cMps = engine.speedOfSound(tempC, 'm');
+    const lenM = toMeters(g.length, g.unit);
+    const widM = toMeters(g.width, g.unit);
+    const heiM = toMeters(g.height, g.unit);
+    const spkXM = toMeters(g.spkX, g.unit);
+    const spkYM = toMeters(g.spkY, g.unit);
+    const spkZM = toMeters(g.spkZ, g.unit);
+
+    const distancesM = [];
+    if (Number.isFinite(spkXM)) distancesM.push(spkXM);
+    if (Number.isFinite(spkYM) && Number.isFinite(widM)) {
+      distancesM.push(Math.min(spkYM, Math.max(0.05, widM - spkYM)));
+    }
+    if (Number.isFinite(spkZM) && Number.isFinite(heiM)) {
+      distancesM.push(Math.min(spkZM, Math.max(0.05, heiM - spkZM)));
+    }
+
+    const bins = 240;
+    const points = [];
+    for (let i = 0; i <= bins; i++) {
+      const f = fMin * Math.pow(fMax / fMin, i / bins);
+      const k = (2 * Math.PI * f) / cMps;
+
+      let re = 1;
+      let im = 0;
+      for (let d = 0; d < distancesM.length; d++) {
+        re += 0.65 * Math.cos(k * 2 * distancesM[d]);
+        im -= 0.65 * Math.sin(k * 2 * distancesM[d]);
+      }
+      const sbirDb = 20 * Math.log10(Math.max(0.08, Math.hypot(re, im) / (1 + distancesM.length * 0.45)));
+
+      // Envolvente modal acotada (evita saturar en +18 dB)
+      let env = 0;
+      for (let mIdx = 0; mIdx < modeList.length; mIdx++) {
+        const m = modeList[mIdx];
+        const f0 = m.freqHz;
+        const bw = f0 / (m.type === 'axial' ? 18 : 12);
+        const wMode = m.type === 'axial' ? 6.5 : m.type === 'tangential' ? 3.2 : 1.5;
+        env += wMode / (1 + Math.pow((f - f0) / Math.max(1.5, bw), 2));
+      }
+      const modeEnvelopeDb = Math.min(13, env * 0.55);
+
+      points.push({ f, sbirDb, combinedDb: sbirDb + modeEnvelopeDb });
+    }
+
+    const drawCurve = (getter, color, width, dash = []) => {
       ctx.save();
       ctx.setLineDash(dash);
       ctx.strokeStyle = color;
@@ -958,14 +1028,11 @@
       ctx.restore();
     };
 
-    if (curveMode === 'all' || curveMode === 'sbir') {
-      drawSeries((p) => p.sbirDb, '#f59e0b', curveMode === 'sbir' ? 2.2 : 1.3, curveMode === 'all' ? [4, 3] : []);
-    }
-    if (curveMode === 'all' || curveMode === 'modes') {
-      drawSeries((p) => p.modesDb, '#a855f7', curveMode === 'modes' ? 2.2 : 1.3, curveMode === 'all' ? [2, 3] : []);
-    }
     if (curveMode === 'all') {
-      drawSeries((p) => p.combinedDb, '#38bdf8', 2.2);
+      drawCurve((p) => p.sbirDb, '#f59e0b', 1.3, [4, 3]);
+      drawCurve((p) => p.combinedDb, '#38bdf8', 2.2);
+    } else if (curveMode === 'sbir') {
+      drawCurve((p) => p.sbirDb, '#f59e0b', 2.2);
     }
   }
   function renderResults(evaluation, summary) {
