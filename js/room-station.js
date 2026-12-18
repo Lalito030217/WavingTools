@@ -64,7 +64,8 @@
 
   let isSyncing = false;
   let dragState = null; // { view: 'top' | 'side', target: 'spk' | 'lis' | 'sub' }
-
+  let curveMode = 'all'; // 'all' | 'sbir' | 'modes'
+  
   const els = {
     unit: document.getElementById('station-unit'),
     temp: document.getElementById('station-temp'),
