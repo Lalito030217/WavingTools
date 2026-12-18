@@ -82,6 +82,13 @@
     floorAlphaHint: document.getElementById('hint-floor-alpha'),
     sbir: Object.fromEntries(
       Object.entries(SBIR_FIELD_MAP).map(([key, id]) => [key, document.getElementById(id)])
+    sbirF1: document.getElementById('out-sbir-f1'),
+    sbirF2: document.getElementById('out-sbir-f2'),
+    sbirPeak: document.getElementById('out-sbir-peak'),
+    sbirDt: document.getElementById('out-sbir-dt'),
+    sweetSpot: document.getElementById('out-sweet-spot'),
+    badgeModes: document.getElementById('badge-modes'),
+    badgeAlerts: document.getElementById('badge-alerts'),
     ),
     topCanvas: document.getElementById('planTopCanvas'),
     sideCanvas: document.getElementById('planSideCanvas'),
@@ -738,7 +745,20 @@
     const speedUnit = unit === 'ft' ? 'ft/s' : 'm/s';
     const volUnit = unit === 'ft' ? 'ft³' : 'm³';
     const areaUnit = unit === 'ft' ? 'ft²' : 'm²';
-
+    const primary = evaluation.boundaries[0] || null;
+    if (els.sbirF1) els.sbirF1.textContent = primary?.nulls?.[0] ? `${primary.nulls[0]} Hz` : '—';
+    if (els.sbirF2) els.sbirF2.textContent = primary?.nulls?.[1] ? `${primary.nulls[1]} Hz` : '—';
+    if (els.sbirPeak) els.sbirPeak.textContent = primary?.primaryPeakHz ? `${primary.primaryPeakHz} Hz` : '—';
+    if (els.sbirDt) els.sbirDt.textContent = primary?.delayMs ? `${primary.delayMs} ms` : '—';
+    const len = parseOptionalNumber(els.length);
+    const wid = parseOptionalNumber(els.width);
+    if (els.sweetSpot) {
+    els.sweetSpot.textContent = len > 0 && wid > 0
+    ? `${formatNum(len * 0.38, 2)} · ${formatNum(wid * 0.5, 2)} ${unit}`
+    : '—';
+}
+    if (els.badgeModes) els.badgeModes.textContent = String(evaluation.modes.length);
+    if (els.badgeAlerts) els.badgeAlerts.textContent = String(evaluation.alerts.length);
     if (els.wallsAlphaHint) els.wallsAlphaHint.textContent = `α = ${summary.aWalls.toFixed(2)}`;
     if (els.ceilAlphaHint) els.ceilAlphaHint.textContent = `α = ${summary.aCeil.toFixed(2)}`;
     if (els.floorAlphaHint) els.floorAlphaHint.textContent = `α = ${summary.aFloor.toFixed(2)}`;
@@ -899,6 +919,19 @@
   }
 
   function bindEvents() {
+    document.querySelectorAll('[data-modal-open]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const modal = document.getElementById(btn.getAttribute('data-modal-open'));
+    if (modal) modal.classList.add('open');
+  });
+});
+document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop || e.target.closest('[data-modal-close]')) {
+      backdrop.classList.remove('open');
+    }
+  });
+});
     if (els.unit) {
       els.unit.addEventListener('change', () => {
         const nextUnit = els.unit.value === 'ft' ? 'ft' : 'm';
