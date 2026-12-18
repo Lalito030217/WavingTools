@@ -812,11 +812,30 @@
     const speedUnit = unit === 'ft' ? 'ft/s' : 'm/s';
     const volUnit = unit === 'ft' ? 'ft³' : 'm³';
     const areaUnit = unit === 'ft' ? 'ft²' : 'm²';
-    const primary = evaluation.boundaries[0] || null;
-    if (els.sbirF1) els.sbirF1.textContent = primary?.nulls?.[0] ? `${primary.nulls[0]} Hz` : '—';
-    if (els.sbirF2) els.sbirF2.textContent = primary?.nulls?.[1] ? `${primary.nulls[1]} Hz` : '—';
-    if (els.sbirPeak) els.sbirPeak.textContent = primary?.primaryPeakHz ? `${primary.primaryPeakHz} Hz` : '—';
-    if (els.sbirDt) els.sbirDt.textContent = primary?.delayMs ? `${primary.delayMs} ms` : '—';
+    const g = getRoomGeometry(unit);
+    const sbirLive = computeSbirFromCoords(g, evaluation.tempC);
+    const primary = sbirLive.primary;
+
+    if (els.sbirF1) els.sbirF1.textContent = primary?.nulls?.[0] != null ? `${primary.nulls[0]} Hz` : '—';
+    if (els.sbirF2) els.sbirF2.textContent = primary?.nulls?.[1] != null ? `${primary.nulls[1]} Hz` : '—';
+    if (els.sbirPeak) els.sbirPeak.textContent = primary?.primaryPeakHz != null ? `${primary.primaryPeakHz} Hz` : '—';
+    if (els.sbirDt) els.sbirDt.textContent = primary?.delayMs != null ? `${primary.delayMs} ms` : '—';
+
+    if (els.lbirRear) {
+      els.lbirRear.textContent = sbirLive.lbirRear
+        ? `${sbirLive.lbirRear.fNullHz} Hz (${formatNum(sbirLive.lbirRear.rearDistDisplay, 2)} ${unit})`
+        : '—';
+    }
+    if (els.subNull) {
+      els.subNull.textContent = (g.subActive && sbirLive.subWall?.fNullHz != null)
+        ? `${sbirLive.subWall.fNullHz} Hz`
+        : (g.subActive ? 'Cargá X/Y/dist' : 'Off');
+    }
+    if (els.subPeak) {
+      els.subPeak.textContent = (g.subActive && sbirLive.subWall?.fPeakHz != null)
+        ? `${sbirLive.subWall.fPeakHz} Hz · ${sbirLive.subWall.delayMs} ms`
+        : '—';
+    }
     const len = parseOptionalNumber(els.length);
     const wid = parseOptionalNumber(els.width);
     if (els.sweetSpot) {
