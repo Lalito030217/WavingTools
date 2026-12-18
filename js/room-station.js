@@ -107,6 +107,10 @@
     rt60Note: document.getElementById('out-rt60-note'),
     modes: document.getElementById('out-modes'),
     alerts: document.getElementById('out-alerts')
+    curveCanvas: document.getElementById('combinedCurveCanvas'),
+    btnCurveAll: document.getElementById('btn-curve-all'),
+    btnCurveSbir: document.getElementById('btn-curve-sbir'),
+    btnCurveModes: document.getElementById('btn-curve-modes'),
   };
 
   function getMaterialById(matId) {
