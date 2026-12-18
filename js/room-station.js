@@ -811,7 +811,162 @@
     canvas.addEventListener('pointerup', stopDrag);
     canvas.addEventListener('pointercancel', stopDrag);
   }
+  function computeCombinedResponse(g, tempC, modes) {
+    const cMps = engine.speedOfSound(tempC, 'm');
+    const lenM = toMeters(g.length, g.unit);
+    const widM = toMeters(g.width, g.unit);
+    const heiM = toMeters(g.height, g.unit);
 
+    const spkXM = toMeters(g.spkX, g.unit);
+    const spkYM = toMeters(g.spkY, g.unit);
+    const spkZM = toMeters(g.spkZ, g.unit);
+
+    const distancesM = [];
+    if (Number.isFinite(spkXM)) distancesM.push(spkXM);
+    if (Number.isFinite(spkYM) && Number.isFinite(widM)) {
+      distancesM.push(Math.min(spkYM, Math.max(0.05, widM - spkYM)));
+    }
+    if (Number.isFinite(spkZM) && Number.isFinite(heiM)) {
+      distancesM.push(Math.min(spkZM, Math.max(0.05, heiM - spkZM)));
+    }
+
+    if (g.subActive) {
+      const subDistM = toMeters(g.subDist, g.unit);
+      const subXM = toMeters(g.subX, g.unit);
+      const subWallM = Number.isFinite(subDistM)
+        ? subDistM
+        : (Number.isFinite(subXM) && Number.isFinite(lenM)
+            ? Math.min(subXM, Math.max(0.05, lenM - subXM))
+            : null);
+      if (subWallM) distancesM.push(subWallM);
+    }
+
+    const fMin = 20;
+    const fMax = 500;
+    const bins = 240;
+    const points = [];
+    const modeList = Array.isArray(modes) ? modes : [];
+
+    for (let i = 0; i <= bins; i++) {
+      const ratio = i / bins;
+      const f = fMin * Math.pow(fMax / fMin, ratio);
+      const k = (2 * Math.PI * f) / cMps;
+
+      // 1. Suma fasorial SBIR (onda directa + reflexiones con amortiguación leve)
+      let re = 1;
+      let im = 0;
+      for (let dIdx = 0; dIdx < distancesM.length; dIdx++) {
+        const weight = dIdx === distancesM.length - 1 && g.subActive ? 0.65 : 0.75;
+        const phase = k * 2 * distancesM[dIdx];
+        re += weight * Math.cos(phase);
+        im -= weight * Math.sin(phase);
+      }
+      const magSbir = Math.max(0.05, Math.hypot(re, im) / (1 + distancesM.length * 0.45));
+      const sbirDb = 20 * Math.log10(magSbir);
+
+      // 2. Aporte modal simplificado (resonadores de 2.º orden)
+      let modeGain = 0;
+      for (let mIdx = 0; mIdx < modeList.length; mIdx++) {
+        const m = modeList[mIdx];
+        if (!m || m.freqHz > fMax) continue;
+        const f0 = m.freqHz;
+        const q = m.type === 'axial' ? 14 : m.type === 'tangential' ? 9 : 6;
+        const weight = m.type === 'axial' ? 1.0 : m.type === 'tangential' ? 0.55 : 0.3;
+        const denom = Math.sqrt(
+          Math.pow(f * f - f0 * f0, 2) + Math.pow((f * f0) / q, 2)
+        );
+        modeGain += weight * ((f0 * f0) / Math.max(1, denom));
+      }
+      const modesDb = 20 * Math.log10(1 + modeGain * 0.22);
+
+      const combinedDb = sbirDb + modesDb;
+      points.push({ f, sbirDb, modesDb, combinedDb });
+    }
+
+    return points;
+  }
+
+  function renderCombinedCurve(g, tempC, modes) {
+    const setup = prepareHiDpiCanvas(els.curveCanvas);
+    if (!setup) return;
+    const { ctx, w, h } = setup;
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 44;
+    const padR = 14;
+    const padT = 14;
+    const padB = 26;
+    const plotW = Math.max(60, w - padL - padR);
+    const plotH = Math.max(60, h - padT - padB);
+
+    const fMin = 20;
+    const fMax = 500;
+    const dbMin = -18;
+    const dbMax = 18;
+
+    const xOfFreq = (f) =>
+      padL + (Math.log(f / fMin) / Math.log(fMax / fMin)) * plotW;
+    const yOfDb = (db) => {
+      const clamped = Math.max(dbMin, Math.min(dbMax, db));
+      return padT + ((dbMax - clamped) / (dbMax - dbMin)) * plotH;
+    };
+
+    // Grilla dB
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    [-12, -6, 0, 6, 12].forEach((db) => {
+      const y = yOfDb(db);
+      ctx.strokeStyle = db === 0 ? 'rgba(148,163,184,0.45)' : 'rgba(148,163,184,0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(padL + plotW, y);
+      ctx.stroke();
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(`${db > 0 ? '+' : ''}${db} dB`, padL - 6, y + 3);
+    });
+
+    // Grilla frecuencia logarítmica
+    ctx.textAlign = 'center';
+    [20, 30, 50, 80, 100, 150, 200, 300, 500].forEach((f) => {
+      const x = xOfFreq(f);
+      ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+      ctx.beginPath();
+      ctx.moveTo(x, padT);
+      ctx.lineTo(x, padT + plotH);
+      ctx.stroke();
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(`${f}`, x, padT + plotH + 16);
+    });
+
+    const points = computeCombinedResponse(g, tempC, modes);
+
+    const drawSeries = (getter, color, width, dash = []) => {
+      ctx.save();
+      ctx.setLineDash(dash);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      points.forEach((pt, idx) => {
+        const x = xOfFreq(pt.f);
+        const y = yOfDb(getter(pt));
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    if (curveMode === 'all' || curveMode === 'sbir') {
+      drawSeries((p) => p.sbirDb, '#f59e0b', curveMode === 'sbir' ? 2.2 : 1.3, curveMode === 'all' ? [4, 3] : []);
+    }
+    if (curveMode === 'all' || curveMode === 'modes') {
+      drawSeries((p) => p.modesDb, '#a855f7', curveMode === 'modes' ? 2.2 : 1.3, curveMode === 'all' ? [2, 3] : []);
+    }
+    if (curveMode === 'all') {
+      drawSeries((p) => p.combinedDb, '#38bdf8', 2.2);
+    }
+  }
   function renderResults(evaluation, summary) {
     const unit = evaluation.unit;
     const speedUnit = unit === 'ft' ? 'ft/s' : 'm/s';
