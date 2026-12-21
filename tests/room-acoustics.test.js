@@ -104,3 +104,16 @@ test('SBIR por imágenes vs forma cerrada (tolerancia 1 dB, cercana a una fronte
   const model = R.boundaryResponseDb(room, spk, lis, C, [f], 1)[0];
   near(model, closed, 3, 'las otras 5 imágenes (lejanas) aportan poco');
 });
+
+test('SBIR con subwoofer: mover el sub cambia la curva por debajo del cruce', () => {
+  const room = { length: 6, width: 4, height: 3 };
+  const lis = { x: 3.5, y: 2, z: 1.2 };
+  const mon = { pos: { x: 1, y: 1, z: 1.2 }, gain: (f) => R.linkwitzRiley4(f, 80, 'high') };
+  const sub = (x) => ({ pos: { x, y: 0.5, z: 0.3 }, gain: (f) => R.linkwitzRiley4(f, 80, 'low') });
+  const fs = [40, 50, 60];
+  const a = R.boundaryResponseDb(room, [mon, sub(0.5)], lis, C, fs, 0.9);
+  const b = R.boundaryResponseDb(room, [mon, sub(2.5)], lis, C, fs, 0.9);
+  assert.ok(a.some((v, i) => Math.abs(v - b[i]) > 1));
+  // compatibilidad: un solo emisor sigue funcionando
+  assert.ok(Number.isFinite(R.boundaryResponseDb(room, mon.pos, lis, C, [60], 0.9)[0]));
+});

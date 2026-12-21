@@ -984,7 +984,7 @@
     const bins = 240;
     const freqs = [];
     for (let i = 0; i <= bins; i++) freqs.push(fMin * Math.pow(fMax / fMin, i / bins));
-    const sbirDbArr = physics.boundaryResponseDb(room, spk, lis, cMps, freqs, reflection);
+    const sbirDbArr = physics.boundaryResponseDb(room, sources, lis, cMps, freqs, reflection);
     const roomDbArr = physics.modalResponseDb(room, sources, lis, cMps, t60, freqs, {});
     const points = freqs.map((f, i) => ({ f, sbirDb: sbirDbArr[i], combinedDb: roomDbArr[i] }));
 

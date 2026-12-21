@@ -294,15 +294,27 @@
   function boundaryResponseDb(room, spk, listener, cMps, freqs, reflection) {
     const R = Number.isFinite(reflection) ? Math.min(1, Math.max(0, reflection)) : 0.9;
     const dist = (a, b) => Math.max(0.05, Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z));
-    const r0 = dist(spk, listener);
-    const images = core.BOUNDARIES.map((b) => core.imageSource(room, spk, b)).map((p) => dist(p, listener));
+    // spk puede ser una posición {x,y,z} (un emisor) o una lista [{pos, gain(f)}] (monitor + sub);
+    // el primero es la referencia (0 dB = su campo directo solo).
+    const list = Array.isArray(spk) ? spk : [{ pos: spk, gain: () => 1 }];
+    const r0 = dist(list[0].pos, listener);
+    const prepared = list.map((s) => ({
+      gain: s.gain || (() => 1),
+      direct: dist(s.pos, listener),
+      images: core.BOUNDARIES.map((bd) => dist(core.imageSource(room, s.pos, bd), listener))
+    }));
     return freqs.map((f) => {
       const k = (2 * Math.PI * f) / cMps;
-      let re = Math.cos(k * r0) / r0;
-      let im = -Math.sin(k * r0) / r0;
-      images.forEach((ri) => {
-        re += (R * Math.cos(k * ri)) / ri;
-        im -= (R * Math.sin(k * ri)) / ri;
+      let re = 0;
+      let im = 0;
+      prepared.forEach((s) => {
+        const g = s.gain(f);
+        re += (g * Math.cos(k * s.direct)) / s.direct;
+        im -= (g * Math.sin(k * s.direct)) / s.direct;
+        s.images.forEach((ri) => {
+          re += (g * R * Math.cos(k * ri)) / ri;
+          im -= (g * R * Math.sin(k * ri)) / ri;
+        });
       });
       return 20 * Math.log10(Math.max(1e-6, Math.hypot(re, im) * r0));
     });
