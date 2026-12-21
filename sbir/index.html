@@ -487,9 +487,9 @@
             <th data-i18n="sbir.th.bound">Boundary</th>
             <th data-i18n="sbir.th.d">Dist. d</th>
             <th data-i18n="sbir.th.dl">ΔL to Ear</th>
-            <th data-i18n="sbir.th.null1">Null f (λ/4)</th>
+            <th data-i18n="sbir.th.null1">Null f (c / 2ΔL)</th>
             <th data-i18n="sbir.th.null3">3f Null</th>
-            <th data-i18n="sbir.th.reinf">Boost (c / 2d)</th>
+            <th data-i18n="sbir.th.reinf">Boost (c / ΔL)</th>
             <th data-i18n="sbir.th.trap">Min Trap (≈λ/4)</th>
           </tr>
         </thead>
@@ -635,9 +635,9 @@
         "sbir.th.bound": "Boundary",
         "sbir.th.d": "Dist. d",
         "sbir.th.dl": "ΔL to Ear",
-        "sbir.th.null1": "Null f (λ/4)",
+        "sbir.th.null1": "Null f (c / 2ΔL)",
         "sbir.th.null3": "3f Null",
-        "sbir.th.reinf": "Boost (c / 2d)",
+        "sbir.th.reinf": "Boost (c / ΔL)",
         "sbir.th.trap": "Min Trap (≈λ/4)",
         "sbir.b.frontWall": "Front Wall",
         "sbir.b.leftWall": "Left Wall",
@@ -741,9 +741,9 @@
         "sbir.th.bound": "Límite",
         "sbir.th.d": "Dist. d",
         "sbir.th.dl": "ΔL al oído",
-        "sbir.th.null1": "Nulo f (λ/4)",
+        "sbir.th.null1": "Nulo f (c / 2ΔL)",
         "sbir.th.null3": "Nulo 3f",
-        "sbir.th.reinf": "Refuerzo (c / 2d)",
+        "sbir.th.reinf": "Refuerzo (c / ΔL)",
         "sbir.th.trap": "Trampa mín. (≈λ/4)",
         "sbir.b.frontWall": "Pared frontal",
         "sbir.b.leftWall": "Pared lateral izq.",
@@ -847,9 +847,9 @@
         "sbir.th.bound": "Limite",
         "sbir.th.d": "Dist. d",
         "sbir.th.dl": "ΔL ouvido",
-        "sbir.th.null1": "Nulo f (λ/4)",
+        "sbir.th.null1": "Nulo f (c / 2ΔL)",
         "sbir.th.null3": "Nulo 3f",
-        "sbir.th.reinf": "Reforço (c / 2d)",
+        "sbir.th.reinf": "Reforço (c / ΔL)",
         "sbir.th.trap": "Armadilha mín. (≈λ/4)",
         "sbir.b.frontWall": "Parede frontal",
         "sbir.b.leftWall": "Parede esq.",
@@ -953,9 +953,9 @@
         "sbir.th.bound": "Confine",
         "sbir.th.d": "Dist. d",
         "sbir.th.dl": "ΔL orecchio",
-        "sbir.th.null1": "Nullo f (λ/4)",
+        "sbir.th.null1": "Nullo f (c / 2ΔL)",
         "sbir.th.null3": "Nullo 3f",
-        "sbir.th.reinf": "Rinforzo (c / 2d)",
+        "sbir.th.reinf": "Rinforzo (c / ΔL)",
         "sbir.th.trap": "Trappola min. (≈λ/4)",
         "sbir.b.frontWall": "Parete frontale",
         "sbir.b.leftWall": "Parete sin.",
@@ -1059,9 +1059,9 @@
         "sbir.th.bound": "境界",
         "sbir.th.d": "距離 d",
         "sbir.th.dl": "耳までのΔL",
-        "sbir.th.null1": "ディップ f (λ/4)",
+        "sbir.th.null1": "ディップ f (c / 2ΔL)",
         "sbir.th.null3": "3f ディップ",
-        "sbir.th.reinf": "ブースト (c / 2d)",
+        "sbir.th.reinf": "ブースト (c / ΔL)",
         "sbir.th.trap": "最小吸音厚 (≈λ/4)",
         "sbir.b.frontWall": "フロント壁",
         "sbir.b.leftWall": "左壁",
@@ -1618,10 +1618,13 @@
       ];
 
       const primaryDist = calcMode === "quick" ? dQuickM : sx;
-      const fNull1 = cSpeed / (4 * primaryDist);
-      const fNull2 = (3 * cSpeed) / (4 * primaryDist);
-      const fBoost1 = cSpeed / (2 * primaryDist);
-      const delayMs = ((2 * primaryDist) / cSpeed) * 1000;
+      // Diferencia de camino del rebote frontal: modo rápido = incidencia normal (Δ = 2d);
+      // modo completo = fuentes imagen hacia la posición real del oyente.
+      const primaryDelta = calcMode === "quick" ? 2 * primaryDist : boundaryItems[0].deltaL;
+      const fNull1 = cSpeed / (2 * primaryDelta);
+      const fNull2 = (3 * cSpeed) / (2 * primaryDelta);
+      const fBoost1 = cSpeed / primaryDelta;
+      const delayMs = (primaryDelta / cSpeed) * 1000;
 
       const dRearEar = Math.max(0.05, lx - ux);
       const fLbir = cSpeed / (4 * dRearEar);
@@ -1665,9 +1668,9 @@
       `;
 
       sixBoundariesBody.innerHTML = boundaryItems.map(b => {
-        const fc = cSpeed / (4 * b.deltaL);
+        const fc = cSpeed / (2 * b.deltaL);   // primer valle: Δ = λ/2
         const fc3 = 3 * fc;
-        const fr = cSpeed / (2 * b.d);
+        const fr = cSpeed / b.deltaL;          // primer refuerzo: Δ = λ
         const lambdaM = cSpeed / Math.max(20, fc);
         const minTrapM = lambdaM / 4;
         return `
@@ -1685,8 +1688,8 @@
 
       let rowsHtml = "";
       for (let n = 1; n <= 4; n++) {
-        const fCancel = ((2 * n - 1) * cSpeed) / (4 * primaryDist);
-        const fReinforce = (n * cSpeed) / (2 * primaryDist);
+        const fCancel = ((2 * n - 1) * cSpeed) / (2 * primaryDelta);
+        const fReinforce = (n * cSpeed) / primaryDelta;
         rowsHtml += `
           <tr>
             <td><strong>#${n}</strong></td>

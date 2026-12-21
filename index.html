@@ -1,223 +1,15 @@
-<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SBIR Calculator — Speaker Boundary Interference Response — WavingTools</title>
-  <meta name="description" content="Calculate SBIR cancellation and boost frequencies across 6 room boundaries, path length difference to listener, LBIR, subwoofer crossover, interactive 2D room drag, vector sum plot, sweet spot finder, and treatment guide." />
-  <link rel="stylesheet" href="../assets/styles.css" />
-  <style>
-    .eq-box {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      margin: 14px 0;
-      padding: 13px 18px;
-      border-radius: 10px;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
-      font-size: 1.08rem;
-      color: #f8fafc;
-      overflow-x: auto;
-    }
-    .eq-frac {
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      vertical-align: middle;
-      margin: 0 3px;
-      line-height: 1.15;
-    }
-    .eq-frac > span:first-child {
-      padding: 0 6px 2px;
-      border-bottom: 1px solid #cbd5e1;
-    }
-    .eq-frac > span:last-child {
-      padding: 2px 6px 0;
-    }
-    .sub-heading {
-      margin-top: 22px;
-      margin-bottom: 10px;
-      font-size: 1.04rem;
-      color: #e2e8f0;
-    }
-    .toolbar-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 14px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: rgba(15, 23, 42, 0.55);
-      border: 1px solid rgba(148, 163, 184, 0.22);
-    }
-    .btn-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .chip-btn {
-      padding: 6px 11px;
-      border-radius: 8px;
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      background: rgba(15, 23, 42, 0.75);
-      color: #cbd5e1;
-      font-size: 0.82rem;
-      cursor: pointer;
-    }
-    .chip-btn.active,
-    .chip-btn:hover {
-      border-color: #38bdf8;
-      background: rgba(56, 189, 248, 0.18);
-      color: #f8fafc;
-      font-weight: 600;
-    }
-    .mode-badge {
-      font-size: 0.8rem;
-      color: #7dd3fc;
-    }
-    .panel-box {
-      padding: 12px 14px;
-      border-radius: 10px;
-      background: rgba(15, 23, 42, 0.42);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      margin-bottom: 14px;
-    }
-    .panel-box.hidden {
-      display: none;
-    }
-    details.adv-details {
-      margin-top: 12px;
-      border-radius: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      background: rgba(15, 23, 42, 0.45);
-      padding: 10px 14px;
-    }
-    details.adv-details > summary {
-      cursor: pointer;
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: #cbd5e1;
-      user-select: none;
-    }
-    .wall-toggles {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 10px 0 12px;
-    }
-    .wall-toggle-btn {
-      padding: 6px 10px;
-      border-radius: 8px;
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      background: rgba(15, 23, 42, 0.65);
-      color: #cbd5e1;
-      font-size: 0.82rem;
-      cursor: pointer;
-    }
-    .wall-toggle-btn.active {
-      border-color: #38bdf8;
-      background: rgba(56, 189, 248, 0.18);
-      color: #f8fafc;
-      font-weight: 600;
-    }
-    .two-col-canvas {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 14px;
-      margin-top: 10px;
-    }
-    .canvas-box {
-      background: rgba(15, 23, 42, 0.45);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      border-radius: 10px;
-      padding: 10px;
-    }
-    .canvas-caption {
-      font-size: 0.8rem;
-      color: #94a3b8;
-      margin-bottom: 6px;
-    }
-    .alert-strip {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 12px;
-      margin: 14px 0;
-    }
-    .alert-card {
-      padding: 12px 14px;
-      border-radius: 10px;
-      background: rgba(15, 23, 42, 0.6);
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      font-size: 0.88rem;
-      line-height: 1.45;
-      display: flex;
-      gap: 10px;
-      align-items: flex-start;
-    }
-    .traffic-dot {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      margin-top: 4px;
-      flex: 0 0 12px;
-    }
-    .alert-card.warn {
-      border-color: rgba(248, 113, 113, 0.55);
-      background: rgba(127, 29, 29, 0.22);
-    }
-    .alert-card.warn .traffic-dot { background: #f87171; box-shadow: 0 0 8px #f87171; }
-    .alert-card.amber {
-      border-color: rgba(251, 191, 36, 0.55);
-      background: rgba(120, 53, 15, 0.22);
-    }
-    .alert-card.amber .traffic-dot { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
-    .alert-card.good {
-      border-color: rgba(52, 211, 153, 0.5);
-      background: rgba(6, 78, 59, 0.22);
-    }
-    .alert-card.good .traffic-dot { background: #34d399; box-shadow: 0 0 8px #34d399; }
-    .refl-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
-    }
-    .affiliate-slot {
-      margin: 18px 0;
-      padding: 12px;
-      border-radius: 10px;
-      border: 1px dashed rgba(148, 163, 184, 0.35);
-      background: rgba(15, 23, 42, 0.4);
-      text-align: center;
-    }
-    .affiliate-label {
-      display: block;
-      font-size: 0.72rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: #94a3b8;
-      margin-bottom: 6px;
-    }
-    .affiliate-inner {
-      min-height: 90px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #64748b;
-      font-size: 0.85rem;
-    }
-  </style>
+  <title>WavingTools — Acoustic Engineering & Studio Calculators</title>
+  <meta name="description" content="Client-side acoustic and studio production calculators: Room Modes, RT60, SBIR, BPM to ms/Hz, Speaker Cable Gauge, and Wavelength." />
+  <link rel="stylesheet" href="./assets/styles.css" />
 </head>
 <body>
   <div class="wrap">
     <header class="topbar">
-      <a class="brand" href="../index.html">
+      <a class="brand" href="./index.html">
         <span class="brand-icon" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round">
             <path d="M2 12h3l2-6 4 12 4-9 2 3h5"/>
@@ -228,8 +20,6 @@
       </a>
 
       <div class="nav-right">
-        <a class="back-link" href="../index.html" data-i18n="nav.allTools">← All Tools</a>
-
         <div class="lang-switcher" role="group" aria-label="Language selector">
           <button class="lang-btn active" type="button" data-lang="en" title="English" aria-label="English">
             <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
@@ -241,6 +31,7 @@
               <circle cx="5.5" cy="6" r="0.8" fill="#ffffff"/>
             </svg>
           </button>
+
           <button class="lang-btn" type="button" data-lang="es" title="Español" aria-label="Español">
             <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
               <rect width="24" height="4" y="0" fill="#dc2626"/>
@@ -248,6 +39,7 @@
               <rect width="24" height="4" y="12" fill="#dc2626"/>
             </svg>
           </button>
+
           <button class="lang-btn" type="button" data-lang="pt" title="Português" aria-label="Português">
             <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
               <rect width="24" height="16" fill="#16a34a"/>
@@ -255,6 +47,7 @@
               <circle cx="12" cy="8" r="3.4" fill="#1d4ed8"/>
             </svg>
           </button>
+
           <button class="lang-btn" type="button" data-lang="it" title="Italiano" aria-label="Italiano">
             <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
               <rect width="8" height="16" x="0" fill="#16a34a"/>
@@ -262,6 +55,7 @@
               <rect width="8" height="16" x="16" fill="#dc2626"/>
             </svg>
           </button>
+
           <button class="lang-btn" type="button" data-lang="ja" title="日本語" aria-label="日本語">
             <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
               <rect width="24" height="16" fill="#ffffff"/>
@@ -278,1617 +72,273 @@
     </header>
 
     <section class="hero">
-      <h1 data-i18n="sbir.title">SBIR Calculator — Speaker Boundary Interference Response</h1>
-      <p data-i18n="sbir.subtitle">Predict cancellation dips and constructive boosts caused by acoustic reflections off a nearby wall, desk, or floor.</p>
+      <h1 data-i18n="home.heroTitle">Acoustic Engineering & Studio Calculators</h1>
+      <p data-i18n="home.heroSub">Fast, client-side tools to analyze room acoustics, monitor placement, tempo timing, cabling, and wave physics—in metric or imperial units.</p>
     </section>
 
-    <section class="card">
-      <div class="toolbar-row">
-        <div class="btn-group" role="group" aria-label="Calculation Mode">
-          <button type="button" class="chip-btn active" id="modeQuickBtn" data-i18n="sbir.mode.quick">1 Boundary (Quick)</button>
-          <button type="button" class="chip-btn" id="modeRoomBtn" data-i18n="sbir.mode.room">Full 3D Room (6 Boundaries)</button>
-        </div>
-        <div class="btn-group" role="group" aria-label="Room Presets and Sweet Spot">
-          <button type="button" class="chip-btn" data-preset="small" data-i18n="sbir.pre.small">Small Studio (3.5×3.0×2.6)</button>
-          <button type="button" class="chip-btn" data-preset="medium" data-i18n="sbir.pre.medium">Control Room (5.5×4.2×2.8)</button>
-          <button type="button" class="chip-btn" data-preset="large" data-i18n="sbir.pre.large">Large Room (7.2×5.4×3.2)</button>
-          <button type="button" class="chip-btn" id="sweetSpotBtn" data-i18n="sbir.btn.sweet">38% Sweet Spot</button>
-        </div>
-        <span class="mode-badge" id="modeIndicator"></span>
-      </div>
-
-      <!-- MODE 1: QUICK SINGLE BOUNDARY -->
-      <div class="panel-box" id="quickPanel">
-        <div class="grid-inputs">
-          <label>
-            <span><span data-i18n="sbir.dist">Boundary Distance (d)</span> (<span class="u-len">m</span>)</span>
-            <input id="distInput" type="number" step="0.05" min="0.05" max="15" value="1.10" />
-          </label>
-          <label>
-            <span data-i18n="sbir.boundary">Boundary Type</span>
-            <select id="boundarySelect">
-              <option value="frontWall" selected data-i18n="sbir.b.front">Front Wall Behind Monitor</option>
-              <option value="sideWall" data-i18n="sbir.b.side">Side Wall</option>
-              <option value="desk" data-i18n="sbir.b.desk">Console / Meter Bridge / Desk</option>
-              <option value="floorCeiling" data-i18n="sbir.b.floor">Floor / Ceiling Surface</option>
-            </select>
-          </label>
-          <label>
-            <span data-i18n="sbir.reflCoeff">Boundary Reflection Factor (R)</span>
-            <select id="reflSelect">
-              <option value="0.90" selected data-i18n="sbir.r.hard">Hard / Rigid Surface (R ≈ 0.90)</option>
-              <option value="0.65" data-i18n="sbir.r.semi">Semi-Reflective / Wood / Studs (R ≈ 0.65)</option>
-              <option value="0.35" data-i18n="sbir.r.treated">Partially Treated Boundary (R ≈ 0.35)</option>
-            </select>
-          </label>
-          <label>
-            <span data-i18n="sbir.temp">Temperature (°C)</span>
-            <input id="tempInput" type="number" step="0.5" min="-20" max="50" value="20.0" />
-          </label>
-        </div>
-      </div>
-
-      <!-- MODE 2: FULL 3D ROOM + SUBWOOFER + DESK -->
-      <div class="panel-box hidden" id="roomPanel">
-        <div class="grid-inputs">
-          <label>
-            <span><span data-i18n="sbir.roomLen">Room Length (Lx)</span> (<span class="u-len">m</span>)</span>
-            <input id="roomLenInput" type="number" step="0.1" min="1.5" max="30" value="5.50" />
-          </label>
-          <label>
-            <span><span data-i18n="sbir.roomWid">Room Width (Ly)</span> (<span class="u-len">m</span>)</span>
-            <input id="roomWidInput" type="number" step="0.1" min="1.5" max="30" value="4.20" />
-          </label>
-          <label>
-            <span><span data-i18n="sbir.roomHei">Room Height (Lz)</span> (<span class="u-len">m</span>)</span>
-            <input id="roomHeiInput" type="number" step="0.1" min="1.5" max="15" value="2.80" />
-          </label>
-          <label>
-            <span><span data-i18n="sbir.spkX">Speaker X (from Front Wall)</span> (<span class="u-len">m</span>)</span>
-            <input id="spkXInput" type="number" step="0.05" min="0.1" max="25" value="1.10" />
-          </label>
-          <label>
-            <span><span data-i18n="sbir.spkY">Speaker Y (from Left Wall)</span> (<span class="u-len">m</span>)</span>
-            <input id="spkYInput" type="number" step="0.05" min="0.1" max="25" value="1.15" />
-          </label>
-          <label>
-            <span><span data-i18n="sbir.spkZ">Woofer Height (Floor)</span> (<span class="u-len">m</span>)</span>
-            <input id="spkZInput" type="number" step="0.05" min="0.1" max="12" value="1.05" />
-          </label>
-          <label>
-            <span><span data-i18n="sbir.lisX">Listener X (from Front Wall)</span> (<span class="u-len">m</span>)</span>
-            <input id="lisXInput" type="number" step="0.05" min="0.2" max="25" value="2.09" />
-          </label>
-          <label>
-            <span><span data-i18n="sbir.lisY">Listener Y (from Left Wall)</span> (<span class="u-len">m</span>)</span>
-            <input id="lisYInput" type="number" step="0.05" min="0.2" max="25" value="2.10" />
-          </label>
-          <label>
-            <span><span data-i18n="sbir.lisZ">Ear Height (Floor)</span> (<span class="u-len">m</span>)</span>
-            <input id="lisZInput" type="number" step="0.05" min="0.2" max="12" value="1.15" />
-          </label>
-          <label>
-            <span><span data-i18n="sbir.deskH">Desk / Console Height</span> (<span class="u-len">m</span>)</span>
-            <input id="deskHeightInput" type="number" step="0.02" min="0.2" max="2.0" value="0.75" />
-          </label>
-          <label>
-            <span data-i18n="sbir.subMode">Subwoofer + Crossover</span>
-            <select id="subModeSelect">
-              <option value="off" selected data-i18n="sbir.sub.off">Full-Range Monitors Only</option>
-              <option value="on" data-i18n="sbir.sub.on">Monitors + Subwoofer (HPF/LPF)</option>
-            </select>
-          </label>
-          <label>
-            <span data-i18n="sbir.xoFreq">Crossover Frequency (Hz)</span>
-            <input id="xoFreqInput" type="number" step="5" min="30" max="250" value="80" />
-          </label>
-          <label>
-            <span><span data-i18n="sbir.subX">Subwoofer X (Front Wall)</span> (<span class="u-len">m</span>)</span>
-            <input id="subXInput" type="number" step="0.05" min="0.05" max="25" value="0.35" />
-          </label>
-          <label>
-            <span><span data-i18n="sbir.subY">Subwoofer Y (Left Wall)</span> (<span class="u-len">m</span>)</span>
-            <input id="subYInput" type="number" step="0.05" min="0.05" max="25" value="1.40" />
-          </label>
-          <label>
-            <span><span data-i18n="sbir.subWall">Subwoofer Wall Distance</span> (<span class="u-len">m</span>)</span>
-            <input id="subDistInput" type="number" step="0.05" min="0.05" max="15" value="0.35" />
-          </label>
-        </div>
-
-        <details class="adv-details">
-          <summary data-i18n="sbir.adv.summary">Advanced Wall Reflection Factors (R Front / Left / Right / Rear / Floor / Ceiling)</summary>
-          <div class="refl-grid">
-            <label>
-              <span data-i18n="sbir.rf.front">R Front (0–1)</span>
-              <input id="rFrontInput" type="number" step="0.05" min="0" max="1" value="0.90" />
-            </label>
-            <label>
-              <span data-i18n="sbir.rf.left">R Left (0–1)</span>
-              <input id="rLeftInput" type="number" step="0.05" min="0" max="1" value="0.85" />
-            </label>
-            <label>
-              <span data-i18n="sbir.rf.right">R Right (0–1)</span>
-              <input id="rRightInput" type="number" step="0.05" min="0" max="1" value="0.85" />
-            </label>
-            <label>
-              <span data-i18n="sbir.rf.rear">R Rear (0–1)</span>
-              <input id="rRearInput" type="number" step="0.05" min="0" max="1" value="0.80" />
-            </label>
-            <label>
-              <span data-i18n="sbir.rf.floor">R Floor (0–1)</span>
-              <input id="rFloorInput" type="number" step="0.05" min="0" max="1" value="0.75" />
-            </label>
-            <label>
-              <span data-i18n="sbir.rf.ceil">R Ceiling (0–1)</span>
-              <input id="rCeilInput" type="number" step="0.05" min="0" max="1" value="0.70" />
-            </label>
+    <main class="tools-grid">
+      <a class="tool-card" href="./room-modes/index.html">
+        <div>
+          <div class="tool-head">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="16" rx="2"/>
+                <path d="M3 12c4-6 8 6 12 0s4-3 6 0"/>
+              </svg>
+            </span>
+            
           </div>
-        </details>
-      </div>
-
-      <h3 class="sub-heading" data-i18n="sbir.plan.heading">Interactive 2D Room Plan & Elevation (Drag Stereo Pair, Sub & Listener)</h3>
-      <div class="two-col-canvas">
-        <div class="canvas-box">
-          <div class="canvas-caption" data-i18n="sbir.plan.top">Top View (Plan: X Front-Rear, Y Left-Right) — Drag Cyan (L/R), Amber (Ear) & Violet (Sub)</div>
-          <canvas id="planTopCanvas" width="440" height="250"></canvas>
+          <h2 data-i18n="home.t1.title">Room Mode & Standing Wave</h2>
+          <p data-i18n="home.t1.desc">Axial room modes, low-frequency pressure nodes, and suggested listening position from length, width, and height.</p>
         </div>
-        <div class="canvas-box">
-          <div class="canvas-caption" data-i18n="sbir.plan.side">Side View (Elevation: X Front-Rear, Z Floor-Ceiling) — Includes Desk / Console Plane</div>
-          <canvas id="planSideCanvas" width="440" height="250"></canvas>
+        
+      </a>
+
+      <a class="tool-card" href="./rt60/index.html">
+        <div>
+          <div class="tool-head">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 19V5M4 19h16M7 7c2 7 6 10 12 11"/>
+              </svg>
+            </span>
+           
+          </div>
+          <h2 data-i18n="home.t2.title">RT60 Reverberation Time</h2>
+          <p data-i18n="home.t2.desc">Estimate reverberation decay time (Sabine) by combining wall, floor, ceiling materials, and acoustic panels.</p>
         </div>
-      </div>
+        
+      </a>
 
-      <div class="summary-strip">
-        <div class="stat">
-          <div class="k" data-i18n="sbir.stat.null1">1st Cancellation Dip (f₁)</div>
-          <div class="v" id="null1Stat">-</div>
+      <a class="tool-card" href="./sbir/index.html">
+        <div>
+          <div class="tool-head">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="4" y="6" width="6" height="12" rx="1"/>
+                <path d="M14 9a4 4 0 0 1 0 6M17 6a8 8 0 0 1 0 12"/>
+              </svg>
+            </span>
+            
+          </div>
+          <h2 data-i18n="home.t3.title">SBIR & Monitor Placement</h2>
+          <p data-i18n="home.t3.desc">Calculate boundary interference cancellations and peaks based on monitor or subwoofer distance to walls. Includes 3D simulation of 6 boundaries, rear-wall LBIR, interactive 2D floor plan, and a crossover with a subwoofer.</p>
         </div>
-        <div class="stat">
-          <div class="k" data-i18n="sbir.stat.null2">2nd Cancellation Dip (f₂)</div>
-          <div class="v" id="null2Stat">-</div>
+        
+      </a>
+
+      <a class="tool-card" href="./bpm-ms-hz/index.html">
+        <div>
+          <div class="tool-head">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="13" r="8"/>
+                <path d="M12 9v4l2.5 2.5M9 2h6"/>
+              </svg>
+            </span>
+            
+          </div>
+          <h2 data-i18n="home.t4.title">BPM to ms & Hz</h2>
+          <p data-i18n="home.t4.desc">Convert project tempo into milliseconds and hertz for delays, reverb pre-delay, LFOs, and sidechain timing. Tap tempo, 3/4 and 6/8 time signatures, visual/audible pulse, and one-click copying.</p>
         </div>
-        <div class="stat">
-          <div class="k" data-i18n="sbir.stat.boost1">1st Constructive Boost</div>
-          <div class="v" id="boost1Stat">-</div>
+        
+      </a>
+
+      <a class="tool-card" href="./cable-gauge/index.html">
+        <div>
+          <div class="tool-head">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 17c4-10 12-10 16 0"/>
+                <circle cx="4" cy="17" r="2"/>
+                <circle cx="20" cy="17" r="2"/>
+              </svg>
+            </span>
+            
+          </div>
+          <h2 data-i18n="home.t5.title"> Speaker Cable Gauge (AWG & mm²)</h2>
+          <p data-i18n="home.t5.desc">Determine recommended wire gauge and signal/power loss based on cable run length, RMS power, and impedance. Effective damping factor, OFC copper vs. CCA, and parallel loads (2 Ω / 4 Ω / 8 Ω)</p>
         </div>
-        <div class="stat">
-          <div class="k" data-i18n="sbir.stat.delay">Path Delay (Δt)</div>
-          <div class="v" id="delayStat">-</div>
+       
+      </a>
+
+      <a class="tool-card" href="./wavelength/index.html">
+        <div>
+          <div class="tool-head">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 12c2.5-6 5-6 7.5 0s5 6 7.5 0 5-6 5 0"/>
+              </svg>
+            </span>
+            
+          </div>
+          <h2 data-i18n="home.t6.title">Wavelength, Frequency & Phase Station</h2>
+          <p data-i18n="home.t6.desc">bidirectional conversion, musical note + cents, phase offset in degrees, 3:1 rule, and samples for DAW (44.1 / 48 / 96 kHz).</p>
         </div>
-        <div class="stat">
-          <div class="k" data-i18n="sbir.stat.c">Speed of Sound (c)</div>
-          <div class="v" id="speedStat">-</div>
+        
+      </a>
+     
+    </main>
+
+ 
+
+    <!-- Contenedor a ancho completo: dos rectángulos apilados (Pro arriba, Ad abajo) -->
+    <div id="wt-pro-ad-stack"
+         style="width: 100%; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 1rem; margin: 1.5rem 0 1rem;">
+
+      <!-- 1. Rectángulo superior: WavingTools Pro -->
+      <section id="wt-pro-banner"
+               data-i18n-section="pro-banner"
+               style="width: 100%; box-sizing: border-box; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 1.15rem 1.35rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
+        <div style="flex: 1 1 420px; min-width: 0;">
+          <div id="wt-pro-kicker"
+               style="font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; color: #38bdf8; font-weight: 700;">
+            WavingTools Pro · One-Time Payment
+          </div>
+          <h2 id="wt-pro-title"
+              style="margin: 0.25rem 0 0.35rem; font-size: 1.15rem; color: #f8fafc;">
+            3 Connected Stations + Printable Global Report
+          </h2>
+          <p id="wt-pro-desc"
+             style="margin: 0; font-size: 0.9rem; color: #94a3b8;">
+            Use all individual calculators for free. With a one-time payment, unlock the Stations
+            (Room Acoustics, Time/Wave/Phase, and Signal Chain), technical alerts, and the Global Report.
+          </p>
         </div>
-        <div class="stat">
-          <div class="k" data-i18n="sbir.stat.lbir">LBIR Rear-Wall Null</div>
-          <div class="v" id="lbirNullStat">-</div>
+        <div style="flex: 0 0 auto;">
+          <button id="btn-home-pro-cta"
+                  type="button"
+                  style="background: #38bdf8; color: #082f49; border: none; border-radius: 6px; padding: 0.65rem 1.05rem; font-weight: 600; cursor: pointer; white-space: nowrap;">
+            Unlock Pro (One-Time)
+          </button>
         </div>
-      </div>
+      </section>
 
-      <div class="alert-strip" id="alertsStrip"></div>
+      <!-- 2. Rectángulo inferior: Bloque de anuncios -->
+      <aside id="wt-ad-slot-home"
+             aria-label="Advertisement"
+             style="width: 100%; box-sizing: border-box; padding: 0.9rem 1.25rem; background: #0f172a; border: 1px dashed #334155; border-radius: 8px; text-align: center;">
+        <div id="wt-ad-label"
+             style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; margin-bottom: 0.45rem;">
+          Advertisement
+        </div>
+        <ins class="adsbygoogle"
+             style="display: block; width: 100%; min-height: 90px;"
+             data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+             data-ad-slot="XXXXXXXXXX"
+             data-ad-format="auto"
+             data-full-width-responsive="true"></ins>
+      </aside>
 
-      <h3 class="sub-heading" data-i18n="sbir.vec.heading">Combined Vector Sum Response & Per-Boundary Toggle</h3>
-      <div class="wall-toggles" id="wallToggles">
-        <button type="button" class="wall-toggle-btn active" data-wall="front" data-i18n="sbir.w.front">Front</button>
-        <button type="button" class="wall-toggle-btn active" data-wall="left" data-i18n="sbir.w.left">Left</button>
-        <button type="button" class="wall-toggle-btn active" data-wall="right" data-i18n="sbir.w.right">Right</button>
-        <button type="button" class="wall-toggle-btn active" data-wall="rear" data-i18n="sbir.w.rear">Rear</button>
-        <button type="button" class="wall-toggle-btn active" data-wall="floor" data-i18n="sbir.w.floor">Floor</button>
-        <button type="button" class="wall-toggle-btn active" data-wall="ceil" data-i18n="sbir.w.ceil">Ceiling</button>
-      </div>
+    </div>
 
-      <canvas id="sbirCanvas" width="940" height="260"></canvas>
+    <script src="./assets/i18n.js"></script>
+    <script src="js/waving-bridge.js"></script>
+    <script src="js/waving-pro-gate.js"></script>
+    <script> 
+    (function () {
+        const gate = window.WavingProGate;
+        const btn = document.getElementById('btn-home-pro-cta');
 
-      <h3 class="sub-heading" data-i18n="sbir.six.heading">All 6 Room Boundaries: Perpendicular (2d) & Listener Path Difference (ΔL)</h3>
-      <table>
-        <thead>
-          <tr>
-            <th data-i18n="sbir.th.bound">Boundary</th>
-            <th data-i18n="sbir.th.d">Dist. d</th>
-            <th data-i18n="sbir.th.dl">ΔL to Ear</th>
-            <th data-i18n="sbir.th.null1">Null f (c / 2ΔL)</th>
-            <th data-i18n="sbir.th.null3">3f Null</th>
-            <th data-i18n="sbir.th.reinf">Boost (c / ΔL)</th>
-            <th data-i18n="sbir.th.trap">Min Trap (≈λ/4)</th>
-          </tr>
-        </thead>
-        <tbody id="sixBoundariesBody"></tbody>
-      </table>
+        const COPY = {
+          en: {
+            kicker: 'WavingTools Pro · One-Time Payment',
+            title: '3 Connected Stations + Printable Global Report',
+            desc: 'Use all individual calculators for free. With a one-time payment, unlock the Stations (Room Acoustics, Time/Wave/Phase, and Signal Chain), technical alerts, and the Global Report.',
+            ctaUnlock: 'Unlock Pro (One-Time)',
+            ctaReport: 'Open Global Report',
+            adLabel: 'Advertisement',
+            paywallReason: 'Unlock all 3 Stations and the Global Report with a one-time WavingTools Pro payment.'
+          },
+          es: {
+            kicker: 'WavingTools Pro · Tarifa única',
+            title: '3 Estaciones conectadas + Informe Global imprimible',
+            desc: 'Usá gratis todas las calculadoras individuales. Con una tarifa única desbloqueás las Estaciones (Acústica de Sala, Tiempo/Onda/Fase y Cadena de Señal), alertas técnicas y el Informe Global.',
+            ctaUnlock: 'Activar Pro (Tarifa única)',
+            ctaReport: 'Abrir Informe Global',
+            adLabel: 'Publicidad',
+            paywallReason: 'Desbloqueá las 3 Estaciones y el Informe Global con la tarifa única de WavingTools Pro.'
+          },
+          pt: {
+            kicker: 'WavingTools Pro · Pagamento único',
+            title: '3 Estações conectadas + Relatório Global imprimível',
+            desc: 'Use todas as calculadoras individuais gratuitamente. Com um pagamento único, desbloqueie as Estações (Acústica de Sala, Tempo/Onda/Fase e Cadeia de Sinal), alertas técnicos e o Relatório Global.',
+            ctaUnlock: 'Desbloquear Pro (Pagamento único)',
+            ctaReport: 'Abrir Relatório Global',
+            adLabel: 'Publicidade',
+            paywallReason: 'Desbloqueie as 3 Estações e o Relatório Global com o pagamento único do WavingTools Pro.'
+          },
+          ja: {
+            kicker: 'WavingTools Pro · 買い切りプラン',
+            title: '3つの連携ステーション ＋ 印刷可能な総合レポート',
+            desc: '個別の計算機はすべて無料で利用できます。買い切りプランで3つのステーション（ルームアコースティクス、時間・波・位相、シグナルチェーン）、技術アラート、総合レポートを解除できます。',
+            ctaUnlock: 'Proを解除（買い切り）',
+            ctaReport: '総合レポートを開く',
+            adLabel: '広告',
+            paywallReason: 'WavingTools Proの買い切りプランで3つのステーションと総合レポートを解除できます。'
+          }
+        };
 
-      <table>
-        <thead>
-          <tr>
-            <th data-i18n="sbir.th.order">Harmonic / Order</th>
-            <th data-i18n="sbir.th.nullFreq">Cancellation Dip (Hz)</th>
-            <th data-i18n="sbir.th.boostFreq">Constructive Boost (Hz)</th>
-            <th data-i18n="sbir.th.note">Acoustic Effect</th>
-          </tr>
-        </thead>
-        <tbody id="sbirTableBody"></tbody>
-      </table>
-
-      <div class="cta-box">
-        <div id="sbirAdviceText"></div>
-        <span class="cta-btn" id="sbirPathBadge"></span>
-      </div>
-    </section>
-
-    <!-- AMAZON ASSOCIATES AD SLOT -->
-    <aside class="affiliate-slot" aria-label="Amazon Associates Recommended Gear">
-      <span class="affiliate-label" data-i18n="sbir.ad.label">Amazon Associates · Studio Monitors, Bass Traps & Acoustic Gear</span>
-      <div class="affiliate-inner" id="amazonBannerSlot">
-        <!-- PASTE YOUR AMAZON ASSOCIATES BANNER / WIDGET CODE HERE -->
-        <span data-i18n="sbir.ad.placeholder">Amazon Associates Banner Space (728×90 / Responsive)</span>
-      </div>
-    </aside>
-
-    <article class="card guide">
-      <h2 data-i18n="sbir.g.h2">SBIR Physics: Path Difference, Boundary Types & Placement Strategy</h2>
-
-      <h3 data-i18n="sbir.g.h3_1">1. Path Difference, Phase Cancellation and Comb Filtering</h3>
-      <div class="eq-box" role="math" aria-label="SBIR cancellation, reinforcement, path difference, and temperature speed of sound equations">
-        <span><i>f</i><sub>null, <i>n</i></sub> =</span>
-        <span class="eq-frac"><span>(2<i>n</i> &minus; 1) &middot; <i>c</i>(<i>T</i>)</span><span>4 &middot; &Delta;<i>L</i></span></span>
-        <span>&nbsp;&nbsp;|&nbsp;&nbsp; <i>f</i><sub>boost, <i>n</i></sub> =</span>
-        <span class="eq-frac"><span><i>n</i> &middot; <i>c</i>(<i>T</i>)</span><span>2<i>d</i></span></span>
-        <span>&nbsp;&nbsp;|&nbsp;&nbsp; &Delta;<i>L</i> = <i>d</i><sub>refl</sub> &minus; <i>d</i><sub>dir</sub></span>
-        <span>&nbsp;&nbsp;|&nbsp;&nbsp; <i>c</i>(<i>T</i>) &approx; 331.3 + 0.606 &middot; <i>T</i></span>
-      </div>
-      <p data-i18n="sbir.g.p_1">
-        When a loudspeaker plays in a room, acoustic energy reaches the listening position directly and also travels to nearby boundaries before reflecting back. Because the reflected wave travels an extra path length (approximately ΔL = 2d for a perpendicular boundary at distance d), it arrives delayed by Δt = 2d / c. Where that delay corresponds to a half-wavelength phase opposition (f = (2n - 1)c / 4d), destructive interference carves cancellation dips; where it aligns in phase (f = nc / 2d), constructive summation creates boosts.
-      </p>
-
-      <h3 data-i18n="sbir.g.h3_2">2. How Different Boundaries Affect Monitor Response</h3>
-      <p data-i18n="sbir.g.p_2">
-        A front wall behind the monitors typically produces prominent low and low-mid SBIR dips depending on speaker-to-wall spacing. Side walls introduce lateral reflections and imaging/comb-filtering effects, while a mixing console, meter bridge, or desktop creates short-path early reflections that often affect lower-midrange to midrange clarity. Floor and ceiling reflections interact vertically with listener and speaker heights.
-      </p>
-
-      <h3 data-i18n="sbir.g.h3_3">3. Practical Ways to Reduce SBIR in a Studio</h3>
-      <p data-i18n="sbir.g.p_3">
-        Equalization alone rarely fixes a deep phase-cancellation null cleanly because boosting a cancelled frequency also pushes speaker excursion and room excitation. Instead, experiment with moving the monitor closer to or further from the boundary to shift the null frequency, consider flush/soffit mounting to remove the front-wall gap delay, and combine thick broadband absorption or bass traps with room measurements to verify changes at the mix position.
-      </p>
-
-      <h3 data-i18n="sbir.g.h3_4">4. Path Difference to Listener, LBIR, Subwoofer Crossover & Absorber Thickness</h3>
-      <p data-i18n="sbir.g.p_4">
-        For off-axis reflections reaching the listener, the true path difference is ΔL = (d_speaker_to_wall + d_wall_to_listener) - d_direct, shifting cancellation frequencies relative to normal 2d incidence. Listener-Boundary Interference (LBIR) occurs when direct or room sound reflects off walls behind or around the listening position—especially the rear wall—creating comb filtering at the mix seat. Routing low frequencies below a crossover point to a subwoofer placed near a boundary reduces monitor SBIR in that band, while porous traps typically need roughly λ/4 thickness (or less with an air gap and suitable flow resistivity) to act effectively near the cancellation frequency.
-      </p>
-    </article>
-
-    <footer>
-      <span data-i18n="footer.tagline">100% Client-Side · Acoustic & Studio Engineering Utilities</span>
-      <a class="back-link" href="../index.html" data-i18n="nav.backHome">Back to Home</a>
-    </footer>
-  </div>
-<div id="wt-pro-nudge"
-     data-domain="room"
-     data-station-url="../stations/room.html"
-     data-hook="Llevá el análisis SBIR y de ubicación de monitores a la Estación de Sala y sumalo al Informe Global.">
-</div>
-  <script src="../assets/app.js"></script>
-  <script src="../assets/i18n.js"></script>
-  <script>
-    WavingI18N.extend({
-      en: {
-        "sbir.title": "SBIR Calculator — Speaker Boundary Interference Response",
-        "sbir.subtitle": "Predict cancellation dips and constructive boosts caused by acoustic reflections off a nearby wall, desk, or floor.",
-        "sbir.mode.quick": "1 Boundary (Quick)",
-        "sbir.mode.room": "Full 3D Room (6 Boundaries)",
-        "sbir.pre.small": "Small Studio (3.5×3.0×2.6)",
-        "sbir.pre.medium": "Control Room (5.5×4.2×2.8)",
-        "sbir.pre.large": "Large Room (7.2×5.4×3.2)",
-        "sbir.btn.sweet": "38% Sweet Spot",
-        "sbir.mode.ind.quick": "Active: 1-Boundary Quick Mode (synced with Front X)",
-        "sbir.mode.ind.room": "Active: Full 3D Room Mode (6 boundaries + desk + L/R + sub)",
-        "sbir.dist": "Boundary Distance (d)",
-        "sbir.boundary": "Boundary Type",
-        "sbir.b.front": "Front Wall Behind Monitor",
-        "sbir.b.side": "Side Wall",
-        "sbir.b.desk": "Console / Meter Bridge / Desk",
-        "sbir.b.floor": "Floor / Ceiling Surface",
-        "sbir.reflCoeff": "Boundary Reflection Factor (R)",
-        "sbir.r.hard": "Hard / Rigid Surface (R ≈ 0.90)",
-        "sbir.r.semi": "Semi-Reflective / Wood / Studs (R ≈ 0.65)",
-        "sbir.r.treated": "Partially Treated Boundary (R ≈ 0.35)",
-        "sbir.roomLen": "Room Length (Lx)",
-        "sbir.roomWid": "Room Width (Ly)",
-        "sbir.roomHei": "Room Height (Lz)",
-        "sbir.spkX": "Speaker X (from Front Wall)",
-        "sbir.spkY": "Speaker Y (from Left Wall)",
-        "sbir.spkZ": "Woofer Height (Floor)",
-        "sbir.lisX": "Listener X (from Front Wall)",
-        "sbir.lisY": "Listener Y (from Left Wall)",
-        "sbir.lisZ": "Ear Height (Floor)",
-        "sbir.deskH": "Desk / Console Height",
-        "sbir.temp": "Temperature (°C)",
-        "sbir.subMode": "Subwoofer + Crossover",
-        "sbir.sub.off": "Full-Range Monitors Only",
-        "sbir.sub.on": "Monitors + Subwoofer (HPF/LPF)",
-        "sbir.xoFreq": "Crossover Frequency (Hz)",
-        "sbir.subX": "Subwoofer X (Front Wall)",
-        "sbir.subY": "Subwoofer Y (Left Wall)",
-        "sbir.subWall": "Subwoofer Wall Distance",
-        "sbir.adv.summary": "Advanced Wall Reflection Factors (R Front / Left / Right / Rear / Floor / Ceiling)",
-        "sbir.rf.front": "R Front (0–1)",
-        "sbir.rf.left": "R Left (0–1)",
-        "sbir.rf.right": "R Right (0–1)",
-        "sbir.rf.rear": "R Rear (0–1)",
-        "sbir.rf.floor": "R Floor (0–1)",
-        "sbir.rf.ceil": "R Ceiling (0–1)",
-        "sbir.stat.null1": "1st Cancellation Dip (f₁)",
-        "sbir.stat.null2": "2nd Cancellation Dip (f₂)",
-        "sbir.stat.boost1": "1st Constructive Boost",
-        "sbir.stat.delay": "Path Delay (Δt)",
-        "sbir.stat.c": "Speed of Sound (c)",
-        "sbir.stat.lbir": "LBIR Rear-Wall Null",
-        "sbir.vec.heading": "Combined Vector Sum Response & Per-Boundary Toggle",
-        "sbir.w.front": "Front",
-        "sbir.w.left": "Left",
-        "sbir.w.right": "Right",
-        "sbir.w.rear": "Rear",
-        "sbir.w.floor": "Floor",
-        "sbir.w.ceil": "Ceiling",
-        "sbir.plan.heading": "Interactive 2D Room Plan & Elevation (Drag Stereo Pair, Sub & Listener)",
-        "sbir.plan.top": "Top View (Plan: X Front-Rear, Y Left-Right) — Drag Cyan (L/R), Amber (Ear) & Violet (Sub)",
-        "sbir.plan.side": "Side View (Elevation: X Front-Rear, Z Floor-Ceiling) — Includes Desk / Console Plane",
-        "sbir.six.heading": "All 6 Room Boundaries: Perpendicular (2d) & Listener Path Difference (ΔL)",
-        "sbir.th.bound": "Boundary",
-        "sbir.th.d": "Dist. d",
-        "sbir.th.dl": "ΔL to Ear",
-        "sbir.th.null1": "Null f (c / 2ΔL)",
-        "sbir.th.null3": "3f Null",
-        "sbir.th.reinf": "Boost (c / ΔL)",
-        "sbir.th.trap": "Min Trap (≈λ/4)",
-        "sbir.b.frontWall": "Front Wall",
-        "sbir.b.leftWall": "Left Wall",
-        "sbir.b.rightWall": "Right Wall",
-        "sbir.b.rearWall": "Rear Wall",
-        "sbir.b.floorSurf": "Floor",
-        "sbir.b.ceilSurf": "Ceiling",
-        "sbir.th.order": "Order",
-        "sbir.th.nullFreq": "Cancellation Dip (Hz)",
-        "sbir.th.boostFreq": "Constructive Boost (Hz)",
-        "sbir.th.note": "Acoustic Effect",
-        "sbir.eff.null": "Phase cancellation dip & sum peak",
-        "sbir.path.label": "Extra Path (2d)",
-        "sbir.chart.title": "Combined Vector Sum Response (dB) — Toggle Boundaries Above",
-        "sbir.chart.null1": "f₁ dip",
-        "sbir.chart.null2": "f₂ dip",
-        "sbir.chart.boost1": "1st boost",
-        "sbir.diag.red": "Critical Dip ({f} Hz): Move monitor closer to wall (< 0.40 m / {closeDist}) or cross over to subwoofer at {xo} Hz.",
-        "sbir.diag.amber": "Moderate Dip ({f} Hz): Check desk bounce (~{deskF} Hz) and test shifting monitor X or adding broadband absorption.",
-        "sbir.diag.green": "Favorable Primary Null ({f} Hz): Outside the 60–170 Hz critical band; verify combined vector sum at listening seat.",
-        "sbir.alert.okTitle": "Sweet Spot Reference (38% Rule)",
-        "sbir.alert.okBody": "38% room length places listener near {recX} from front wall, centered laterally at {recY}.",
-        "sbir.advice.close": "Short boundary spacing pushes the first null higher in frequency; thick broadband absorption on the boundary helps attenuate the reflection.",
-        "sbir.advice.mid": "Mid-range boundary spacing places early nulls in the low-mid/low band; test moving the speaker closer or further from the boundary before relying only on EQ.",
-        "sbir.advice.far": "Larger boundary distance shifts the primary dip lower into deep bass where placement changes and low-frequency traps have the strongest impact.",
-        "sbir.ad.label": "Amazon Associates · Studio Monitors, Bass Traps & Acoustic Gear",
-        "sbir.ad.placeholder": "Amazon Associates Banner Space (728×90 / Responsive)",
-        "sbir.g.h2": "SBIR Physics: Path Difference, Boundary Types & Placement Strategy",
-        "sbir.g.h3_1": "1. Path Difference, Phase Cancellation and Comb Filtering",
-        "sbir.g.p_1": "When a loudspeaker plays in a room, acoustic energy reaches the listening position directly and also travels to nearby boundaries before reflecting back. Because the reflected wave travels an extra path length (approximately ΔL = 2d for a perpendicular boundary at distance d), it arrives delayed by Δt = 2d / c. Where that delay corresponds to a half-wavelength phase opposition (f = (2n - 1)c / 4d), destructive interference carves cancellation dips; where it aligns in phase (f = nc / 2d), constructive summation creates boosts.",
-        "sbir.g.h3_2": "2. How Different Boundaries Affect Monitor Response",
-        "sbir.g.p_2": "A front wall behind the monitors typically produces prominent low and low-mid SBIR dips depending on speaker-to-wall spacing. Side walls introduce lateral reflections and imaging/comb-filtering effects, while a mixing console, meter bridge, or desktop creates short-path early reflections that often affect lower-midrange to midrange clarity. Floor and ceiling reflections interact vertically with listener and speaker heights.",
-        "sbir.g.h3_3": "3. Practical Ways to Reduce SBIR in a Studio",
-        "sbir.g.p_3": "Equalization alone rarely fixes a deep phase-cancellation null cleanly because boosting a cancelled frequency also pushes speaker excursion and room excitation. Instead, experiment with moving the monitor closer to or further from the boundary to shift the null frequency, consider flush/soffit mounting to remove the front-wall gap delay, and combine thick broadband absorption or bass traps with room measurements to verify changes at the mix position.",
-        "sbir.g.h3_4": "4. Path Difference to Listener, LBIR, Subwoofer Crossover & Absorber Thickness",
-        "sbir.g.p_4": "For off-axis reflections reaching the listener, the true path difference is ΔL = (d_speaker_to_wall + d_wall_to_listener) - d_direct, shifting cancellation frequencies relative to normal 2d incidence. Listener-Boundary Interference (LBIR) occurs when direct or room sound reflects off walls behind or around the listening position—especially the rear wall—creating comb filtering at the mix seat. Routing low frequencies below a crossover point to a subwoofer placed near a boundary reduces monitor SBIR in that band, while porous traps typically need roughly λ/4 thickness (or less with an air gap and suitable flow resistivity) to act effectively near the cancellation frequency."
-      },
-      es: {
-        "sbir.title": "Calculadora SBIR — Respuesta por Interferencia de Frontera",
-        "sbir.subtitle": "Calculá los valles de cancelación y picos de refuerzo provocados por la reflexión en una pared cercana, consola o piso.",
-        "sbir.mode.quick": "1 Frontera (Rápido)",
-        "sbir.mode.room": "Sala 3D Completa (6 Fronteras)",
-        "sbir.pre.small": "Home Studio Chico (3.5×3.0×2.6)",
-        "sbir.pre.medium": "Control Room Mediano (5.5×4.2×2.8)",
-        "sbir.pre.large": "Sala Amplia (7.2×5.4×3.2)",
-        "sbir.btn.sweet": "Sweet Spot 38%",
-        "sbir.mode.ind.quick": "Activo: Modo Rápido 1 Frontera (sincronizado con X frontal)",
-        "sbir.mode.ind.room": "Activo: Modo Sala 3D Completa (6 límites + mesa + L/R + sub)",
-        "sbir.dist": "Distancia a la frontera (d)",
-        "sbir.boundary": "Tipo de frontera",
-        "sbir.b.front": "Pared frontal detrás del monitor",
-        "sbir.b.side": "Pared lateral",
-        "sbir.b.desk": "Consola / Meter bridge / Escritorio",
-        "sbir.b.floor": "Piso / Techo",
-        "sbir.reflCoeff": "Factor de reflexión (R)",
-        "sbir.r.hard": "Superficie rígida / dura (R ≈ 0.90)",
-        "sbir.r.semi": "Semirreflectante / Madera / Tabique (R ≈ 0.65)",
-        "sbir.r.treated": "Frontera parcialmente tratada (R ≈ 0.35)",
-        "sbir.roomLen": "Largo de sala (Lx)",
-        "sbir.roomWid": "Ancho de sala (Ly)",
-        "sbir.roomHei": "Alto de sala (Lz)",
-        "sbir.spkX": "Monitor X (desde pared frontal)",
-        "sbir.spkY": "Monitor Y (desde pared izq.)",
-        "sbir.spkZ": "Altura woofer (desde piso)",
-        "sbir.lisX": "Oyente X (desde pared frontal)",
-        "sbir.lisY": "Oyente Y (desde pared izq.)",
-        "sbir.lisZ": "Altura oído (desde piso)",
-        "sbir.deskH": "Altura escritorio / consola",
-        "sbir.temp": "Temperatura (°C)",
-        "sbir.subMode": "Subwoofer + Crossover",
-        "sbir.sub.off": "Solo monitores full-range",
-        "sbir.sub.on": "Monitores + Subwoofer (HPF/LPF)",
-        "sbir.xoFreq": "Frecuencia de cruce (Hz)",
-        "sbir.subX": "Subwoofer X (pared frontal)",
-        "sbir.subY": "Subwoofer Y (pared izq.)",
-        "sbir.subWall": "Distancia del sub a pared",
-        "sbir.adv.summary": "Ajustes avanzados de reflexión por límite (R Frontal / Izq. / Der. / Trasera / Piso / Techo)",
-        "sbir.rf.front": "R Frontal (0–1)",
-        "sbir.rf.left": "R Izquierda (0–1)",
-        "sbir.rf.right": "R Derecha (0–1)",
-        "sbir.rf.rear": "R Trasera (0–1)",
-        "sbir.rf.floor": "R Piso (0–1)",
-        "sbir.rf.ceil": "R Techo (0–1)",
-        "sbir.stat.null1": "1.ª cancelación (f₁)",
-        "sbir.stat.null2": "2.ª cancelación (f₂)",
-        "sbir.stat.boost1": "1.er refuerzo constructivo",
-        "sbir.stat.delay": "Retardo de camino (Δt)",
-        "sbir.stat.c": "Velocidad del sonido (c)",
-        "sbir.stat.lbir": "Nulo LBIR pared trasera",
-        "sbir.vec.heading": "Suma Vectorial Combinada y Encendido por Pared",
-        "sbir.w.front": "Frontal",
-        "sbir.w.left": "Izquierda",
-        "sbir.w.right": "Derecha",
-        "sbir.w.rear": "Trasera",
-        "sbir.w.floor": "Piso",
-        "sbir.w.ceil": "Techo",
-        "sbir.plan.heading": "Plano 2D Interactivo (Planta y Perfil — Arrastrá Par L/R, Sub y Oyente)",
-        "sbir.plan.top": "Planta (X Frontal-Trasera, Y Izq.-Der.) — Arrastrá Celeste (L/R), Ámbar (Oído) y Violeta (Sub)",
-        "sbir.plan.side": "Perfil (X Frontal-Trasera, Z Piso-Techo) — Incluye Plano de Escritorio / Consola",
-        "sbir.six.heading": "Los 6 Límites: Incidencia Normal (2d) y Diferencia de Camino al Oyente (ΔL)",
-        "sbir.th.bound": "Límite",
-        "sbir.th.d": "Dist. d",
-        "sbir.th.dl": "ΔL al oído",
-        "sbir.th.null1": "Nulo f (c / 2ΔL)",
-        "sbir.th.null3": "Nulo 3f",
-        "sbir.th.reinf": "Refuerzo (c / ΔL)",
-        "sbir.th.trap": "Trampa mín. (≈λ/4)",
-        "sbir.b.frontWall": "Pared frontal",
-        "sbir.b.leftWall": "Pared lateral izq.",
-        "sbir.b.rightWall": "Pared lateral der.",
-        "sbir.b.rearWall": "Pared trasera",
-        "sbir.b.floorSurf": "Piso",
-        "sbir.b.ceilSurf": "Techo",
-        "sbir.th.order": "Orden",
-        "sbir.th.nullFreq": "Cancelación (Hz)",
-        "sbir.th.boostFreq": "Refuerzo (Hz)",
-        "sbir.th.note": "Efecto acústico",
-        "sbir.eff.null": "Valle por cancelación y pico por suma",
-        "sbir.path.label": "Camino extra (2d)",
-        "sbir.chart.title": "Respuesta por Suma Vectorial (dB) — Activá o desactivá cada pared",
-        "sbir.chart.null1": "nulo f₁",
-        "sbir.chart.null2": "nulo f₂",
-        "sbir.chart.boost1": "1.er pico",
-        "sbir.diag.red": "Cancelación crítica ({f} Hz): acercá los monitores a la pared (< 0,40 m / {closeDist}) o cruzá con subwoofer a {xo} Hz.",
-        "sbir.diag.amber": "Cancelación moderada ({f} Hz): revisá el rebote en escritorio (~{deskF} Hz) o ajustá X y absorción de banda ancha.",
-        "sbir.diag.green": "Nulo primario fuera de zona crítica ({f} Hz): verificá la suma vectorial combinada en el punto de escucha.",
-        "sbir.alert.okTitle": "Referencia de Sweet Spot (Regla 38%)",
-        "sbir.alert.okBody": "El 38% del largo ubica al oyente cerca de {recX} desde el frente y centrado en {recY}.",
-        "sbir.advice.close": "Una distancia corta sube la primera cancelación en frecuencia; agregar absorción de banda ancha sobre la superficie ayuda a atenuar el rebote.",
-        "sbir.advice.mid": "Esta distancia ubica los primeros nulos en graves/medios graves; probá acercar o alejar el monitor antes de compensar solo con EQ.",
-        "sbir.advice.far": "Una distancia mayor lleva el primer valle más abajo hacia los graves profundos, donde la ubicación y el tratamiento de graves son clave.",
-        "sbir.ad.label": "Afiliado Amazon · Monitores de Estudio, Trampas y Acústica",
-        "sbir.ad.placeholder": "Espacio para Banner de Amazon Associates (728×90 / Adaptable)",
-        "sbir.g.h2": "Física de SBIR: Diferencia de Camino, Fronteras y Ubicación",
-        "sbir.g.h3_1": "1. Diferencia de camino, cancelación de fase y efecto peine",
-        "sbir.g.p_1": "Cuando un monitor suena en la sala, la onda llega directo al punto de escucha y también rebota en las superficies cercanas. Ese recorrido extra (aproximadamente ΔL = 2d para una frontera a distancia d) genera un retardo Δt = 2d / c: cuando equivale a media longitud de onda en oposición de fase (f = (2n - 1)c / 4d) produce valles de cancelación, y cuando suma en fase (f = nc / 2d) genera picos de refuerzo.",
-        "sbir.g.h3_2": "2. Cómo influye cada tipo de frontera",
-        "sbir.g.p_2": "La pared frontal detrás de los monitores suele generar cancelaciones marcadas en graves y medios graves según la separación. Las paredes laterales aportan rebotes laterales que afectan imagen y respuesta en peine; una consola, meter bridge o escritorio produce reflexiones tempranas de camino corto en medios graves y medios; y el piso o techo interactúan en el plano vertical.",
-        "sbir.g.h3_3": "3. Estrategias prácticas para reducir el SBIR en el estudio",
-        "sbir.g.p_3": "Subir frecuencias con EQ rara vez limpia bien un valle profundo por cancelación de fase, ya que exige más excursión del parlante y excita más modos de sala. Conviene probar acercar o alejar el monitor para correr la frecuencia del nulo, evaluar montaje al ras (flush/soffit) si corresponde y combinar absorción de banda ancha o trampas de graves verificando con mediciones en el punto de mezcla.",
-        "sbir.g.h3_4": "4. Diferencia de camino al oyente, LBIR, subwoofer y espesor absorbente",
-        "sbir.g.p_4": "Para rebotes que llegan al oyente, la diferencia de camino real es ΔL = (d_altavoz_pared + d_pared_oyente) - d_directa, desplazando la frecuencia de cancelación respecto del caso normal 2d. La interferencia por límites del oyente (LBIR) aparece por rebotes tras el punto de escucha—especialmente la pared trasera—. Delegar graves al subwoofer por debajo del crossover reduce el SBIR del monitor en esa zona, y el espesor de trampa absorbente orientativo ronda λ/4 (o menor con cámara de aire y resistividad adecuada)."
-      },
-      pt: {
-        "sbir.title": "Calculadora SBIR — Resposta de Interferência de Fronteira",
-        "sbir.subtitle": "Estime cancelamentos e reforços causados pela reflexão em parede próxima, bancada ou piso.",
-        "sbir.mode.quick": "1 Fronteira (Rápido)",
-        "sbir.mode.room": "Sala 3D Completa (6 Fronteiras)",
-        "sbir.pre.small": "Estúdio Pequeno (3.5×3.0×2.6)",
-        "sbir.pre.medium": "Control Room Médio (5.5×4.2×2.8)",
-        "sbir.pre.large": "Sala Grande (7.2×5.4×3.2)",
-        "sbir.btn.sweet": "Sweet Spot 38%",
-        "sbir.mode.ind.quick": "Ativo: Modo Rápido 1 Fronteira",
-        "sbir.mode.ind.room": "Ativo: Modo Sala 3D Completa (6 limites + bancada + L/R + sub)",
-        "sbir.dist": "Distância até a fronteira (d)",
-        "sbir.boundary": "Tipo de fronteira",
-        "sbir.b.front": "Parede frontal atrás do monitor",
-        "sbir.b.side": "Parede lateral",
-        "sbir.b.desk": "Console / Meter bridge / Bancada",
-        "sbir.b.floor": "Piso / Teto",
-        "sbir.reflCoeff": "Fator de reflexão (R)",
-        "sbir.r.hard": "Superfície rígida / dura (R ≈ 0.90)",
-        "sbir.r.semi": "Semirreflexiva / Madeira / Drywall (R ≈ 0.65)",
-        "sbir.r.treated": "Fronteira parcialmente tratada (R ≈ 0.35)",
-        "sbir.roomLen": "Comprimento da sala (Lx)",
-        "sbir.roomWid": "Largura da sala (Ly)",
-        "sbir.roomHei": "Altura da sala (Lz)",
-        "sbir.spkX": "Monitor X (parede frontal)",
-        "sbir.spkY": "Monitor Y (parede esq.)",
-        "sbir.spkZ": "Altura do woofer (piso)",
-        "sbir.lisX": "Ouvinte X (parede frontal)",
-        "sbir.lisY": "Ouvinte Y (parede esq.)",
-        "sbir.lisZ": "Altura do ouvido (piso)",
-        "sbir.deskH": "Altura da bancada / console",
-        "sbir.temp": "Temperatura (°C)",
-        "sbir.subMode": "Subwoofer + Crossover",
-        "sbir.sub.off": "Apenas monitores full-range",
-        "sbir.sub.on": "Monitores + Subwoofer (HPF/LPF)",
-        "sbir.xoFreq": "Frequência de corte (Hz)",
-        "sbir.subX": "Subwoofer X (parede frontal)",
-        "sbir.subY": "Subwoofer Y (parede esq.)",
-        "sbir.subWall": "Distância do sub à parede",
-        "sbir.adv.summary": "Fatores avançados de reflexão por parede",
-        "sbir.rf.front": "R Frontal (0–1)",
-        "sbir.rf.left": "R Esquerda (0–1)",
-        "sbir.rf.right": "R Direita (0–1)",
-        "sbir.rf.rear": "R Traseira (0–1)",
-        "sbir.rf.floor": "R Piso (0–1)",
-        "sbir.rf.ceil": "R Teto (0–1)",
-        "sbir.stat.null1": "1.º cancelamento (f₁)",
-        "sbir.stat.null2": "2.º cancelamento (f₂)",
-        "sbir.stat.boost1": "1.º reforço construtivo",
-        "sbir.stat.delay": "Atraso de percurso (Δt)",
-        "sbir.stat.c": "Velocidade do som (c)",
-        "sbir.stat.lbir": "Nulo LBIR parede traseira",
-        "sbir.vec.heading": "Soma Vetorial Combinada e Chave por Parede",
-        "sbir.w.front": "Frontal",
-        "sbir.w.left": "Esquerda",
-        "sbir.w.right": "Direita",
-        "sbir.w.rear": "Traseira",
-        "sbir.w.floor": "Piso",
-        "sbir.w.ceil": "Teto",
-        "sbir.plan.heading": "Plano 2D Interativo (Planta e Corte — Arraste Par L/R, Sub e Ouvinte)",
-        "sbir.plan.top": "Planta (X Frontal-Traseira, Y Esq.-Dir.) — Arraste Azul (L/R), Âmbar e Violeta (Sub)",
-        "sbir.plan.side": "Corte Lateral (X Frontal-Traseira, Z Piso-Teto) — Inclui Bancada / Console",
-        "sbir.six.heading": "6 Limites da Sala: Normal (2d) e Diferença de Caminho ao Ouvinte (ΔL)",
-        "sbir.th.bound": "Limite",
-        "sbir.th.d": "Dist. d",
-        "sbir.th.dl": "ΔL ouvido",
-        "sbir.th.null1": "Nulo f (c / 2ΔL)",
-        "sbir.th.null3": "Nulo 3f",
-        "sbir.th.reinf": "Reforço (c / ΔL)",
-        "sbir.th.trap": "Armadilha mín. (≈λ/4)",
-        "sbir.b.frontWall": "Parede frontal",
-        "sbir.b.leftWall": "Parede esq.",
-        "sbir.b.rightWall": "Parede dir.",
-        "sbir.b.rearWall": "Parede traseira",
-        "sbir.b.floorSurf": "Piso",
-        "sbir.b.ceilSurf": "Teto",
-        "sbir.th.order": "Ordem",
-        "sbir.th.nullFreq": "Cancelamento (Hz)",
-        "sbir.th.boostFreq": "Reforço (Hz)",
-        "sbir.th.note": "Efeito acústico",
-        "sbir.eff.null": "Vale de cancelamento e pico de soma",
-        "sbir.path.label": "Percurso extra (2d)",
-        "sbir.chart.title": "Resposta por Soma Vetorial (dB) — Ative/desative paredes",
-        "sbir.chart.null1": "nulo f₁",
-        "sbir.chart.null2": "nulo f₂",
-        "sbir.chart.boost1": "1.º pico",
-        "sbir.diag.red": "Cancelamento crítico ({f} Hz): aproxime o monitor da parede (< 0,40 m / {closeDist}) ou use subwoofer em {xo} Hz.",
-        "sbir.diag.amber": "Cancelamento moderado ({f} Hz): verifique reflexão na bancada (~{deskF} Hz) ou ajuste X e absorção.",
-        "sbir.diag.green": "Nulo primário fora da faixa crítica ({f} Hz): confira a soma vetorial no ponto de escuta.",
-        "sbir.alert.okTitle": "Referência de Sweet Spot (Regra 38%)",
-        "sbir.alert.okBody": "38% do comprimento posiciona o ouvinte perto de {recX} e centralizado em {recY}.",
-        "sbir.advice.close": "Distância curta eleva o primeiro nulo em frequência; absorção de banda larga na superfície ajuda a reduzir a reflexão.",
-        "sbir.advice.mid": "Essa distância posiciona os primeiros nulos nos graves/médios-graves; teste ajustar a distância antes de recorrer apenas a EQ.",
-        "sbir.advice.far": "Distância maior desloca o primeiro cancelamento para regiões mais graves.",
-        "sbir.ad.label": "Afiliado Amazon · Monitores, Bass Traps e Acústica",
-        "sbir.ad.placeholder": "Espaço para Banner Amazon Associates (728×90 / Responsivo)",
-        "sbir.g.h2": "Física do SBIR: Diferença de Percurso, Fronteiras e Posicionamento",
-        "sbir.g.h3_1": "1. Diferença de percurso, cancelamento e comb filtering",
-        "sbir.g.p_1": "A onda refletida percorre um caminho extra (ΔL ≈ 2d) com atraso Δt = 2d / c em relação ao som direto: meia onda em oposição gera cancelamentos e onda inteira em fase gera reforços.",
-        "sbir.g.h3_2": "2. Efeito de cada tipo de fronteira",
-        "sbir.g.p_2": "A parede frontal afeta graves e médios-graves conforme a distância; paredes laterais influenciam imagem e reflexões laterais; bancadas/consoles criam reflexões iniciais curtas; piso e teto atuam no eixo vertical.",
-        "sbir.g.h3_3": "3. Como mitigar o SBIR na prática",
-        "sbir.g.p_3": "Compensar um vale profundo apenas com EQ costuma ser ineficiente. Ajustar a distância do monitor, considerar montagem embutida (flush) e usar absorção de banda larga ou bass traps com medição no ponto de escuta traz resultados mais consistentes.",
-        "sbir.g.h3_4": "4. Caminho até o ouvinte, LBIR, subwoofer e espessura da absorção",
-        "sbir.g.p_4": "O cálculo ΔL até o ouvinte considera o trajeto refletido menos o direto; o LBIR avalia reflexões próximas ao ouvinte (parede traseira), o crossover com subwoofer alivia graves nos monitores e a espessura orientativa de absorção porosa gira em torno de λ/4."
-      },
-      it: {
-        "sbir.title": "Calcolatore SBIR — Risposta d'Interferenza di Frontiera",
-        "sbir.subtitle": "Calcola cancellazioni e rinforzi dovuti alla riflessione su parete, scrivania o pavimento.",
-        "sbir.mode.quick": "1 Frontiera (Rapido)",
-        "sbir.mode.room": "Stanza 3D Completa (6 Frontiere)",
-        "sbir.pre.small": "Home Studio Piccolo (3.5×3.0×2.6)",
-        "sbir.pre.medium": "Control Room Medio (5.5×4.2×2.8)",
-        "sbir.pre.large": "Sala Grande (7.2×5.4×3.2)",
-        "sbir.btn.sweet": "Sweet Spot 38%",
-        "sbir.mode.ind.quick": "Attivo: Modalità Rapida 1 Frontiera",
-        "sbir.mode.ind.room": "Attivo: Stanza 3D Completa (6 confini + scrivania + L/R + sub)",
-        "sbir.dist": "Distanza dalla frontiera (d)",
-        "sbir.boundary": "Tipo di frontiera",
-        "sbir.b.front": "Parete frontale dietro il monitor",
-        "sbir.b.side": "Parete laterale",
-        "sbir.b.desk": "Console / Meter bridge / Scrivania",
-        "sbir.b.floor": "Pavimento / Soffitto",
-        "sbir.reflCoeff": "Fattore di riflessione (R)",
-        "sbir.r.hard": "Superficie rigida / dura (R ≈ 0.90)",
-        "sbir.r.semi": "Semiriflettente / Legno / Cartongesso (R ≈ 0.65)",
-        "sbir.r.treated": "Frontiera parzialmente trattata (R ≈ 0.35)",
-        "sbir.roomLen": "Lunghezza stanza (Lx)",
-        "sbir.roomWid": "Larghezza stanza (Ly)",
-        "sbir.roomHei": "Altezza stanza (Lz)",
-        "sbir.spkX": "Monitor X (parete frontale)",
-        "sbir.spkY": "Monitor Y (parete sin.)",
-        "sbir.spkZ": "Altezza woofer (pavimento)",
-        "sbir.lisX": "Ascoltatore X (parete frontale)",
-        "sbir.lisY": "Ascoltatore Y (parete sin.)",
-        "sbir.lisZ": "Altezza orecchio (pavimento)",
-        "sbir.deskH": "Altezza scrivania / console",
-        "sbir.temp": "Temperatura (°C)",
-        "sbir.subMode": "Subwoofer + Crossover",
-        "sbir.sub.off": "Solo monitor full-range",
-        "sbir.sub.on": "Monitor + Subwoofer (HPF/LPF)",
-        "sbir.xoFreq": "Frequenza di crossover (Hz)",
-        "sbir.subX": "Subwoofer X (parete frontale)",
-        "sbir.subY": "Subwoofer Y (parete sin.)",
-        "sbir.subWall": "Distanza sub da parete",
-        "sbir.adv.summary": "Fattori avanzati di riflessione per parete",
-        "sbir.rf.front": "R Frontale (0–1)",
-        "sbir.rf.left": "R Sinistra (0–1)",
-        "sbir.rf.right": "R Destra (0–1)",
-        "sbir.rf.rear": "R Posteriore (0–1)",
-        "sbir.rf.floor": "R Pavimento (0–1)",
-        "sbir.rf.ceil": "R Soffitto (0–1)",
-        "sbir.stat.null1": "1.ª cancellazione (f₁)",
-        "sbir.stat.null2": "2.ª cancellazione (f₂)",
-        "sbir.stat.boost1": "1.º rinforzo costruttivo",
-        "sbir.stat.delay": "Ritardo di percorso (Δt)",
-        "sbir.stat.c": "Velocità del suono (c)",
-        "sbir.stat.lbir": "Nullo LBIR parete post.",
-        "sbir.vec.heading": "Somma Vettoriale Combinata e Attivazione Pareti",
-        "sbir.w.front": "Frontale",
-        "sbir.w.left": "Sinistra",
-        "sbir.w.right": "Destra",
-        "sbir.w.rear": "Posteriore",
-        "sbir.w.floor": "Pavimento",
-        "sbir.w.ceil": "Soffitto",
-        "sbir.plan.heading": "Pianta e Sezione 2D Interattiva (Trascina Coppia L/R, Sub e Ascoltatore)",
-        "sbir.plan.top": "Pianta (X Fronte-Retro, Y Sin.-Des.) — Trascina Azzurro (L/R), Ambra e Viola (Sub)",
-        "sbir.plan.side": "Sezione (X Fronte-Retro, Z Pav.-Soff.) — Include Piano Scrivania / Console",
-        "sbir.six.heading": "6 Confini: Incidenza Normale (2d) e Differenza di Cammino (ΔL)",
-        "sbir.th.bound": "Confine",
-        "sbir.th.d": "Dist. d",
-        "sbir.th.dl": "ΔL orecchio",
-        "sbir.th.null1": "Nullo f (c / 2ΔL)",
-        "sbir.th.null3": "Nullo 3f",
-        "sbir.th.reinf": "Rinforzo (c / ΔL)",
-        "sbir.th.trap": "Trappola min. (≈λ/4)",
-        "sbir.b.frontWall": "Parete frontale",
-        "sbir.b.leftWall": "Parete sin.",
-        "sbir.b.rightWall": "Parete des.",
-        "sbir.b.rearWall": "Parete post.",
-        "sbir.b.floorSurf": "Pavimento",
-        "sbir.b.ceilSurf": "Soffitto",
-        "sbir.th.order": "Ordine",
-        "sbir.th.nullFreq": "Cancellazione (Hz)",
-        "sbir.th.boostFreq": "Rinforzo (Hz)",
-        "sbir.th.note": "Effetto acustico",
-        "sbir.eff.null": "Cancellazione di fase e somma costruttiva",
-        "sbir.path.label": "Percorso extra (2d)",
-        "sbir.chart.title": "Risposta Somma Vettoriale (dB) — Attiva/disattiva pareti",
-        "sbir.chart.null1": "nullo f₁",
-        "sbir.chart.null2": "nullo f₂",
-        "sbir.chart.boost1": "1.º picco",
-        "sbir.diag.red": "Nullo critico ({f} Hz): avvicina i monitor alla parete (< 0,40 m / {closeDist}) o usa il subwoofer a {xo} Hz.",
-        "sbir.diag.amber": "Nullo moderato ({f} Hz): verifica la riflessione su scrivania (~{deskF} Hz) o regola X e assorbimento.",
-        "sbir.diag.green": "Nullo primario fuori fascia critica ({f} Hz): verifica la somma vettoriale all'ascolto.",
-        "sbir.alert.okTitle": "Riferimento Sweet Spot (Regola 38%)",
-        "sbir.alert.okBody": "Il 38% della lunghezza posiziona l'ascoltatore vicino a {recX} e centrato a {recY}.",
-        "sbir.advice.close": "Una distanza ridotta sposta il primo nullo più in alto in frequenza; l'assorbimento a banda larga aiuta a contenere la riflessione.",
-        "sbir.advice.mid": "Questa distanza colloca i primi nulli sulle basse/medio-basse; prova a variare la distanza prima di intervenire con EQ.",
-        "sbir.advice.far": "Una distanza maggiore porta la prima cancellazione verso le frequenze più basse.",
-        "sbir.ad.label": "Affiliato Amazon · Monitor, Bass Trap e Acustica",
-        "sbir.ad.placeholder": "Spazio Banner Amazon Associates (728×90 / Responsive)",
-        "sbir.g.h2": "Fisica SBIR: Differenza di Percorso, Frontiere e Posizionamento",
-        "sbir.g.h3_1": "1. Differenza di percorso, cancellazione e comb filtering",
-        "sbir.g.p_1": "L'onda riflessa compie un percorso extra (ΔL ≈ 2d) con ritardo Δt = 2d / c rispetto al suono diretto: mezza lunghezza d'onda crea cancellazioni, una lunghezza d'onda intera crea rinforzi.",
-        "sbir.g.h3_2": "2. Impatto delle diverse superfici",
-        "sbir.g.p_2": "La parete frontale incide su basse e medio-basse in base alla distanza; le pareti laterali creano riflessioni laterali; console o scrivania generano riflessioni precoci ravvicinate; pavimento e soffitto agiscono in verticale.",
-        "sbir.g.h3_3": "3. Strategie pratiche per ridurre l'SBIR",
-        "sbir.g.p_3": "Intervenire solo con EQ su un nullo profondo è spesso poco efficace. Variare la distanza del monitor, valutare il montaggio a filo (flush) e abbinare assorbimento a banda larga o bass trap con misure all'ascolto è l'approccio più solido.",
-        "sbir.g.h3_4": "4. Cammino all'ascoltatore, LBIR, subwoofer e spessore assorbente",
-        "sbir.g.p_4": "Il calcolo ΔL all'ascoltatore considera la differenza di cammino reale, LBIR valuta le riflessioni vicine all'ascoltatore, il crossover con subwoofer riduce l'SBIR sui monitor e lo spessore indicativo dell'assorbitore è circa λ/4."
-      },
-      ja: {
-        "sbir.title": "SBIR計算機 — 境界反射干渉応答",
-        "sbir.subtitle": "壁・デスク・床などの境界反射によるキャンセル（ディップ）とブースト周波数を算出します。",
-        "sbir.mode.quick": "1境界（クイック）",
-        "sbir.mode.room": "3Dルーム全体（6境界）",
-        "sbir.pre.small": "小型スタジオ (3.5×3.0×2.6)",
-        "sbir.pre.medium": "コントロールルーム (5.5×4.2×2.8)",
-        "sbir.pre.large": "大型ルーム (7.2×5.4×3.2)",
-        "sbir.btn.sweet": "38% スイートスポット",
-        "sbir.mode.ind.quick": "有効：1境界クイックモード",
-        "sbir.mode.ind.room": "有効：3Dルーム全体モード（6境界＋デスク＋L/R＋サブ）",
-        "sbir.dist": "境界までの距離 (d)",
-        "sbir.boundary": "境界の種類",
-        "sbir.b.front": "モニター背面のフロントウォール",
-        "sbir.b.side": "側壁（サイドウォール）",
-        "sbir.b.desk": "コンソール・メーターブリッジ・デスク",
-        "sbir.b.floor": "床・天井面",
-        "sbir.reflCoeff": "反射係数 (R)",
-        "sbir.r.hard": "硬質・剛体面 (R ≈ 0.90)",
-        "sbir.r.semi": "半反射・木材・石膏ボード (R ≈ 0.65)",
-        "sbir.r.treated": "部分吸音処理済み (R ≈ 0.35)",
-        "sbir.roomLen": "部屋の長さ (Lx)",
-        "sbir.roomWid": "部屋の幅 (Ly)",
-        "sbir.roomHei": "部屋の高さ (Lz)",
-        "sbir.spkX": "スピーカー X（フロント壁から）",
-        "sbir.spkY": "スピーカー Y（左壁から）",
-        "sbir.spkZ": "ウーファー高さ（床から）",
-        "sbir.lisX": "リスナー X（フロント壁から）",
-        "sbir.lisY": "リスナー Y（左壁から）",
-        "sbir.lisZ": "耳の高さ（床から）",
-        "sbir.deskH": "デスク／コンソール高さ",
-        "sbir.temp": "気温 (°C)",
-        "sbir.subMode": "サブウーファー＋クロスオーバー",
-        "sbir.sub.off": "フルレンジモニターのみ",
-        "sbir.sub.on": "モニター＋サブウーファー",
-        "sbir.xoFreq": "クロスオーバー周波数 (Hz)",
-        "sbir.subX": "サブウーファー X（フロント壁から）",
-        "sbir.subY": "サブウーファー Y（左壁から）",
-        "sbir.subWall": "サブウーファー壁距離",
-        "sbir.adv.summary": "壁面ごとの反射係数（詳細設定）",
-        "sbir.rf.front": "R フロント (0–1)",
-        "sbir.rf.left": "R 左壁 (0–1)",
-        "sbir.rf.right": "R 右壁 (0–1)",
-        "sbir.rf.rear": "R リア壁 (0–1)",
-        "sbir.rf.floor": "R 床 (0–1)",
-        "sbir.rf.ceil": "R 天井 (0–1)",
-        "sbir.stat.null1": "第1キャンセル周波数 (f₁)",
-        "sbir.stat.null2": "第2キャンセル周波数 (f₂)",
-        "sbir.stat.boost1": "第1ブースト周波数",
-        "sbir.stat.delay": "経路遅延時間 (Δt)",
-        "sbir.stat.c": "音速 (c)",
-        "sbir.stat.lbir": "LBIR リア壁ディップ",
-        "sbir.vec.heading": "ベクトル合成応答と壁ごとのオン／オフ",
-        "sbir.w.front": "フロント",
-        "sbir.w.left": "左壁",
-        "sbir.w.right": "右壁",
-        "sbir.w.rear": "リア",
-        "sbir.w.floor": "床",
-        "sbir.w.ceil": "天井",
-        "sbir.plan.heading": "2D平面・断面図（L/Rペア・サブ・リスナーをドラッグ）",
-        "sbir.plan.top": "平面図（X 前後、Y 左右）— 水色(L/R)・アンバー・紫(Sub)をドラッグ",
-        "sbir.plan.side": "断面図（X 前後、Z 上下）— デスク／コンソール面を表示",
-        "sbir.six.heading": "6面境界：垂直反射（2d）とリスナー経路差（ΔL）",
-        "sbir.th.bound": "境界",
-        "sbir.th.d": "距離 d",
-        "sbir.th.dl": "耳までのΔL",
-        "sbir.th.null1": "ディップ f (c / 2ΔL)",
-        "sbir.th.null3": "3f ディップ",
-        "sbir.th.reinf": "ブースト (c / ΔL)",
-        "sbir.th.trap": "最小吸音厚 (≈λ/4)",
-        "sbir.b.frontWall": "フロント壁",
-        "sbir.b.leftWall": "左壁",
-        "sbir.b.rightWall": "右壁",
-        "sbir.b.rearWall": "リア壁",
-        "sbir.b.floorSurf": "床",
-        "sbir.b.ceilSurf": "天井",
-        "sbir.th.order": "次数",
-        "sbir.th.nullFreq": "キャンセル (Hz)",
-        "sbir.th.boostFreq": "ブースト (Hz)",
-        "sbir.th.note": "音響効果",
-        "sbir.eff.null": "位相キャンセルと加算ピーク",
-        "sbir.path.label": "追加経路長 (2d)",
-        "sbir.chart.title": "ベクトル合成応答 (dB) — 壁スイッチで比較",
-        "sbir.chart.null1": "ディップ f₁",
-        "sbir.chart.null2": "ディップ f₂",
-        "sbir.chart.boost1": "第1ピーク",
-        "sbir.diag.red": "要注意ディップ ({f} Hz)：壁に近づける（< 0.40 m / {closeDist}）か {xo} Hz でサブウーファーへ分担。",
-        "sbir.diag.amber": "中程度のディップ ({f} Hz)：デスク反射（~{deskF} Hz）やスピーカーX位置・吸音を確認。",
-        "sbir.diag.green": "主要ディップは重要帯域外 ({f} Hz)：リスニング位置でのベクトル合成を確認。",
-        "sbir.alert.okTitle": "スイートスポット目安（38%ルール）",
-        "sbir.alert.okBody": "部屋長の38%（フロントから約 {recX}）、左右中央（約 {recY}）が目安です。",
-        "sbir.advice.close": "境界距離が短いと第1ディップは高域側へ移動し、広帯域吸音材での制御がしやすくなります。",
-        "sbir.advice.mid": "この距離では低〜中低域に初期ディップが生じます。EQ補正の前にスピーカー位置の調整を検討してください。",
-        "sbir.advice.far": "境界距離が大きいと第1ディップはより低い低音域へシフトします。",
-        "sbir.ad.label": "Amazonアソシエイト · モニタースピーカー・吸音材",
-        "sbir.ad.placeholder": "Amazonアソシエイト バナー枠（728×90 / レスポンシブ）",
-        "sbir.g.h2": "SBIRの物理：経路差・境界種別・設置戦略",
-        "sbir.g.h3_1": "1. 経路差・位相キャンセルとコムフィルタ",
-        "sbir.g.p_1": "境界反射音は直接音より経路長（ΔL ≈ 2d）だけ長く進み、遅延 Δt = 2d / c を生じます。半波長の位相差で打ち消し合い（ディップ）、1波長の位相差で強め合います（ブースト）。",
-        "sbir.g.h3_2": "2. 各境界がモニター特性に与える影響",
-        "sbir.g.p_2": "フロントウォールは低〜中低域のディップ、側壁は初期反射と音像への影響、デスクやコンソールは近接反射による中低〜中域の変化、床・天井は上下方向の干渉に関わります。",
-        "sbir.g.h3_3": "3. スタジオでの実践的なSBIR対策",
-        "sbir.g.p_3": "深いディップをEQだけで無理に持ち上げるのは得策ではありません。モニター位置の前後調整やフラッシュマウント、広帯域吸音・ベーストラップの導入をリスニング位置での測定と組み合わせて調整します。",
-        "sbir.g.h3_4": "4. リスナー経路差・LBIR・サブウーファー・吸音厚",
-        "sbir.g.p_4": "リスナーへの経路差 ΔL、リスナー周辺のLBIR、サブウーファーのクロスオーバー分担、約λ/4を目安とする吸音厚を確認できます。"
-      }
-    });
-
-    const modeQuickBtn = document.getElementById("modeQuickBtn");
-    const modeRoomBtn = document.getElementById("modeRoomBtn");
-    const quickPanel = document.getElementById("quickPanel");
-    const roomPanel = document.getElementById("roomPanel");
-    const modeIndicator = document.getElementById("modeIndicator");
-    const sweetSpotBtn = document.getElementById("sweetSpotBtn");
-
-    const distInput = document.getElementById("distInput");
-    const boundarySelect = document.getElementById("boundarySelect");
-    const reflSelect = document.getElementById("reflSelect");
-    const roomLenInput = document.getElementById("roomLenInput");
-    const roomWidInput = document.getElementById("roomWidInput");
-    const roomHeiInput = document.getElementById("roomHeiInput");
-    const spkXInput = document.getElementById("spkXInput");
-    const spkYInput = document.getElementById("spkYInput");
-    const spkZInput = document.getElementById("spkZInput");
-    const lisXInput = document.getElementById("lisXInput");
-    const lisYInput = document.getElementById("lisYInput");
-    const lisZInput = document.getElementById("lisZInput");
-    const deskHeightInput = document.getElementById("deskHeightInput");
-    const tempInput = document.getElementById("tempInput");
-    const subModeSelect = document.getElementById("subModeSelect");
-    const xoFreqInput = document.getElementById("xoFreqInput");
-    const subXInput = document.getElementById("subXInput");
-    const subYInput = document.getElementById("subYInput");
-    const subDistInput = document.getElementById("subDistInput");
-
-    const rFrontInput = document.getElementById("rFrontInput");
-    const rLeftInput = document.getElementById("rLeftInput");
-    const rRightInput = document.getElementById("rRightInput");
-    const rRearInput = document.getElementById("rRearInput");
-    const rFloorInput = document.getElementById("rFloorInput");
-    const rCeilInput = document.getElementById("rCeilInput");
-
-    const null1Stat = document.getElementById("null1Stat");
-    const null2Stat = document.getElementById("null2Stat");
-    const boost1Stat = document.getElementById("boost1Stat");
-    const delayStat = document.getElementById("delayStat");
-    const speedStat = document.getElementById("speedStat");
-    const lbirNullStat = document.getElementById("lbirNullStat");
-
-    const alertsStrip = document.getElementById("alertsStrip");
-    const sixBoundariesBody = document.getElementById("sixBoundariesBody");
-    const sbirTableBody = document.getElementById("sbirTableBody");
-    const sbirAdviceText = document.getElementById("sbirAdviceText");
-    const sbirPathBadge = document.getElementById("sbirPathBadge");
-
-    const sbirCanvas = document.getElementById("sbirCanvas");
-    const sbirCtx = sbirCanvas.getContext("2d");
-    const planTopCanvas = document.getElementById("planTopCanvas");
-    const planTopCtx = planTopCanvas.getContext("2d");
-    const planSideCanvas = document.getElementById("planSideCanvas");
-    const planSideCtx = planSideCanvas.getContext("2d");
-
-    let calcMode = "quick"; // "quick" | "room"
-    const activeWalls = {
-      front: true,
-      left: true,
-      right: true,
-      rear: true,
-      floor: true,
-      ceil: true
-    };
-
-    function setCalcMode(nextMode) {
-      calcMode = nextMode;
-      const isQuick = nextMode === "quick";
-      modeQuickBtn.classList.toggle("active", isQuick);
-      modeRoomBtn.classList.toggle("active", !isQuick);
-      quickPanel.classList.toggle("hidden", !isQuick);
-      roomPanel.classList.toggle("hidden", isQuick);
-      modeIndicator.textContent = WavingI18N.t(isQuick ? "sbir.mode.ind.quick" : "sbir.mode.ind.room");
-      update();
-    }
-
-    modeQuickBtn.addEventListener("click", () => setCalcMode("quick"));
-    modeRoomBtn.addEventListener("click", () => setCalcMode("room"));
-
-    document.querySelectorAll("[data-preset]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const p = btn.dataset.preset;
-        const dims = p === "small"
-          ? { lx: 3.50, ly: 3.00, lz: 2.60, sx: 0.85, sy: 0.85, sz: 1.00, ux: 1.33, uy: 1.50, uz: 1.15 }
-          : p === "large"
-          ? { lx: 7.20, ly: 5.40, lz: 3.20, sx: 1.40, sy: 1.50, sz: 1.10, ux: 2.74, uy: 2.70, uz: 1.20 }
-          : { lx: 5.50, ly: 4.20, lz: 2.80, sx: 1.10, sy: 1.15, sz: 1.05, ux: 2.09, uy: 2.10, uz: 1.15 };
-
-        roomLenInput.value = WavingApp.fromMeters(dims.lx).toFixed(2);
-        roomWidInput.value = WavingApp.fromMeters(dims.ly).toFixed(2);
-        roomHeiInput.value = WavingApp.fromMeters(dims.lz).toFixed(2);
-        spkXInput.value = WavingApp.fromMeters(dims.sx).toFixed(2);
-        spkYInput.value = WavingApp.fromMeters(dims.sy).toFixed(2);
-        spkZInput.value = WavingApp.fromMeters(dims.sz).toFixed(2);
-        lisXInput.value = WavingApp.fromMeters(dims.ux).toFixed(2);
-        lisYInput.value = WavingApp.fromMeters(dims.uy).toFixed(2);
-        lisZInput.value = WavingApp.fromMeters(dims.uz).toFixed(2);
-        distInput.value = WavingApp.fromMeters(dims.sx).toFixed(2);
-        setCalcMode("room");
-      });
-    });
-
-    sweetSpotBtn.addEventListener("click", () => {
-      const lx = Math.max(1.5, WavingApp.toMeters(parseFloat(roomLenInput.value) || 5.50));
-      const ly = Math.max(1.5, WavingApp.toMeters(parseFloat(roomWidInput.value) || 4.20));
-      lisXInput.value = WavingApp.fromMeters(lx * 0.38).toFixed(2);
-      lisYInput.value = WavingApp.fromMeters(ly * 0.50).toFixed(2);
-      update();
-    });
-
-    document.querySelectorAll(".wall-toggle-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const wKey = btn.dataset.wall;
-        activeWalls[wKey] = !activeWalls[wKey];
-        btn.classList.toggle("active", activeWalls[wKey]);
-        update();
-      });
-    });
-
-    reflSelect.addEventListener("change", () => {
-      const rVal = parseFloat(reflSelect.value) || 0.90;
-      rFrontInput.value = rVal.toFixed(2);
-      rLeftInput.value = Math.max(0, rVal - 0.05).toFixed(2);
-      rRightInput.value = Math.max(0, rVal - 0.05).toFixed(2);
-      update();
-    });
-
-    distInput.addEventListener("input", () => {
-      spkXInput.value = distInput.value;
-    });
-
-    spkXInput.addEventListener("input", () => {
-      distInput.value = spkXInput.value;
-    });
-
-    subXInput.addEventListener("input", () => {
-      subDistInput.value = subXInput.value;
-    });
-
-    subDistInput.addEventListener("input", () => {
-      subXInput.value = subDistInput.value;
-    });
-
-    function getSpeedOfSound() {
-      const t = parseFloat(tempInput.value);
-      const tempC = Number.isFinite(t) ? t : 20.0;
-      return Math.max(250, 331.3 + 0.606 * tempC);
-    }
-
-    function fmtLen(m) {
-      return `${WavingApp.fromMeters(m).toFixed(2)} ${WavingApp.unitLabel()}`;
-    }
-
-    function drawResponse(cSpeed, fNull1, fNull2, fBoost1, boundaryItems, subOn, xoFreq) {
-      const w = sbirCanvas.width;
-      const h = sbirCanvas.height;
-      sbirCtx.clearRect(0, 0, w, h);
-
-      const padL = 52, padR = 24, padT = 30, padB = 38;
-      const plotW = w - padL - padR;
-      const plotH = h - padT - padB;
-
-      const fMin = 20, fMax = 1000;
-      const logMin = Math.log10(fMin), logMax = Math.log10(fMax);
-      const xForF = f => padL + ((Math.log10(f) - logMin) / (logMax - logMin)) * plotW;
-
-      const dbMin = -18, dbMax = 8;
-      const yForDb = db => padT + ((dbMax - Math.max(dbMin, Math.min(dbMax, db))) / (dbMax - dbMin)) * plotH;
-
-      sbirCtx.fillStyle = "#cbd5e1";
-      sbirCtx.font = "12px system-ui, sans-serif";
-      sbirCtx.fillText(WavingI18N.t("sbir.chart.title"), padL, 16);
-
-      sbirCtx.font = "11px system-ui, sans-serif";
-      [8, 0, -6, -12, -18].forEach(db => {
-        const y = yForDb(db);
-        sbirCtx.strokeStyle = db === 0 ? "rgba(148, 163, 184, 0.34)" : "rgba(148, 163, 184, 0.14)";
-        sbirCtx.fillStyle = "#94a3b8";
-        sbirCtx.beginPath();
-        sbirCtx.moveTo(padL, y);
-        sbirCtx.lineTo(padL + plotW, y);
-        sbirCtx.stroke();
-        sbirCtx.fillText(`${db > 0 ? "+" : ""}${db} dB`, 4, y + 4);
-      });
-
-      [20, 50, 100, 200, 500, 1000].forEach(f => {
-        const x = xForF(f);
-        sbirCtx.strokeStyle = "rgba(148, 163, 184, 0.14)";
-        sbirCtx.fillStyle = "#94a3b8";
-        sbirCtx.beginPath();
-        sbirCtx.moveTo(x, padT);
-        sbirCtx.lineTo(x, padT + plotH);
-        sbirCtx.stroke();
-        sbirCtx.fillText(`${f}Hz`, x - 14, padT + plotH + 20);
-      });
-
-      const markers = [
-        { f: fNull1, color: "#f87171", label: `${WavingI18N.t("sbir.chart.null1")} (${Math.round(fNull1)}Hz)` },
-        { f: fNull2, color: "#fb923c", label: `${WavingI18N.t("sbir.chart.null2")} (${Math.round(fNull2)}Hz)` },
-        { f: fBoost1, color: "#34d399", label: `${WavingI18N.t("sbir.chart.boost1")} (${Math.round(fBoost1)}Hz)` }
-      ];
-
-      markers.forEach((m, idx) => {
-        if (m.f >= fMin && m.f <= fMax) {
-          const x = xForF(m.f);
-          sbirCtx.save();
-          sbirCtx.strokeStyle = m.color;
-          sbirCtx.setLineDash([4, 4]);
-          sbirCtx.lineWidth = 1.2;
-          sbirCtx.beginPath();
-          sbirCtx.moveTo(x, padT);
-          sbirCtx.lineTo(x, padT + plotH);
-          sbirCtx.stroke();
-
-          sbirCtx.setLineDash([]);
-          sbirCtx.fillStyle = m.color;
-          sbirCtx.font = "10.5px system-ui, sans-serif";
-          sbirCtx.fillText(m.label, Math.min(x + 4, padL + plotW - 95), padT + 14 + idx * 13);
-          sbirCtx.restore();
+        function getCurrentLang() {
+          const rawLang = (document.documentElement.lang || 'en').toLowerCase();
+          if (rawLang.startsWith('es')) return 'es';
+          if (rawLang.startsWith('pt')) return 'pt';
+          if (rawLang.startsWith('ja')) return 'ja';
+          return 'en';
         }
-      });
 
-      sbirCtx.strokeStyle = "#38bdf8";
-      sbirCtx.lineWidth = 2.4;
-      sbirCtx.beginPath();
-      const steps = 320;
-      for (let i = 0; i <= steps; i++) {
-        const ratio = i / steps;
-        const f = Math.pow(10, logMin + ratio * (logMax - logMin));
-        let re = 1.0;
-        let im = 0.0;
+        function applyBannerTranslations() {
+          const lang = getCurrentLang();
+          const t = COPY[lang] || COPY.en;
+          const isPro = Boolean(gate && gate.hasProAccess());
 
-        boundaryItems.forEach(item => {
-          if (!activeWalls[item.key]) return;
-          const subFactor = subOn && f < xoFreq ? 0.25 : 1.0;
-          const rEff = item.r * subFactor;
-          const tau = item.deltaL / cSpeed;
-          const phase = 2 * Math.PI * f * tau;
-          re += rEff * Math.cos(phase);
-          im += -rEff * Math.sin(phase);
+          const kickerEl = document.getElementById('wt-pro-kicker');
+          const titleEl = document.getElementById('wt-pro-title');
+          const descEl = document.getElementById('wt-pro-desc');
+          const adLabelEl = document.getElementById('wt-ad-label');
+          const adAsideEl = document.getElementById('wt-ad-slot-home');
+
+          if (kickerEl) kickerEl.textContent = t.kicker;
+          if (titleEl) titleEl.textContent = t.title;
+          if (descEl) descEl.textContent = t.desc;
+          if (adLabelEl) adLabelEl.textContent = t.adLabel;
+          if (adAsideEl) adAsideEl.setAttribute('aria-label', t.adLabel);
+
+          if (btn) {
+            btn.textContent = isPro ? t.ctaReport : t.ctaUnlock;
+          }
+        }
+
+        if (gate && btn) {
+          btn.addEventListener('click', () => {
+            const t = COPY[getCurrentLang()] || COPY.en;
+            gate.guardProFeature({
+              reason: t.paywallReason,
+              onAllowed: () => {
+                window.location.href = 'stations/global-report.html';
+              }
+            });
+          });
+        }
+
+        const langObserver = new MutationObserver(applyBannerTranslations);
+        langObserver.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ['lang']
         });
-
-        const mag = Math.max(0.02, Math.hypot(re, im));
-        const db = 20 * Math.log10(mag);
-        const x = xForF(f);
-        const y = yForDb(db);
-        if (i === 0) sbirCtx.moveTo(x, y);
-        else sbirCtx.lineTo(x, y);
-      }
-      sbirCtx.stroke();
-    }
-
-    let topGeom = null;
-    let sideGeom = null;
-    let dragTarget = null; // { view: "top" | "side", entity: "spk" | "lis" | "sub" }
-
-    function drawRoomViews(lx, ly, lz, sx, sy, sz, ux, uy, uz, subX, subY, subOn, deskH) {
-      // Top view (Stereo L/R + Listener + Optional Sub)
-      {
-        const w = planTopCanvas.width, h = planTopCanvas.height;
-        planTopCtx.clearRect(0, 0, w, h);
-        const pad = 26;
-        const scale = Math.min((w - pad * 2) / lx, (h - pad * 2) / ly);
-        const ox = pad, oy = pad;
-        const rw = lx * scale, rh = ly * scale;
-
-        planTopCtx.strokeStyle = "#94a3b8";
-        planTopCtx.lineWidth = 2;
-        planTopCtx.strokeRect(ox, oy, rw, rh);
-
-        planTopCtx.fillStyle = "#94a3b8";
-        planTopCtx.font = "11px system-ui, sans-serif";
-        planTopCtx.fillText("Front (X=0)", ox, oy - 8);
-        planTopCtx.fillText("Rear", ox + rw - 26, oy - 8);
-
-        const rSy = Math.max(0.1, Math.min(ly - 0.1, ly - sy));
-        const spx = ox + sx * scale;
-        const spy = oy + sy * scale;
-        const rspx = ox + sx * scale;
-        const rspy = oy + rSy * scale;
-        const lpx = ox + ux * scale;
-        const lpy = oy + uy * scale;
-
-        // Stereo triangle & front-wall distance lines
-        planTopCtx.strokeStyle = "rgba(56, 189, 248, 0.35)";
-        planTopCtx.setLineDash([4, 3]);
-        planTopCtx.beginPath();
-        planTopCtx.moveTo(spx, spy);
-        planTopCtx.lineTo(ox, spy);
-        planTopCtx.moveTo(rspx, rspy);
-        planTopCtx.lineTo(ox, rspy);
-        planTopCtx.stroke();
-        planTopCtx.setLineDash([]);
-
-        planTopCtx.strokeStyle = "rgba(148, 163, 184, 0.45)";
-        planTopCtx.beginPath();
-        planTopCtx.moveTo(spx, spy);
-        planTopCtx.lineTo(lpx, lpy);
-        planTopCtx.lineTo(rspx, rspy);
-        planTopCtx.stroke();
-
-        // Symmetric R monitor
-        planTopCtx.fillStyle = "rgba(56, 189, 248, 0.55)";
-        planTopCtx.beginPath();
-        planTopCtx.arc(rspx, rspy, 7, 0, Math.PI * 2);
-        planTopCtx.fill();
-
-        // Active L monitor (draggable)
-        planTopCtx.fillStyle = "#38bdf8";
-        planTopCtx.beginPath();
-        planTopCtx.arc(spx, spy, 8, 0, Math.PI * 2);
-        planTopCtx.fill();
-
-        // Listener (draggable)
-        planTopCtx.fillStyle = "#fbbf24";
-        planTopCtx.beginPath();
-        planTopCtx.arc(lpx, lpy, 8, 0, Math.PI * 2);
-        planTopCtx.fill();
-
-        let subpx = null, subpy = null;
-        if (subOn) {
-          subpx = ox + subX * scale;
-          subpy = oy + subY * scale;
-          planTopCtx.fillStyle = "#c084fc";
-          planTopCtx.beginPath();
-          planTopCtx.arc(subpx, subpy, 7.5, 0, Math.PI * 2);
-          planTopCtx.fill();
-        }
-
-        topGeom = { ox, oy, scale, lx, ly, spx, spy, lpx, lpy, subpx, subpy };
-      }
-
-      // Side view (Elevation + Desk / Console Surface)
-      {
-        const w = planSideCanvas.width, h = planSideCanvas.height;
-        planSideCtx.clearRect(0, 0, w, h);
-        const pad = 26;
-        const scale = Math.min((w - pad * 2) / lx, (h - pad * 2) / lz);
-        const ox = pad, oy = pad;
-        const rw = lx * scale, rh = lz * scale;
-        const floorY = oy + rh;
-
-        planSideCtx.strokeStyle = "#94a3b8";
-        planSideCtx.lineWidth = 2;
-        planSideCtx.strokeRect(ox, oy, rw, rh);
-
-        planSideCtx.fillStyle = "#94a3b8";
-        planSideCtx.font = "11px system-ui, sans-serif";
-        planSideCtx.fillText("Ceiling", ox, oy - 8);
-        planSideCtx.fillText("Floor", ox, floorY + 14);
-
-        const spx = ox + sx * scale;
-        const spy = floorY - sz * scale;
-        const lpx = ox + ux * scale;
-        const lpy = floorY - uz * scale;
-
-        // Desk / Console top surface from front wall toward listener position
-        const clampedDeskH = Math.max(0.15, Math.min(lz - 0.15, deskH));
-        const deskY = floorY - clampedDeskH * scale;
-        const deskEndX = Math.max(spx + 28, Math.min(ox + rw - 10, lpx - 10));
-        planSideCtx.strokeStyle = "#34d399";
-        planSideCtx.lineWidth = 3;
-        planSideCtx.beginPath();
-        planSideCtx.moveTo(ox, deskY);
-        planSideCtx.lineTo(deskEndX, deskY);
-        planSideCtx.stroke();
-        planSideCtx.lineWidth = 1;
-
-        planSideCtx.fillStyle = "#6ee7b7";
-        planSideCtx.font = "10px system-ui, sans-serif";
-        planSideCtx.fillText("Desk / Console", ox + 6, deskY - 5);
-
-        // Bounce line on desk toward listener
-        const midDeskX = (spx + lpx) * 0.5;
-        planSideCtx.strokeStyle = "rgba(52, 211, 153, 0.5)";
-        planSideCtx.setLineDash([3, 3]);
-        planSideCtx.beginPath();
-        planSideCtx.moveTo(spx, spy);
-        planSideCtx.lineTo(midDeskX, deskY);
-        planSideCtx.lineTo(lpx, lpy);
-        planSideCtx.stroke();
-        planSideCtx.setLineDash([]);
-
-        planSideCtx.fillStyle = "#38bdf8";
-        planSideCtx.beginPath();
-        planSideCtx.arc(spx, spy, 8, 0, Math.PI * 2);
-        planSideCtx.fill();
-
-        planSideCtx.fillStyle = "#fbbf24";
-        planSideCtx.beginPath();
-        planSideCtx.arc(lpx, lpy, 8, 0, Math.PI * 2);
-        planSideCtx.fill();
-
-        sideGeom = { ox, oy, rh, floorY, scale, lx, lz, spx, spy, lpx, lpy };
-      }
-    }
-
-    function attachCanvasDrag(canvas, view) {
-      canvas.addEventListener("pointerdown", e => {
-        const rect = canvas.getBoundingClientRect();
-        const x = (e.clientX - rect.left) * (canvas.width / rect.width);
-        const y = (e.clientY - rect.top) * (canvas.height / rect.height);
-        const geom = view === "top" ? topGeom : sideGeom;
-        if (!geom) return;
-        const distSpk = Math.hypot(x - geom.spx, y - geom.spy);
-        const distLis = Math.hypot(x - geom.lpx, y - geom.lpy);
-        const distSub = (view === "top" && geom.subpx !== null) ? Math.hypot(x - geom.subpx, y - geom.subpy) : 999;
-
-        if (distSpk <= 16) {
-          dragTarget = { view, entity: "spk" };
-          canvas.setPointerCapture(e.pointerId);
-        } else if (distLis <= 16) {
-          dragTarget = { view, entity: "lis" };
-          canvas.setPointerCapture(e.pointerId);
-        } else if (distSub <= 16) {
-          dragTarget = { view, entity: "sub" };
-          canvas.setPointerCapture(e.pointerId);
-        }
-      });
-
-      canvas.addEventListener("pointermove", e => {
-        if (!dragTarget || dragTarget.view !== view) return;
-        const rect = canvas.getBoundingClientRect();
-        const px = (e.clientX - rect.left) * (canvas.width / rect.width);
-        const py = (e.clientY - rect.top) * (canvas.height / rect.height);
-        const geom = view === "top" ? topGeom : sideGeom;
-        if (!geom) return;
-
-        const mX = Math.max(0.1, Math.min(geom.lx - 0.1, (px - geom.ox) / geom.scale));
-        if (view === "top") {
-          const mY = Math.max(0.1, Math.min(geom.ly - 0.1, (py - geom.oy) / geom.scale));
-          if (dragTarget.entity === "spk") {
-            spkXInput.value = WavingApp.fromMeters(mX).toFixed(2);
-            spkYInput.value = WavingApp.fromMeters(mY).toFixed(2);
-            distInput.value = WavingApp.fromMeters(mX).toFixed(2);
-          } else if (dragTarget.entity === "lis") {
-            lisXInput.value = WavingApp.fromMeters(mX).toFixed(2);
-            lisYInput.value = WavingApp.fromMeters(mY).toFixed(2);
-          } else if (dragTarget.entity === "sub") {
-            subXInput.value = WavingApp.fromMeters(mX).toFixed(2);
-            subYInput.value = WavingApp.fromMeters(mY).toFixed(2);
-            subDistInput.value = WavingApp.fromMeters(mX).toFixed(2);
-          }
-        } else {
-          const mZ = Math.max(0.1, Math.min(geom.lz - 0.1, (geom.floorY - py) / geom.scale));
-          if (dragTarget.entity === "spk") {
-            spkXInput.value = WavingApp.fromMeters(mX).toFixed(2);
-            spkZInput.value = WavingApp.fromMeters(mZ).toFixed(2);
-            distInput.value = WavingApp.fromMeters(mX).toFixed(2);
-          } else if (dragTarget.entity === "lis") {
-            lisXInput.value = WavingApp.fromMeters(mX).toFixed(2);
-            lisZInput.value = WavingApp.fromMeters(mZ).toFixed(2);
-          }
-        }
-        update();
-      });
-
-      canvas.addEventListener("pointerup", () => {
-        dragTarget = null;
-      });
-    }
-
-    function update() {
-      const cSpeed = getSpeedOfSound();
-      const rCoeff = parseFloat(reflSelect.value) || 0.9;
-
-      const lx = Math.max(1.5, WavingApp.toMeters(parseFloat(roomLenInput.value) || 5.50));
-      const ly = Math.max(1.5, WavingApp.toMeters(parseFloat(roomWidInput.value) || 4.20));
-      const lz = Math.max(1.5, WavingApp.toMeters(parseFloat(roomHeiInput.value) || 2.80));
-
-      const dQuickM = Math.max(0.05, WavingApp.toMeters(parseFloat(distInput.value) || 1.10));
-      const sx = calcMode === "quick"
-        ? Math.max(0.05, Math.min(lx - 0.05, dQuickM))
-        : Math.max(0.05, Math.min(lx - 0.05, WavingApp.toMeters(parseFloat(spkXInput.value) || 1.10)));
-      const sy = Math.max(0.05, Math.min(ly - 0.05, WavingApp.toMeters(parseFloat(spkYInput.value) || 1.15)));
-      const sz = Math.max(0.05, Math.min(lz - 0.05, WavingApp.toMeters(parseFloat(spkZInput.value) || 1.05)));
-
-      const ux = Math.max(0.1, Math.min(lx - 0.1, WavingApp.toMeters(parseFloat(lisXInput.value) || 2.09)));
-      const uy = Math.max(0.1, Math.min(ly - 0.1, WavingApp.toMeters(parseFloat(lisYInput.value) || 2.10)));
-      const uz = Math.max(0.1, Math.min(lz - 0.1, WavingApp.toMeters(parseFloat(lisZInput.value) || 1.15)));
-      const deskH = Math.max(0.15, Math.min(lz - 0.15, WavingApp.toMeters(parseFloat(deskHeightInput.value) || 0.75)));
-
-      const subOn = subModeSelect.value === "on";
-      const xoFreq = Math.max(30, parseFloat(xoFreqInput.value) || 80);
-      const subX = Math.max(0.05, Math.min(lx - 0.05, WavingApp.toMeters(parseFloat(subXInput.value) || 0.35)));
-      const subY = Math.max(0.05, Math.min(ly - 0.05, WavingApp.toMeters(parseFloat(subYInput.value) || 1.40)));
-      const subDistM = Math.max(0.02, WavingApp.toMeters(parseFloat(subDistInput.value) || subX));
-
-      const rf = calcMode === "quick" ? rCoeff : Math.min(1, Math.max(0, parseFloat(rFrontInput.value) || 0));
-      const rl = Math.min(1, Math.max(0, parseFloat(rLeftInput.value) || 0));
-      const rr = Math.min(1, Math.max(0, parseFloat(rRightInput.value) || 0));
-      const rb = Math.min(1, Math.max(0, parseFloat(rRearInput.value) || 0));
-      const rfl = Math.min(1, Math.max(0, parseFloat(rFloorInput.value) || 0));
-      const rce = Math.min(1, Math.max(0, parseFloat(rCeilInput.value) || 0));
-
-      const dDirect = Math.hypot(ux - sx, uy - sy, uz - sz);
-      function pathDiffToEar(imgX, imgY, imgZ) {
-        const dRefl = Math.hypot(ux - imgX, uy - imgY, uz - imgZ);
-        return Math.max(0.02, dRefl - dDirect);
-      }
-
-      const dFront = sx;
-      const dLeft = sy;
-      const dRight = Math.max(0.05, ly - sy);
-      const dRear = Math.max(0.05, lx - sx);
-      const dFloor = sz;
-      const dCeil = Math.max(0.05, lz - sz);
-
-      const boundaryItems = [
-        { key: "front", label: WavingI18N.t("sbir.b.frontWall"), d: dFront, deltaL: pathDiffToEar(-sx, sy, sz), r: rf },
-        { key: "left", label: WavingI18N.t("sbir.b.leftWall"), d: dLeft, deltaL: pathDiffToEar(sx, -sy, sz), r: rl },
-        { key: "right", label: WavingI18N.t("sbir.b.rightWall"), d: dRight, deltaL: pathDiffToEar(sx, 2 * ly - sy, sz), r: rr },
-        { key: "rear", label: WavingI18N.t("sbir.b.rearWall"), d: dRear, deltaL: pathDiffToEar(2 * lx - sx, sy, sz), r: rb },
-        { key: "floor", label: WavingI18N.t("sbir.b.floorSurf"), d: dFloor, deltaL: pathDiffToEar(sx, sy, -sz), r: rfl },
-        { key: "ceil", label: WavingI18N.t("sbir.b.ceilSurf"), d: dCeil, deltaL: pathDiffToEar(sx, sy, 2 * lz - sz), r: rce }
-      ];
-
-      const primaryDist = calcMode === "quick" ? dQuickM : sx;
-      // Diferencia de camino del rebote frontal: modo rápido = incidencia normal (Δ = 2d);
-      // modo completo = fuentes imagen hacia la posición real del oyente.
-      const primaryDelta = calcMode === "quick" ? 2 * primaryDist : boundaryItems[0].deltaL;
-      const fNull1 = cSpeed / (2 * primaryDelta);
-      const fNull2 = (3 * cSpeed) / (2 * primaryDelta);
-      const fBoost1 = cSpeed / primaryDelta;
-      const delayMs = (primaryDelta / cSpeed) * 1000;
-
-      const dRearEar = Math.max(0.05, lx - ux);
-      const fLbir = cSpeed / (4 * dRearEar);
-
-      null1Stat.textContent = `${fNull1.toFixed(1)} Hz`;
-      null2Stat.textContent = `${fNull2.toFixed(1)} Hz`;
-      boost1Stat.textContent = `${fBoost1.toFixed(1)} Hz`;
-      delayStat.textContent = `${delayMs.toFixed(2)} ms`;
-      speedStat.textContent = `${cSpeed.toFixed(1)} m/s`;
-      lbirNullStat.textContent = `${fLbir.toFixed(1)} Hz`;
-
-      // Dynamic traffic-light diagnosis
-      const isRed = fNull1 >= 60 && fNull1 <= 170;
-      const isAmber = !isRed && ((sx >= 0.40 && sx <= 1.60) || (fNull1 > 170 && fNull1 <= 350));
-      const diagClass = isRed ? "warn" : (isAmber ? "amber" : "good");
-      const diagKey = isRed ? "sbir.diag.red" : (isAmber ? "sbir.diag.amber" : "sbir.diag.green");
-
-      const deskBounceDist = Math.max(0.05, Math.abs(sz - deskH) * 2);
-      const deskF = Math.round(cSpeed / (4 * deskBounceDist));
-      const diagText = WavingI18N.t(diagKey)
-        .replace("{f}", fNull1.toFixed(1))
-        .replace("{closeDist}", fmtLen(0.35))
-        .replace("{xo}", String(Math.round(xoFreq)))
-        .replace("{deskF}", String(deskF));
-
-      const recXStr = fmtLen(lx * 0.38);
-      const recYStr = fmtLen(ly * 0.50);
-
-      alertsStrip.innerHTML = `
-        <div class="alert-card ${diagClass}">
-          <span class="traffic-dot" aria-hidden="true"></span>
-          <div>${diagText}</div>
-        </div>
-        <div class="alert-card good">
-          <span class="traffic-dot" aria-hidden="true"></span>
-          <div>
-            <strong>${WavingI18N.t("sbir.alert.okTitle")}</strong><br />
-            ${WavingI18N.t("sbir.alert.okBody").replace("{recX}", recXStr).replace("{recY}", recYStr)}
-          </div>
-        </div>
-      `;
-
-      sixBoundariesBody.innerHTML = boundaryItems.map(b => {
-        const fc = cSpeed / (2 * b.deltaL);   // primer valle: Δ = λ/2
-        const fc3 = 3 * fc;
-        const fr = cSpeed / b.deltaL;          // primer refuerzo: Δ = λ
-        const lambdaM = cSpeed / Math.max(20, fc);
-        const minTrapM = lambdaM / 4;
-        return `
-          <tr>
-            <td><strong>${b.label}</strong></td>
-            <td>${fmtLen(b.d)}</td>
-            <td>${fmtLen(b.deltaL)}</td>
-            <td>${fc.toFixed(1)} Hz</td>
-            <td>${fc3.toFixed(1)} Hz</td>
-            <td>${fr.toFixed(1)} Hz</td>
-            <td>${fmtLen(minTrapM)}</td>
-          </tr>
-        `;
-      }).join("");
-
-      let rowsHtml = "";
-      for (let n = 1; n <= 4; n++) {
-        const fCancel = ((2 * n - 1) * cSpeed) / (2 * primaryDelta);
-        const fReinforce = (n * cSpeed) / primaryDelta;
-        rowsHtml += `
-          <tr>
-            <td><strong>#${n}</strong></td>
-            <td>${fCancel.toFixed(1)} Hz</td>
-            <td>${fReinforce.toFixed(1)} Hz</td>
-            <td>${WavingI18N.t("sbir.eff.null")}</td>
-          </tr>
-        `;
-      }
-      sbirTableBody.innerHTML = rowsHtml;
-
-      const extraPathDisp = WavingApp.fromMeters(2 * primaryDist).toFixed(2);
-      const subExtra = subOn ? ` · Sub d=${fmtLen(subDistM)} @ ${xoFreq}Hz` : "";
-      sbirPathBadge.textContent = `${WavingI18N.t("sbir.path.label")}: ${extraPathDisp} ${WavingApp.unitLabel()}${subExtra}`;
-
-      if (primaryDist < 0.55) {
-        sbirAdviceText.textContent = WavingI18N.t("sbir.advice.close");
-      } else if (primaryDist <= 1.35) {
-        sbirAdviceText.textContent = WavingI18N.t("sbir.advice.mid");
-      } else {
-        sbirAdviceText.textContent = WavingI18N.t("sbir.advice.far");
-      }
-
-      drawResponse(cSpeed, fNull1, fNull2, fBoost1, boundaryItems, subOn, xoFreq);
-      drawRoomViews(lx, ly, lz, sx, sy, sz, ux, uy, uz, subX, subY, subOn, deskH);
-    }
-
-    WavingApp.onUnitChange((nextUnit, prevUnit) => {
-      const toM = v => prevUnit === "metric" ? v : v / WavingApp.M_TO_FT;
-      [distInput, roomLenInput, roomWidInput, roomHeiInput, spkXInput, spkYInput, spkZInput, lisXInput, lisYInput, lisZInput, deskHeightInput, subXInput, subYInput, subDistInput].forEach(inp => {
-        const val = parseFloat(inp.value) || 1.0;
-        inp.value = WavingApp.fromMeters(toM(val)).toFixed(2);
-      });
-      void nextUnit;
-      update();
-    });
-
-    window.addEventListener("waving:langchange", () => {
-      modeIndicator.textContent = WavingI18N.t(calcMode === "quick" ? "sbir.mode.ind.quick" : "sbir.mode.ind.room");
-      update();
-    });
-
-    document.addEventListener("DOMContentLoaded", () => {
-      if (WavingApp.getUnit() === "imperial") {
-        distInput.value = WavingApp.fromMeters(1.10).toFixed(2);
-        roomLenInput.value = WavingApp.fromMeters(5.50).toFixed(2);
-        roomWidInput.value = WavingApp.fromMeters(4.20).toFixed(2);
-        roomHeiInput.value = WavingApp.fromMeters(2.80).toFixed(2);
-        spkXInput.value = WavingApp.fromMeters(1.10).toFixed(2);
-        spkYInput.value = WavingApp.fromMeters(1.15).toFixed(2);
-        spkZInput.value = WavingApp.fromMeters(1.05).toFixed(2);
-        lisXInput.value = WavingApp.fromMeters(2.09).toFixed(2);
-        lisYInput.value = WavingApp.fromMeters(2.10).toFixed(2);
-        lisZInput.value = WavingApp.fromMeters(1.15).toFixed(2);
-        deskHeightInput.value = WavingApp.fromMeters(0.75).toFixed(2);
-        subXInput.value = WavingApp.fromMeters(0.35).toFixed(2);
-        subYInput.value = WavingApp.fromMeters(1.40).toFixed(2);
-        subDistInput.value = WavingApp.fromMeters(0.35).toFixed(2);
-      }
-
-      modeIndicator.textContent = WavingI18N.t("sbir.mode.ind.quick");
-      attachCanvasDrag(planTopCanvas, "top");
-      attachCanvasDrag(planSideCanvas, "side");
-
-      [
-        distInput, boundarySelect, reflSelect,
-        roomLenInput, roomWidInput, roomHeiInput,
-        spkXInput, spkYInput, spkZInput,
-        lisXInput, lisYInput, lisZInput, deskHeightInput,
-        tempInput, subModeSelect, xoFreqInput, subXInput, subYInput, subDistInput,
-        rFrontInput, rLeftInput, rRightInput, rRearInput, rFloorInput, rCeilInput
-      ].forEach(el => el.addEventListener("input", update));
-
-      update();
-    });
-  </script>
-  <script src="../js/waving-bridge.js"></script>
-  <script src="../js/waving-pro-gate.js"></script>
-  <script src="../js/pro-nudge-bar.js"></script>
-  <script>
-  (() => {
-    let syncTimer = null;
-
-    function readNum(id) {
-      const el = document.getElementById(id);
-      if (!el) return null;
-      const raw = String(el.value ?? '').trim().replace(',', '.');
-      if (raw === '') return null;
-      const num = Number(raw);
-      return Number.isFinite(num) ? num : null;
-    }
-
-    function getActiveUnit() {
-      const imperialBtn = document.getElementById('btnImperial');
-      return imperialBtn && imperialBtn.classList.contains('active') ? 'ft' : 'm';
-    }
-
-    function isRoomModeActive() {
-      const roomPanel = document.getElementById('roomPanel');
-      const roomBtn = document.getElementById('modeRoomBtn');
-      if (roomPanel && !roomPanel.classList.contains('hidden')) return true;
-      return Boolean(roomBtn && roomBtn.classList.contains('active'));
-    }
-
-    function readText(id) {
-  const el = document.getElementById(id);
-  return el ? String(el.value ?? '').trim() : '';
-}
-
-function buildSbirPayload() {
-  const roomPatch = { lastTool: 'sbir' };
-  const metaPatch = { unit: getActiveUnit() };
-
-  const tempC = readNum('tempInput');
-  if (tempC !== null) metaPatch.tempC = tempC;
-
-  const length = readNum('roomLenInput');
-  const width = readNum('roomWidInput');
-  const height = readNum('roomHeiInput');
-  if (length !== null && length > 0) roomPatch.length = length;
-  if (width !== null && width > 0) roomPatch.width = width;
-  if (height !== null && height > 0) roomPatch.height = height;
-
-  const spkX = readNum('spkXInput');
-  const spkY = readNum('spkYInput');
-  const spkZ = readNum('spkZInput');
-  const lisX = readNum('lisXInput');
-  const lisY = readNum('lisYInput');
-  const lisZ = readNum('lisZInput');
-  const deskHeight = readNum('deskHeightInput');
-  const subMode = readText('subModeSelect');
-  const xoFreq = readNum('xoFreqInput');
-  const subX = readNum('subXInput');
-  const subY = readNum('subYInput');
-  const subDist = readNum('subDistInput');
-
-  if (spkX !== null) { roomPatch.spkX = spkX; roomPatch.dFront = spkX; }
-  if (spkY !== null) { roomPatch.spkY = spkY; roomPatch.dSide = spkY; }
-  if (spkZ !== null) { roomPatch.spkZ = spkZ; roomPatch.dFloorCeil = spkZ; }
-
-  if (lisX !== null) roomPatch.lisX = lisX;
-  if (lisY !== null) roomPatch.lisY = lisY;
-  if (lisZ !== null) roomPatch.lisZ = lisZ;
-  if (deskHeight !== null) roomPatch.deskHeight = deskHeight;
-
-  if (subMode) roomPatch.subMode = subMode;
-  if (xoFreq !== null) roomPatch.xoFreq = xoFreq;
-  if (subX !== null) roomPatch.subX = subX;
-  if (subY !== null) roomPatch.subY = subY;
-  if (subDist !== null) roomPatch.subDist = subDist;
-
-  if (
-    spkX !== null && spkY !== null && spkZ !== null &&
-    lisX !== null && lisY !== null && lisZ !== null
-  ) {
-    const dist3d = Math.hypot(lisX - spkX, lisY - spkY, lisZ - spkZ);
-    if (Number.isFinite(dist3d) && dist3d > 0) {
-      roomPatch.listenDist = Number(dist3d.toFixed(3));
-    }
-  }
-
-  return { roomPatch, metaPatch };
-}
-
-    function pushSbirToBridge({ addToReport = true, redirectUrl = null } = {}) {
-      if (!window.WavingBridge) return null;
-      const { roomPatch, metaPatch } = buildSbirPayload();
-
-      return window.WavingBridge.transferToStation({
-        domain: 'room',
-        data: roomPatch,
-        meta: metaPatch,
-        addToReport,
-        redirectUrl
-      });
-    }
-
-    function scheduleSbirSync() {
-      clearTimeout(syncTimer);
-      syncTimer = setTimeout(() => {
-        pushSbirToBridge({ addToReport: true });
-      }, 150);
-    }
-
-    document.querySelectorAll('input, select').forEach((el) => {
-      el.addEventListener('input', scheduleSbirSync);
-      el.addEventListener('change', scheduleSbirSync);
-    });
-
-    document.querySelectorAll('button').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        setTimeout(() => pushSbirToBridge({ addToReport: true }), 60);
-      });
-    });
-
-    window.sendSbirToStation = function sendSbirToStation(redirectUrl = null) {
-      return pushSbirToBridge({ addToReport: true, redirectUrl });
-    };
-  })();
-</script>
+        window.addEventListener('wavingtools:langchange', applyBannerTranslations);
+        document.addEventListener('DOMContentLoaded', applyBannerTranslations);
+        applyBannerTranslations();
+
+        try {
+          (window.adsbygoogle = window.adsbygoogle || []).push({});
+        } catch (_) {}
+      })();
+    </script>
+ </div>
+   <footer>
+      <span data-i18n="footer.tagline">100% Client-Side · Acoustic & Studio Engineering Utilities</span>
+      <span>WAVINGTOOLS</span>
+    </footer>
 </body>
 </html>

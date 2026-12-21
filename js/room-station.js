@@ -202,6 +202,27 @@
       totalSabins: Number(totalSabins.toFixed(2))
     };
   }
+  /**
+   * Fronteras más cercanas al monitor (frontal, lateral, piso/techo) con su diferencia de camino
+   * exacta hacia el oyente (método de fuentes imagen). Sin oyente cae a Δ = 2d.
+   * Devuelve null si faltan dimensiones de sala o coordenadas del monitor.
+   */
+  function nearestBoundaryPaths(g) {
+    const core = window.WavingCore;
+    if (!core) return null;
+    const room = {
+      length: toMeters(g.length, g.unit),
+      width: toMeters(g.width, g.unit),
+      height: toMeters(g.height, g.unit)
+    };
+    const spk = { x: toMeters(g.spkX, g.unit), y: toMeters(g.spkY, g.unit), z: toMeters(g.spkZ, g.unit) };
+    const lis = { x: toMeters(g.lisX, g.unit), y: toMeters(g.lisY, g.unit), z: toMeters(g.lisZ, g.unit) };
+    if (![room.length, room.width, room.height].every(Number.isFinite)) return null;
+    if (![spk.x, spk.y, spk.z].every(Number.isFinite)) return null;
+    const hasLis = [lis.x, lis.y, lis.z].every(Number.isFinite);
+    return core.nearestBoundaries(room, spk, hasLis ? lis : null);
+  }
+
   function computeSbirFromCoords(g, tempC) {
     const cMps = engine.speedOfSound(tempC, 'm');
     const lenM = toMeters(g.length, g.unit);
@@ -222,10 +243,17 @@
     if (Number.isFinite(spkZM) && Number.isFinite(heiM)) {
       candidates.push({ name: 'floor_ceil', dM: Math.min(spkZM, Math.max(0.01, heiM - spkZM)) });
     }
+    const paths = nearestBoundaryPaths(g);
+    if (paths) {
+      candidates.forEach((c) => {
+        const p = paths[c.name];
+        if (p && p.exact) c.deltaM = p.deltaM;
+      });
+    }
     candidates.sort((a, b) => a.dM - b.dM);
 
     const primary = candidates[0]
-      ? engine.computeBoundarySBIR(candidates[0].name, candidates[0].dM, cMps, 500)
+      ? engine.computeBoundarySBIR(candidates[0].name, candidates[0].dM, cMps, 500, { deltaM: candidates[0].deltaM })
       : null;
 
     // LBIR - Rear Wall Null (depende de lisX)
@@ -825,81 +853,6 @@
     canvas.addEventListener('pointerup', stopDrag);
     canvas.addEventListener('pointercancel', stopDrag);
   }
-  function computeCombinedResponse(g, tempC, modes) {
-    const cMps = engine.speedOfSound(tempC, 'm');
-    const lenM = toMeters(g.length, g.unit);
-    const widM = toMeters(g.width, g.unit);
-    const heiM = toMeters(g.height, g.unit);
-
-    const spkXM = toMeters(g.spkX, g.unit);
-    const spkYM = toMeters(g.spkY, g.unit);
-    const spkZM = toMeters(g.spkZ, g.unit);
-
-    const distancesM = [];
-    if (Number.isFinite(spkXM)) distancesM.push(spkXM);
-    if (Number.isFinite(spkYM) && Number.isFinite(widM)) {
-      distancesM.push(Math.min(spkYM, Math.max(0.05, widM - spkYM)));
-    }
-    if (Number.isFinite(spkZM) && Number.isFinite(heiM)) {
-      distancesM.push(Math.min(spkZM, Math.max(0.05, heiM - spkZM)));
-    }
-
-    if (g.subActive) {
-      const subDistM = toMeters(g.subDist, g.unit);
-      const subXM = toMeters(g.subX, g.unit);
-      const subWallM = Number.isFinite(subDistM)
-        ? subDistM
-        : (Number.isFinite(subXM) && Number.isFinite(lenM)
-            ? Math.min(subXM, Math.max(0.05, lenM - subXM))
-            : null);
-      if (subWallM) distancesM.push(subWallM);
-    }
-
-    const fMin = 20;
-    const fMax = 500;
-    const bins = 240;
-    const points = [];
-    const modeList = Array.isArray(modes) ? modes : [];
-
-    for (let i = 0; i <= bins; i++) {
-      const ratio = i / bins;
-      const f = fMin * Math.pow(fMax / fMin, ratio);
-      const k = (2 * Math.PI * f) / cMps;
-
-      // 1. Suma fasorial SBIR (onda directa + reflexiones con amortiguación leve)
-      let re = 1;
-      let im = 0;
-      for (let dIdx = 0; dIdx < distancesM.length; dIdx++) {
-        const weight = dIdx === distancesM.length - 1 && g.subActive ? 0.65 : 0.75;
-        const phase = k * 2 * distancesM[dIdx];
-        re += weight * Math.cos(phase);
-        im -= weight * Math.sin(phase);
-      }
-      const magSbir = Math.max(0.05, Math.hypot(re, im) / (1 + distancesM.length * 0.45));
-      const sbirDb = 20 * Math.log10(magSbir);
-
-      // 2. Aporte modal simplificado (resonadores de 2.º orden)
-      let modeGain = 0;
-      for (let mIdx = 0; mIdx < modeList.length; mIdx++) {
-        const m = modeList[mIdx];
-        if (!m || m.freqHz > fMax) continue;
-        const f0 = m.freqHz;
-        const q = m.type === 'axial' ? 14 : m.type === 'tangential' ? 9 : 6;
-        const weight = m.type === 'axial' ? 1.0 : m.type === 'tangential' ? 0.55 : 0.3;
-        const denom = Math.sqrt(
-          Math.pow(f * f - f0 * f0, 2) + Math.pow((f * f0) / q, 2)
-        );
-        modeGain += weight * ((f0 * f0) / Math.max(1, denom));
-      }
-      const modesDb = 20 * Math.log10(1 + modeGain * 0.22);
-
-      const combinedDb = sbirDb + modesDb;
-      points.push({ f, sbirDb, modesDb, combinedDb });
-    }
-
-    return points;
-  }
-
   function renderCombinedCurve(g, tempC, modes) {
     const setup = prepareHiDpiCanvas(els.curveCanvas);
     if (!setup) return;
@@ -990,13 +943,14 @@
     const lisXM = toMeters(g.lisX, g.unit);
     const lisYM = toMeters(g.lisY, g.unit);
 
+    const bp = nearestBoundaryPaths(g);
     const distancesM = [];
-    if (Number.isFinite(spkXM)) distancesM.push({ d: spkXM, w: 0.65 });
+    if (Number.isFinite(spkXM)) distancesM.push({ d: spkXM, w: 0.65, delta: bp?.front?.deltaM });
     if (Number.isFinite(spkYM) && Number.isFinite(widM)) {
-      distancesM.push({ d: Math.min(spkYM, Math.max(0.05, widM - spkYM)), w: 0.55 });
+      distancesM.push({ d: Math.min(spkYM, Math.max(0.05, widM - spkYM)), w: 0.55, delta: bp?.side?.deltaM });
     }
     if (Number.isFinite(spkZM) && Number.isFinite(heiM)) {
-      distancesM.push({ d: Math.min(spkZM, Math.max(0.05, heiM - spkZM)), w: 0.55 });
+      distancesM.push({ d: Math.min(spkZM, Math.max(0.05, heiM - spkZM)), w: 0.55, delta: bp?.floor_ceil?.deltaM });
     }
     if (Number.isFinite(lenM) && Number.isFinite(lisXM)) {
       distancesM.push({ d: Math.max(0.05, lenM - lisXM), w: 0.35 });
@@ -1035,7 +989,8 @@
       let im = 0;
       for (let dIdx = 0; dIdx < distancesM.length; dIdx++) {
         const item = distancesM[dIdx];
-        const phase = k * 2 * item.d;
+        // Δ exacto (fuentes imagen) si hay oyente; si no, incidencia normal Δ = 2d
+        const phase = k * (Number.isFinite(item.delta) ? item.delta : 2 * item.d);
         re += item.w * Math.cos(phase);
         im -= item.w * Math.sin(phase);
       }
@@ -1085,6 +1040,8 @@
     } else if (curveMode === 'sbir') {
       drawCurve((p) => p.sbirDb, '#f59e0b', 2.2);
     }
+  }
+
   function renderSbirModal(g, tempC) {
     if (!els.sbirBoundariesBody || !els.sbirOrdersBody || !els.sbirCards) return;
 
@@ -1152,10 +1109,12 @@
       const deltaM = (dDirect != null && w.img != null)
         ? Math.max(0.01, toMeters(Math.abs(w.img - dDirect), unit))
         : null;
-      const nullF = dM ? cMps / (4 * dM) : null;
+      // Con oyente: Δ exacto -> valle c/(2Δ), pico c/Δ. Sin oyente: en eje, Δ = 2d (c/(4d), c/(2d)).
+      const nullF = deltaM ? cMps / (2 * deltaM) : (dM ? cMps / (4 * dM) : null);
       const null3F = nullF ? nullF * 3 : null;
-      const boostF = dM ? cMps / (2 * dM) : null;
-      const minTrapDisplay = deltaM ? fromMeters(deltaM, unit) : null;
+      const boostF = deltaM ? cMps / deltaM : (dM ? cMps / (2 * dM) : null);
+      // Espesor mínimo de trampa ≈ λ/4 en el primer valle; como Δ = λ/2 ahí, λ/4 = Δ/2 (igual que sbir/index.html)
+      const minTrapDisplay = deltaM ? fromMeters(deltaM / 2, unit) : null;
 
       return {
         name: w.name,
@@ -1165,7 +1124,8 @@
         null3F: null3F ? `${null3F.toFixed(1)} Hz` : '—',
         boostF: boostF ? `${boostF.toFixed(1)} Hz` : '—',
         minTrap: minTrapDisplay != null ? `${formatNum(minTrapDisplay, 2)} ${unit}` : '—',
-        nullRaw: nullF
+        nullRaw: nullF,
+        deltaRaw: deltaM
       };
     });
 
@@ -1184,12 +1144,16 @@
     // Frontera dominante para órdenes #1–#4 (usa la menor distancia activa)
     const validD = wallDefs.map((w) => toMeters(w.d, unit)).filter((v) => Number.isFinite(v) && v > 0);
     const dDom = validD.length ? Math.min(...validD) : null;
+    const domRow = rows.find((r, i) => toMeters(wallDefs[i].d, unit) === dDom);
+    const deltaDom = domRow && domRow.deltaRaw ? domRow.deltaRaw : null;
 
     if (!dDom) {
       els.sbirOrdersBody.innerHTML = '<tr><td colspan="4" class="muted" style="padding:0.4rem;">Completá geometría y coordenadas para calcular órdenes.</td></tr>';
     } else {
-      const f1 = cMps / (4 * dDom);
-      const b1 = cMps / (2 * dDom);
+      // Δ exacto de la frontera dominante si hay oyente; si no, Δ = 2d (en eje).
+      const dEff = deltaDom || 2 * dDom;
+      const f1 = cMps / (2 * dEff);
+      const b1 = cMps / dEff;
       const orders = [1, 2, 3, 4].map((n) => ({
         order: `#${n}`,
         dip: `${((2 * n - 1) * f1).toFixed(1)} Hz`,
@@ -1228,7 +1192,7 @@
     }
     els.sbirCards.innerHTML = cards.join('') || '<div class="muted">Sin avisos con los datos actuales.</div>';
   }
-  }
+
   function renderResults(evaluation, summary) {
     const unit = evaluation.unit;
     const speedUnit = unit === 'ft' ? 'ft/s' : 'm/s';
@@ -1351,6 +1315,7 @@
 
     renderBothPlans(unit);
     renderCombinedCurve(g, evaluation.tempC, evaluation.modes);
+    renderSbirModal(g, evaluation.tempC);
   }
 
   function evaluateCurrent() {

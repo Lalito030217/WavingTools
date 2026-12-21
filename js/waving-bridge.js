@@ -127,6 +127,7 @@
   }
 
   function speedOfSoundMps(tempC = 20) {
+    if (window.WavingCore) return window.WavingCore.speedOfSound(tempC);
     const t = Number.isFinite(Number(tempC)) ? Number(tempC) : 20;
     return 331.3 + 0.606 * t;
   }
