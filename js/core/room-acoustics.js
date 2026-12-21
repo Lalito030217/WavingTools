@@ -1,0 +1,333 @@
+/**
+ * WavingTools - Física de sala rectangular (sin DOM, sin estado).
+ *
+ * Extiende acoustics-core.js con:
+ *   - modos propios, frecuencia de Schroeder, ancho de banda y densidad modal
+ *   - criterios de proporciones (ITU-R BS.1116 / EBU, Sepmeyer, Louden, Bolt) y criterio de Bonello
+ *   - modelo de respuesta en frecuencia: suma modal con amortiguamiento (sala rígida) y
+ *     SBIR de primer orden por fuentes imagen
+ *
+ * Disponible como window.WavingRoom (navegador) y por module.exports (Node, para los tests).
+ * Convención de coordenadas igual a acoustics-core.js (x = largo, y = ancho, z = alto, en metros).
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory(require('./acoustics-core.js'));
+  } else {
+    root.WavingRoom = factory(root.WavingCore);
+  }
+})(typeof self !== 'undefined' ? self : this, function (core) {
+  'use strict';
+
+  if (!core) {
+    throw new Error('WavingCore no está cargado: incluí js/core/acoustics-core.js antes de room-acoustics.js');
+  }
+
+  // ---------------------------------------------------------------------------------------
+  // Modos propios y magnitudes asociadas
+  // ---------------------------------------------------------------------------------------
+
+  /** Modos propios de una sala rectangular rígida hasta maxHz, ordenados por frecuencia. */
+  function roomModes(lengthM, widthM, heightM, cMps, maxHz) {
+    if (!(lengthM > 0 && widthM > 0 && heightM > 0 && cMps > 0 && maxHz > 0)) return [];
+    const maxNx = Math.ceil((2 * maxHz * lengthM) / cMps);
+    const maxNy = Math.ceil((2 * maxHz * widthM) / cMps);
+    const maxNz = Math.ceil((2 * maxHz * heightM) / cMps);
+    const modes = [];
+    for (let nx = 0; nx <= maxNx; nx++) {
+      for (let ny = 0; ny <= maxNy; ny++) {
+        for (let nz = 0; nz <= maxNz; nz++) {
+          if (nx === 0 && ny === 0 && nz === 0) continue;
+          const f = 0.5 * cMps * Math.hypot(nx / lengthM, ny / widthM, nz / heightM);
+          if (f > maxHz) continue;
+          const nonZero = (nx > 0) + (ny > 0) + (nz > 0);
+          modes.push({
+            nx, ny, nz,
+            type: nonZero === 1 ? 'axial' : nonZero === 2 ? 'tangential' : 'oblique',
+            freqHz: f
+          });
+        }
+      }
+    }
+    return modes.sort((a, b) => a.freqHz - b.freqHz);
+  }
+
+  /**
+   * Frecuencia de Schroeder [Hz]: por debajo domina el comportamiento modal discreto; por encima
+   * los modos se solapan y valen los modelos estadísticos (Sabine/Eyring).  f_S = 2000·√(T60/V).
+   */
+  function schroederFrequency(rt60Sec, volumeM3) {
+    if (!(rt60Sec > 0 && volumeM3 > 0)) return null;
+    return 2000 * Math.sqrt(rt60Sec / volumeM3);
+  }
+
+  /** Constante de amortiguamiento de amplitud δ [1/s] para un decaimiento de 60 dB en T60. */
+  function dampingConstant(rt60Sec) {
+    return rt60Sec > 0 ? (3 * Math.LN10) / rt60Sec : null;
+  }
+
+  /** Ancho de banda de media potencia (-3 dB) de un modo: Δf = δ/π ≈ 2,2 / T60 [Hz]. */
+  function modalBandwidthHz(rt60Sec) {
+    const d = dampingConstant(rt60Sec);
+    return d === null ? null : d / Math.PI;
+  }
+
+  /**
+   * Densidad modal [modos/Hz] con los tres términos de Morse:
+   *   dN/df = 4πV f²/c³ + πS f/(2c²) + L/(8c)    (volumen, superficie, aristas)
+   */
+  function modalDensityPerHz(fHz, lengthM, widthM, heightM, cMps) {
+    const V = lengthM * widthM * heightM;
+    const S = 2 * (lengthM * widthM + lengthM * heightM + widthM * heightM);
+    const E = 4 * (lengthM + widthM + heightM);
+    return (4 * Math.PI * V * fHz * fHz) / (cMps ** 3) + (Math.PI * S * fHz) / (2 * cMps * cMps) + E / (8 * cMps);
+  }
+
+  /**
+   * Agrupa modos que caen dentro de una ventana de `windowHz` (p. ej. el ancho de banda modal).
+   * Sin solapamiento entre grupos. Solo cuenta modos <= maxHz si se indica.
+   */
+  function clusterModes(modes, windowHz, minCount, maxHz) {
+    const list = Number.isFinite(maxHz) ? modes.filter((m) => m.freqHz <= maxHz) : modes;
+    const clusters = [];
+    for (let i = 0; i < list.length; i++) {
+      const group = [list[i]];
+      for (let j = i + 1; j < list.length && list[j].freqHz - list[i].freqHz <= windowHz; j++) group.push(list[j]);
+      if (group.length >= minCount) {
+        clusters.push({
+          centerHz: group.reduce((s, m) => s + m.freqHz, 0) / group.length,
+          count: group.length,
+          modes: group
+        });
+        i += group.length - 1;
+      }
+    }
+    return clusters;
+  }
+
+  // ---------------------------------------------------------------------------------------
+  // Proporciones de sala y criterio de Bonello
+  // ---------------------------------------------------------------------------------------
+
+  // Relaciones H:W:L clásicas (H = 1). Fuentes: Sepmeyer 1965, Louden 1971, Bolt 1946, IEC 60268-13.
+  const RATIO_PRESETS = [
+    { name: 'Sepmeyer A', source: 'Sepmeyer 1965', ratio: [1, 1.14, 1.39] },
+    { name: 'Sepmeyer B', source: 'Sepmeyer 1965', ratio: [1, 1.28, 1.54] },
+    { name: 'Sepmeyer C', source: 'Sepmeyer 1965', ratio: [1, 1.6, 2.33] },
+    { name: 'Louden 1', source: 'Louden 1971', ratio: [1, 1.4, 1.9] },
+    { name: 'Louden 2', source: 'Louden 1971', ratio: [1, 1.3, 1.9] },
+    { name: 'Louden 3', source: 'Louden 1971', ratio: [1, 1.5, 2.1] },
+    { name: 'Bolt 1:1,26:1,59', source: 'Bolt 1946', ratio: [1, 1.26, 1.59] },
+    { name: 'Bolt 2:3:5', source: 'Bolt 1946', ratio: [1, 1.5, 2.5] },
+    { name: 'IEC 60268-13', source: 'IEC 60268-13', ratio: [1, 1.96, 2.59] }
+  ];
+
+  /**
+   * Evalúa las proporciones de la sala.
+   *  - ITU-R BS.1116 / EBU Tech 3276:  1,1·w/h ≤ l/h ≤ 4,5·w/h − 4,  con l/h < 3 y w/h < 3
+   *    (l ≥ w: dimensiones horizontales; h: altura).
+   *  - Relación más cercana de la lista clásica (normalizada a la dimensión menor).
+   *  - Dimensiones casi iguales o múltiplos enteros (generan modos axiales coincidentes).
+   */
+  function roomRatios(lengthM, widthM, heightM) {
+    if (!(lengthM > 0 && widthM > 0 && heightM > 0)) return null;
+
+    const l = Math.max(lengthM, widthM);
+    const w = Math.min(lengthM, widthM);
+    const h = heightM;
+    const lh = l / h;
+    const wh = w / h;
+    const lowerOk = lh >= 1.1 * wh;
+    const upperOk = lh <= 4.5 * wh - 4;
+    const capsOk = lh < 3 && wh < 3;
+    const itu = { lh, wh, lowerOk, upperOk, capsOk, passes: lowerOk && upperOk && capsOk };
+
+    const sorted = [lengthM, widthM, heightM].slice().sort((a, b) => a - b);
+    const normalized = [1, sorted[1] / sorted[0], sorted[2] / sorted[0]];
+    let nearest = null;
+    RATIO_PRESETS.forEach((p) => {
+      const dist = Math.hypot(normalized[1] - p.ratio[1], normalized[2] - p.ratio[2]);
+      if (!nearest || dist < nearest.distance) nearest = { name: p.name, source: p.source, ratio: p.ratio, distance: dist };
+    });
+
+    const pairs = [
+      ['largo/ancho', lengthM, widthM],
+      ['largo/alto', lengthM, heightM],
+      ['ancho/alto', widthM, heightM]
+    ];
+    const nearEqual = [];
+    const integerMultiples = [];
+    pairs.forEach(([label, a, b]) => {
+      const r = Math.max(a, b) / Math.min(a, b);
+      const n = Math.round(r);
+      if (r < 1.05) nearEqual.push({ pair: label, ratio: r });
+      else if (n >= 2 && Math.abs(r - n) / n < 0.03) integerMultiples.push({ pair: label, ratio: r, multiple: n });
+    });
+
+    return { normalized, itu, nearest, nearEqual, integerMultiples };
+  }
+
+  /**
+   * Criterio de Bonello (versión simplificada): modos por banda de tercio de octava que no deben
+   * decrecer al subir en frecuencia, y sin modos axiales coincidentes (dentro de `coincidenceHz`)
+   * en una misma banda. Es un indicador orientativo, no una garantía de respuesta plana.
+   */
+  const THIRD_OCT_CENTERS = [20, 25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200];
+
+  function bonelloCriterion(modes, opts) {
+    const o = opts || {};
+    const coincidenceHz = o.coincidenceHz || 5;
+    const edge = Math.pow(2, 1 / 6);
+    const bands = THIRD_OCT_CENTERS.map((c) => ({ centerHz: c, lowHz: c / edge, highHz: c * edge, count: 0, axial: [] }));
+    modes.forEach((m) => {
+      const b = bands.find((x) => m.freqHz >= x.lowHz && m.freqHz < x.highHz);
+      if (!b) return;
+      b.count++;
+      if (m.type === 'axial') b.axial.push(m);
+    });
+
+    const firstIdx = bands.findIndex((b) => b.count > 0);
+    const decreases = [];
+    if (firstIdx >= 0) {
+      for (let i = firstIdx + 1; i < bands.length; i++) {
+        if (bands[i].count < bands[i - 1].count) {
+          decreases.push({ fromHz: bands[i - 1].centerHz, toHz: bands[i].centerHz, fromCount: bands[i - 1].count, toCount: bands[i].count });
+        }
+      }
+    }
+
+    const coincidences = [];
+    bands.forEach((b) => {
+      for (let i = 0; i < b.axial.length; i++) {
+        for (let j = i + 1; j < b.axial.length; j++) {
+          const A = b.axial[i], B = b.axial[j];
+          const axisOf = (m) => (m.nx ? 'x' : m.ny ? 'y' : 'z');
+          if (axisOf(A) === axisOf(B)) continue; // armónicos de un mismo eje no cuentan como coincidencia
+          const d = Math.abs(A.freqHz - B.freqHz);
+          // tolerancia: 5 Hz como máximo, pero nunca más de 3 % de la frecuencia (a 100 Hz = 3 Hz)
+          const tol = Math.min(coincidenceHz, 0.03 * A.freqHz);
+          if (d <= tol) coincidences.push({ bandHz: b.centerHz, a: b.axial[i], b: b.axial[j], deltaHz: d });
+        }
+      }
+    });
+
+    return {
+      bands: bands.map(({ centerHz, lowHz, highHz, count }) => ({ centerHz, lowHz, highHz, count })),
+      decreases,
+      coincidences,
+      monotonic: decreases.length === 0,
+      passes: decreases.length === 0 && coincidences.length === 0
+    };
+  }
+
+  // ---------------------------------------------------------------------------------------
+  // Respuesta en frecuencia
+  // ---------------------------------------------------------------------------------------
+
+  /** Autofunción normalizada del modo (nx,ny,nz) en la posición p: √(εx·εy·εz/V)·Π cos(nπ·/L). */
+  function modeShape(mode, room, p, volume) {
+    const eps = (n) => (n === 0 ? 1 : 2);
+    return Math.sqrt((eps(mode.nx) * eps(mode.ny) * eps(mode.nz)) / volume)
+      * Math.cos((mode.nx * Math.PI * p.x) / room.length)
+      * Math.cos((mode.ny * Math.PI * p.y) / room.width)
+      * Math.cos((mode.nz * Math.PI * p.z) / room.height);
+  }
+
+  /**
+   * Respuesta de la sala en dB relativos al campo directo del emisor principal en el oyente.
+   *
+   * Modelo: función de Green modal de sala rectangular de paredes rígidas con amortiguamiento
+   * uniforme (todos los modos decaen con el mismo T60):
+   *     G(r) = Σ_n ψn(rs)·ψn(r) / (kn² − k² + 2j·(δ/c)·k)
+   * normalizada igual que el campo libre G0 = e^{-jkr}/(4πr), así 0 dB = campo directo solo.
+   *
+   * sources: [{ pos: {x,y,z}, gain: (f)=>número }]; el primero es el emisor de referencia.
+   * opts.maxModeHz: tope de modos incluidos (por defecto 2× la frecuencia máxima pedida).
+   */
+  function modalResponseDb(room, sources, listener, cMps, rt60Sec, freqs, opts) {
+    const o = opts || {};
+    const volume = room.length * room.width * room.height;
+    const fTop = Math.max.apply(null, freqs);
+    const maxModeHz = o.maxModeHz || Math.max(400, 2 * fTop);
+    const modes = roomModes(room.length, room.width, room.height, cMps, maxModeHz);
+    const delta = dampingConstant(rt60Sec);
+
+    const kn2 = new Float64Array(modes.length);
+    const psiR = new Float64Array(modes.length);
+    const psiS = sources.map(() => new Float64Array(modes.length));
+    modes.forEach((m, i) => {
+      const kn = (2 * Math.PI * m.freqHz) / cMps;
+      kn2[i] = kn * kn;
+      psiR[i] = modeShape(m, room, listener, volume);
+      sources.forEach((s, si) => { psiS[si][i] = modeShape(m, room, s.pos, volume); });
+    });
+
+    const ref = sources[0].pos;
+    const rDirect = Math.max(0.05, Math.hypot(ref.x - listener.x, ref.y - listener.y, ref.z - listener.z));
+    // 0 dB = campo directo con el mismo amortiguamiento volumétrico del modelo (e^{-δ r/c}/(4πr));
+    // así la sala vacía y muy amortiguada converge a 0 dB y no a una atenuación artificial.
+    const g0 = Math.exp((-delta * rDirect) / cMps) / (4 * Math.PI * rDirect);
+
+    return freqs.map((f) => {
+      const k = (2 * Math.PI * f) / cMps;
+      const k2 = k * k;
+      const damp = (2 * delta * k) / cMps;
+      let re = 0;
+      let im = 0;
+      for (let i = 0; i < modes.length; i++) {
+        let w = 0;
+        for (let si = 0; si < sources.length; si++) w += sources[si].gain(f) * psiS[si][i];
+        const a = kn2[i] - k2;
+        const den = a * a + damp * damp;
+        const num = w * psiR[i];
+        re += (num * a) / den;
+        im += (-num * damp) / den;
+      }
+      return 20 * Math.log10(Math.max(1e-6, Math.hypot(re, im) / g0));
+    });
+  }
+
+  /**
+   * SBIR de primer orden: campo directo + 6 fuentes imagen (una por frontera) con coeficiente de
+   * reflexión de presión R, en dB relativos al campo directo solo.
+   */
+  function boundaryResponseDb(room, spk, listener, cMps, freqs, reflection) {
+    const R = Number.isFinite(reflection) ? Math.min(1, Math.max(0, reflection)) : 0.9;
+    const dist = (a, b) => Math.max(0.05, Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z));
+    const r0 = dist(spk, listener);
+    const images = core.BOUNDARIES.map((b) => core.imageSource(room, spk, b)).map((p) => dist(p, listener));
+    return freqs.map((f) => {
+      const k = (2 * Math.PI * f) / cMps;
+      let re = Math.cos(k * r0) / r0;
+      let im = -Math.sin(k * r0) / r0;
+      images.forEach((ri) => {
+        re += (R * Math.cos(k * ri)) / ri;
+        im -= (R * Math.sin(k * ri)) / ri;
+      });
+      return 20 * Math.log10(Math.max(1e-6, Math.hypot(re, im) * r0));
+    });
+  }
+
+  /** Magnitud de un filtro Linkwitz-Riley de 4.º orden en f (pasa-bajos o pasa-altos), sumando 1 en fase. */
+  function linkwitzRiley4(f, fcHz, type) {
+    const x = Math.pow(f / fcHz, 4);
+    return type === 'low' ? 1 / (1 + x) : x / (1 + x);
+  }
+
+  return {
+    RATIO_PRESETS,
+    THIRD_OCT_CENTERS,
+    roomModes,
+    schroederFrequency,
+    dampingConstant,
+    modalBandwidthHz,
+    modalDensityPerHz,
+    clusterModes,
+    roomRatios,
+    bonelloCriterion,
+    modeShape,
+    modalResponseDb,
+    boundaryResponseDb,
+    linkwitzRiley4
+  };
+});

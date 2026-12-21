@@ -11,6 +11,11 @@
     throw new Error('WavingCore no está cargado: incluí js/core/acoustics-core.js antes de room-station-engine.js');
   }
 
+  const physics = window.WavingRoom;
+  if (!physics) {
+    throw new Error('WavingRoom no está cargado: incluí js/core/room-acoustics.js antes de room-station-engine.js');
+  }
+
   const METERS_PER_FOOT = core.METERS_PER_FOOT;
   const toMeters = (value, unit) => core.toMeters(value, unit);
   const fromMeters = (meters, unit) => core.fromMeters(meters, unit);
@@ -25,42 +30,14 @@
    * Devuelve modos ordenados por frecuencia hasta maxFreqHz (default 300 Hz).
    */
   function computeRoomModes(lengthM, widthM, heightM, cMps, maxFreqHz = 300) {
-    if (!lengthM || !widthM || !heightM) return [];
-
-    const maxNx = Math.ceil((2 * maxFreqHz * lengthM) / cMps);
-    const maxNy = Math.ceil((2 * maxFreqHz * widthM) / cMps);
-    const maxNz = Math.ceil((2 * maxFreqHz * heightM) / cMps);
-    const modes = [];
-
-    for (let nx = 0; nx <= maxNx; nx++) {
-      for (let ny = 0; ny <= maxNy; ny++) {
-        for (let nz = 0; nz <= maxNz; nz++) {
-          if (nx === 0 && ny === 0 && nz === 0) continue;
-
-          const termX = nx / lengthM;
-          const termY = ny / widthM;
-          const termZ = nz / heightM;
-          const freq = 0.5 * cMps * Math.sqrt(termX * termX + termY * termY + termZ * termZ);
-
-          if (freq > 0 && freq <= maxFreqHz) {
-            const nonZeroCount = (nx > 0 ? 1 : 0) + (ny > 0 ? 1 : 0) + (nz > 0 ? 1 : 0);
-            const type =
-              nonZeroCount === 1 ? 'axial' : nonZeroCount === 2 ? 'tangential' : 'oblique';
-
-            modes.push({
-              nx,
-              ny,
-              nz,
-              label: `(${nx},${ny},${nz})`,
-              type,
-              freqHz: Number(freq.toFixed(2))
-            });
-          }
-        }
-      }
-    }
-
-    return modes.sort((a, b) => a.freqHz - b.freqHz);
+    return physics.roomModes(lengthM, widthM, heightM, cMps, maxFreqHz).map((m) => ({
+      nx: m.nx,
+      ny: m.ny,
+      nz: m.nz,
+      label: `(${m.nx},${m.ny},${m.nz})`,
+      type: m.type,
+      freqHz: Number(m.freqHz.toFixed(2))
+    }));
   }
 
   /**
@@ -144,30 +121,17 @@
   }
 
   /**
-   * Detecta agrupamientos modales (varios modos dentro de una ventana estrecha en Hz).
+   * Detecta agrupamientos modales: varios modos dentro de una ventana estrecha en Hz.
+   * `windowHz` debería ser el ancho de banda modal (≈ 2,2 / T60). `maxHz` limita la búsqueda a la
+   * zona donde los modos aún son discretos (por debajo de la frecuencia de Schroeder): por encima
+   * se solapan siempre y un "agrupamiento" deja de ser un problema puntual.
    */
-  function detectModalClusters(modes, windowHz = 6, minCount = 3) {
-    const clusters = [];
-    for (let i = 0; i < modes.length; i++) {
-      const group = [modes[i]];
-      for (let j = i + 1; j < modes.length; j++) {
-        if (modes[j].freqHz - modes[i].freqHz <= windowHz) {
-          group.push(modes[j]);
-        } else {
-          break;
-        }
-      }
-      if (group.length >= minCount) {
-        const avgHz = group.reduce((s, m) => s + m.freqHz, 0) / group.length;
-        clusters.push({
-          centerHz: Number(avgHz.toFixed(1)),
-          count: group.length,
-          modes: group.map((m) => m.label)
-        });
-        i += group.length - 1;
-      }
-    }
-    return clusters;
+  function detectModalClusters(modes, windowHz = 6, minCount = 3, maxHz = Infinity) {
+    return physics.clusterModes(modes, windowHz, minCount, maxHz).map((c) => ({
+      centerHz: Number(c.centerHz.toFixed(1)),
+      count: c.count,
+      modes: c.modes.map((m) => m.label)
+    }));
   }
 
   /**
@@ -189,11 +153,32 @@
     const heightM = toMeters(roomRaw.height, unit);
 
     const modes = computeRoomModes(lengthM, widthM, heightM, cMps, 300);
-    const clusters = detectModalClusters(modes, 6, 3);
 
     const rt60 = computeRT60(lengthM, widthM, heightM, {
       alphaMean: roomRaw.meanAlpha
     });
+
+    // Magnitudes modales a partir del RT60 (Eyring si hay, si no Sabine).
+    const rt60Used = rt60 ? (rt60.eyringSec || rt60.sabineSec || null) : null;
+    const volumeM3 = lengthM && widthM && heightM ? lengthM * widthM * heightM : null;
+    const schroederHz = rt60Used && volumeM3 ? physics.schroederFrequency(rt60Used, volumeM3) : null;
+    const modalBandwidthHz = rt60Used ? physics.modalBandwidthHz(rt60Used) : null;
+
+    // Agrupamientos: ventana = ancho de banda modal y solo bajo Schroeder (sin RT60: 0,5 s supuestos)
+    const t60ForClusters = rt60Used || 0.5;
+    const clusterWindowHz = physics.modalBandwidthHz(t60ForClusters);
+    const clusterMaxHz = volumeM3
+      ? Math.min(300, physics.schroederFrequency(t60ForClusters, volumeM3))
+      : 300;
+    // Un grupo solo es anómalo si supera claramente lo esperable por la densidad modal media:
+    // cerca de Schroeder hay ~3 modos por ancho de banda por definición, y eso no es un problema puntual.
+    const clusters = detectModalClusters(modes, clusterWindowHz, 3, clusterMaxHz).filter((c) => {
+      const expected = physics.modalDensityPerHz(c.centerHz, lengthM, widthM, heightM, cMps) * clusterWindowHz;
+      return c.count >= Math.max(3, Math.ceil(2 * expected));
+    });
+
+    const ratios = lengthM && widthM && heightM ? physics.roomRatios(lengthM, widthM, heightM) : null;
+    const bonello = modes.length ? physics.bonelloCriterion(modes) : null;
 
     // Fronteras: si hay sala + monitor (+ oyente) se usan las coordenadas actuales y, con oyente,
     // la diferencia de camino exacta. Si no, se cae a las distancias guardadas (aprox. Δ = 2d).
@@ -261,6 +246,67 @@
       });
     });
 
+    // Alerta A2: Frecuencia de Schroeder (validez de Sabine/Eyring y zona modal)
+    if (schroederHz) {
+      alerts.push({
+        id: 'schroeder-frequency',
+        severity: 'info',
+        title: `Frecuencia de Schroeder ≈ ${schroederHz.toFixed(0)} Hz`,
+        detail: `Por debajo de ${schroederHz.toFixed(0)} Hz el campo es modal (cada modo se oye por separado; ancho de banda modal ≈ ${modalBandwidthHz.toFixed(1)} Hz) y los valores de RT60 Sabine/Eyring no son representativos: ahí conviene tratar con trampas de graves y ubicar monitor y oyente con la curva modal. Por encima rige el modelo estadístico.`
+      });
+    }
+
+    // Alerta A3: Proporciones de sala
+    if (ratios) {
+      if (!ratios.itu.passes) {
+        const why = [];
+        if (!ratios.itu.lowerOk) why.push('l/h < 1,1·w/h (largo y ancho demasiado parecidos)');
+        if (!ratios.itu.upperOk) why.push('l/h > 4,5·w/h − 4');
+        if (!ratios.itu.capsOk) why.push('l/h o w/h ≥ 3');
+        alerts.push({
+          id: 'ratio-itu',
+          severity: 'info',
+          title: 'Proporciones fuera del criterio ITU-R BS.1116 / EBU',
+          detail: `l/h = ${ratios.itu.lh.toFixed(2)} y w/h = ${ratios.itu.wh.toFixed(2)}: ${why.join('; ')}. Es una guía para salas de escucha crítica, no una prohibición.`
+        });
+      }
+      ratios.integerMultiples.forEach((r) => {
+        alerts.push({
+          id: 'ratio-integer-multiple',
+          severity: 'warning',
+          title: `Dimensiones en relación ${r.multiple}:1 (${r.pair} ≈ ${r.ratio.toFixed(2)})`,
+          detail: 'Los modos axiales de ambas dimensiones coinciden en frecuencia y se refuerzan: genera picos fuertes y huecos marcados en graves. Cambiar una dimensión unos 10–15 % lo evita.'
+        });
+      });
+      ratios.nearEqual.forEach((r) => {
+        alerts.push({
+          id: 'ratio-near-equal',
+          severity: 'warning',
+          title: `Dimensiones casi iguales (${r.pair} ≈ ${r.ratio.toFixed(2)})`,
+          detail: 'Dos dimensiones casi idénticas hacen coincidir sus modos propios. Es el caso extremo del cubo, el peor reparto modal.'
+        });
+      });
+    }
+
+    // Alerta A4: Criterio de Bonello (orientativo)
+    if (bonello && !bonello.passes) {
+      const parts = [];
+      if (bonello.decreases.length) {
+        const d = bonello.decreases[0];
+        parts.push(`la cantidad de modos baja entre las bandas de ${d.fromHz} Hz (${d.fromCount}) y ${d.toHz} Hz (${d.toCount})`);
+      }
+      if (bonello.coincidences.length) {
+        const c0 = bonello.coincidences[0];
+        parts.push(`hay modos axiales coincidentes en la banda de ${c0.bandHz} Hz (${c0.a.freqHz.toFixed(1)} y ${c0.b.freqHz.toFixed(1)} Hz)`);
+      }
+      alerts.push({
+        id: 'bonello',
+        severity: 'info',
+        title: 'No cumple el criterio de Bonello',
+        detail: `Reparto modal irregular: ${parts.join('; ')}. Indicador orientativo del reparto de modos por tercio de octava.`
+      });
+    }
+
     // Alerta B: Cancelación SBIR crítica en zona de graves/medios-graves (< 250 Hz)
     boundaries.forEach((b) => {
       if (b.primaryNullHz && b.primaryNullHz <= 250) {
@@ -302,6 +348,11 @@
       speedOfSound: Number(speedOfSound(tempC, unit).toFixed(2)),
       modes,
       rt60,
+      rt60Used,
+      schroederHz: schroederHz ? Number(schroederHz.toFixed(1)) : null,
+      modalBandwidthHz: modalBandwidthHz ? Number(modalBandwidthHz.toFixed(2)) : null,
+      ratios,
+      bonello,
       boundaries,
       modeSbirCollisions,
       alerts
