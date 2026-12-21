@@ -491,6 +491,54 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="modal-sbir" aria-hidden="true">
+    <div class="modal-card" style="max-width:860px;">
+      <div class="modal-head">
+        <h3>Detalle SBIR &amp; LBIR — 6 fronteras y órdenes</h3>
+        <button type="button" data-modal-close>Cerrar</button>
+      </div>
+      <div class="modal-body" style="display:grid;gap:0.9rem;">
+        <div id="out-sbir-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0.65rem;"></div>
+
+        <div>
+          <h4 style="margin:0 0 0.35rem;font-size:0.92rem;">Las 6 fronteras: perpendicular (d) y diferencia de camino al oído (ΔL)</h4>
+          <div style="overflow:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:0.84rem;">
+              <thead>
+                <tr>
+                  <th style="text-align:left;padding:0.35rem;">Frontera</th>
+                  <th style="text-align:right;padding:0.35rem;">Dist. d</th>
+                  <th style="text-align:right;padding:0.35rem;">ΔL oído</th>
+                  <th style="text-align:right;padding:0.35rem;">Null f (λ/4)</th>
+                  <th style="text-align:right;padding:0.35rem;">3f Null</th>
+                  <th style="text-align:right;padding:0.35rem;">Boost (c/2d)</th>
+                  <th style="text-align:right;padding:0.35rem;">Min Trap</th>
+                </tr>
+              </thead>
+              <tbody id="out-sbir-boundaries-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <h4 style="margin:0 0 0.35rem;font-size:0.92rem;">Órdenes de cancelación y refuerzo (frontera dominante)</h4>
+          <div style="overflow:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:0.84rem;">
+              <thead>
+                <tr>
+                  <th style="text-align:left;padding:0.35rem;">Orden</th>
+                  <th style="text-align:right;padding:0.35rem;">Cancelación (Hz)</th>
+                  <th style="text-align:right;padding:0.35rem;">Refuerzo (Hz)</th>
+                  <th style="text-align:left;padding:0.35rem;">Efecto acústico</th>
+                </tr>
+              </thead>
+              <tbody id="out-sbir-orders-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 <button type="button" data-modal-open="modal-sbir">SBIR / LBIR</button>
   
   <script src="../js/waving-bridge.js"></script>
