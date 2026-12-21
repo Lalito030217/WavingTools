@@ -111,7 +111,7 @@
     targetStatus: document.getElementById('out-target-status'),
     rt60Note: document.getElementById('out-rt60-note'),
     modes: document.getElementById('out-modes'),
-    alerts: document.getElementById('out-alerts')
+    alerts: document.getElementById('out-alerts'),
     sbirCards: document.getElementById('out-sbir-cards'),
     sbirBoundariesBody: document.getElementById('out-sbir-boundaries-body'),
     sbirOrdersBody: document.getElementById('out-sbir-orders-body'),
