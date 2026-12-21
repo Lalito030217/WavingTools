@@ -516,13 +516,17 @@
     </section>
     
     <section class="drawer-bar">
-      <button type="button" class="popup-trigger" data-modal-open="modal-modes">
-        <span>Modos propios (hasta 300 Hz)</span>
-        <span class="badge" id="badge-modes">0</span>
-      </button>
-        <span>Alertas técnicas</span>
-        <span class="badge" id="badge-alerts">0</span>
-      </button>
+     <button type="button" class="popup-trigger" data-modal-open="modal-modes">
+       <span>Modos propios (hasta 300 Hz)</span>
+       <span class="badge" id="badge-modes">0</span>
+     </button>
+     <button type="button" class="popup-trigger" data-modal-open="modal-alerts">
+       <span>Alertas técnicas</span>
+       <span class="badge" id="badge-alerts">0</span>
+     </button>
+     <button type="button" class="popup-trigger" data-modal-open="modal-sbir">
+       <span>SBIR / LBIR</span>
+     </button>
     </section>
   </main>
 
@@ -535,7 +539,7 @@
       <div id="out-modes" class="modes-list"></div>
     </div>
   </div>
-  <button type="button" class="btn-modal" data-modal-open="modal-sbir">SBIR / LBIR</button>
+ 
   <div id="modal-alerts" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-alerts">
     <div class="modal-card">
       <div class="modal-head">
