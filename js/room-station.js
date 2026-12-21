@@ -1085,6 +1085,149 @@
     } else if (curveMode === 'sbir') {
       drawCurve((p) => p.sbirDb, '#f59e0b', 2.2);
     }
+  function renderSbirModal(g, tempC) {
+    if (!els.sbirBoundariesBody || !els.sbirOrdersBody || !els.sbirCards) return;
+
+    const unit = g.unit || 'm';
+    const cMps = engine.speedOfSound(tempC, 'm');
+    const len = g.length;
+    const wid = g.width;
+    const hei = g.height;
+
+    const spkX = g.spkX;
+    const spkY = g.spkY;
+    const spkZ = g.spkZ;
+    const lisX = g.lisX;
+    const lisY = g.lisY;
+    const lisZ = g.lisZ;
+
+    const hasSpk = Number.isFinite(spkX) && Number.isFinite(spkY) && Number.isFinite(spkZ);
+    const hasLis = Number.isFinite(lisX) && Number.isFinite(lisY) && Number.isFinite(lisZ);
+
+    const dDirect = (hasSpk && hasLis)
+      ? Math.hypot(lisX - spkX, lisY - spkY, lisZ - spkZ)
+      : null;
+
+    const wallDefs = [
+      {
+        name: 'Front Wall',
+        d: Number.isFinite(spkX) ? spkX : null,
+        img: (hasSpk && hasLis) ? Math.hypot(lisX - (-spkX), lisY - spkY, lisZ - spkZ) : null
+      },
+      {
+        name: 'Left Wall',
+        d: Number.isFinite(spkY) ? spkY : null,
+        img: (hasSpk && hasLis) ? Math.hypot(lisX - spkX, lisY - (-spkY), lisZ - spkZ) : null
+      },
+      {
+        name: 'Right Wall',
+        d: (Number.isFinite(wid) && Number.isFinite(spkY)) ? Math.max(0.01, wid - spkY) : null,
+        img: (hasSpk && hasLis && Number.isFinite(wid))
+          ? Math.hypot(lisX - spkX, lisY - (2 * wid - spkY), lisZ - spkZ)
+          : null
+      },
+      {
+        name: 'Rear Wall',
+        d: (Number.isFinite(len) && Number.isFinite(spkX)) ? Math.max(0.01, len - spkX) : null,
+        img: (hasSpk && hasLis && Number.isFinite(len))
+          ? Math.hypot(lisX - (2 * len - spkX), lisY - spkY, lisZ - spkZ)
+          : null
+      },
+      {
+        name: 'Floor',
+        d: Number.isFinite(spkZ) ? spkZ : null,
+        img: (hasSpk && hasLis) ? Math.hypot(lisX - spkX, lisY - spkY, lisZ - (-spkZ)) : null
+      },
+      {
+        name: 'Ceiling',
+        d: (Number.isFinite(hei) && Number.isFinite(spkZ)) ? Math.max(0.01, hei - spkZ) : null,
+        img: (hasSpk && hasLis && Number.isFinite(hei))
+          ? Math.hypot(lisX - spkX, lisY - spkY, lisZ - (2 * hei - spkZ))
+          : null
+      }
+    ];
+
+    const rows = wallDefs.map((w) => {
+      const dM = toMeters(w.d, unit);
+      const deltaM = (dDirect != null && w.img != null)
+        ? Math.max(0.01, toMeters(Math.abs(w.img - dDirect), unit))
+        : null;
+      const nullF = dM ? cMps / (4 * dM) : null;
+      const null3F = nullF ? nullF * 3 : null;
+      const boostF = dM ? cMps / (2 * dM) : null;
+      const minTrapDisplay = deltaM ? fromMeters(deltaM, unit) : null;
+
+      return {
+        name: w.name,
+        dDisplay: w.d != null ? `${formatNum(w.d, 2)} ${unit}` : '—',
+        deltaDisplay: deltaM != null ? `${formatNum(fromMeters(deltaM, unit), 2)} ${unit}` : '—',
+        nullF: nullF ? `${nullF.toFixed(1)} Hz` : '—',
+        null3F: null3F ? `${null3F.toFixed(1)} Hz` : '—',
+        boostF: boostF ? `${boostF.toFixed(1)} Hz` : '—',
+        minTrap: minTrapDisplay != null ? `${formatNum(minTrapDisplay, 2)} ${unit}` : '—',
+        nullRaw: nullF
+      };
+    });
+
+    els.sbirBoundariesBody.innerHTML = rows.map((r) => `
+      <tr style="border-top:1px solid var(--border);">
+        <td style="padding:0.35rem;font-weight:600;">${r.name}</td>
+        <td style="padding:0.35rem;text-align:right;">${r.dDisplay}</td>
+        <td style="padding:0.35rem;text-align:right;">${r.deltaDisplay}</td>
+        <td style="padding:0.35rem;text-align:right;">${r.nullF}</td>
+        <td style="padding:0.35rem;text-align:right;">${r.null3F}</td>
+        <td style="padding:0.35rem;text-align:right;">${r.boostF}</td>
+        <td style="padding:0.35rem;text-align:right;">${r.minTrap}</td>
+      </tr>
+    `).join('');
+
+    // Frontera dominante para órdenes #1–#4 (usa la menor distancia activa)
+    const validD = wallDefs.map((w) => toMeters(w.d, unit)).filter((v) => Number.isFinite(v) && v > 0);
+    const dDom = validD.length ? Math.min(...validD) : null;
+
+    if (!dDom) {
+      els.sbirOrdersBody.innerHTML = '<tr><td colspan="4" class="muted" style="padding:0.4rem;">Completá geometría y coordenadas para calcular órdenes.</td></tr>';
+    } else {
+      const f1 = cMps / (4 * dDom);
+      const b1 = cMps / (2 * dDom);
+      const orders = [1, 2, 3, 4].map((n) => ({
+        order: `#${n}`,
+        dip: `${((2 * n - 1) * f1).toFixed(1)} Hz`,
+        boost: `${(n * b1).toFixed(1)} Hz`,
+        effect: 'Phase cancellation dip & sum peak'
+      }));
+      els.sbirOrdersBody.innerHTML = orders.map((o) => `
+        <tr style="border-top:1px solid var(--border);">
+          <td style="padding:0.35rem;font-weight:600;">${o.order}</td>
+          <td style="padding:0.35rem;text-align:right;">${o.dip}</td>
+          <td style="padding:0.35rem;text-align:right;">${o.boost}</td>
+          <td style="padding:0.35rem;" class="muted">${o.effect}</td>
+        </tr>
+      `).join('');
+    }
+
+    // Tarjetas de aviso (Critical Dip + Sweet Spot 38%)
+    const cards = [];
+    const validNulls = rows.map((r) => r.nullRaw).filter((v) => Number.isFinite(v) && v > 20);
+    if (validNulls.length) {
+      const fCrit = Math.min(...validNulls);
+      cards.push(`
+        <div class="sbir-callout crit">
+          <div><span class="dot"></span><strong>Critical Dip (${fCrit.toFixed(1)} Hz):</strong> Move monitor closer to wall (&lt; ${formatNum(fromMeters(0.4, unit), 2)} ${unit}) or cross over to subwoofer at 80 Hz.</div>
+        </div>
+      `);
+    }
+    if (len > 0 && wid > 0) {
+      const sweetX = len * 0.38;
+      const sweetY = wid * 0.5;
+      cards.push(`
+        <div class="sbir-callout good">
+          <div><span class="dot"></span><strong>Sweet Spot Reference (38% Rule):</strong> 38% room length places listener near ${formatNum(sweetX, 2)} ${unit} from front wall, centered laterally at ${formatNum(sweetY, 2)} ${unit}.</div>
+        </div>
+      `);
+    }
+    els.sbirCards.innerHTML = cards.join('') || '<div class="muted">Sin avisos con los datos actuales.</div>';
+  }
   }
   function renderResults(evaluation, summary) {
     const unit = evaluation.unit;
