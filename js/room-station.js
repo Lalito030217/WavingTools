@@ -65,6 +65,26 @@
   let isSyncing = false;
   let dragState = null; // { view: 'top' | 'side', target: 'spk' | 'lis' | 'sub' }
   let curveMode = 'all'; // 'all' | 'sbir' | 'modes'
+  const CURVE_F_MIN = 20;
+  const CURVE_F_MAX = 500;
+  const CURVE_PAD_L = 48;
+  const CURVE_PAD_R = 16;
+  let curveView = { min: CURVE_F_MIN, max: CURVE_F_MAX }; // rango de frecuencia visible (zoom)
+  let lastCurveArgs = null;
+
+  /** Marcas del eje de frecuencia según cuánto zoom hay (siempre números "redondos"). */
+  function curveTicks(a, b) {
+    const span = b / a;
+    if (span >= 6) return [20, 30, 50, 80, 100, 150, 200, 300, 500].filter((f) => f >= a && f <= b);
+    if (span >= 2.2) {
+      return [20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 200, 250, 300, 350, 400, 450, 500].filter((f) => f >= a && f <= b);
+    }
+    const steps = [0.5, 1, 2, 5, 10, 20, 50];
+    const step = steps.find((st) => (b - a) / st <= 12) || 50;
+    const out = [];
+    for (let f = Math.ceil(a / step) * step; f <= b + 1e-9; f += step) out.push(Number(f.toFixed(2)));
+    return out;
+  }
   
   const els = {
     unit: document.getElementById('station-unit'),
@@ -872,14 +892,15 @@
     if (els.btnCurveSbir) els.btnCurveSbir.classList.toggle('is-active', curveMode === 'sbir');
     if (els.btnCurveModes) els.btnCurveModes.classList.toggle('is-active', curveMode === 'modes');
 
-    const padL = 48;
-    const padR = 16;
+    lastCurveArgs = [g, tempC, modes, evaluation];
+    const padL = CURVE_PAD_L;
+    const padR = CURVE_PAD_R;
     const padT = 16;
     const padB = 34;
     const plotW = Math.max(60, w - padL - padR);
     const plotH = Math.max(60, h - padT - padB);
-    const fMin = 20;
-    const fMax = 500;
+    const fMin = curveView.min;
+    const fMax = curveView.max;
     const dbMin = -24;
     const dbMax = 18;
 
@@ -902,41 +923,65 @@
       ctx.fillText(`${db > 0 ? '+' : ''}${db} dB`, padL - 6, y + 3);
     });
 
-    // Grilla frecuencia logarítmica + unidad Hz
+    // Grilla frecuencia logarítmica + unidad Hz (las marcas se adaptan al zoom)
     ctx.textAlign = 'center';
-    [20, 30, 50, 80, 100, 150, 200, 300, 500].forEach((f) => {
+    let lastLabelX = -Infinity;
+    curveTicks(fMin, fMax).forEach((f) => {
       const x = xOfFreq(f);
       ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+      ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(x, padT);
       ctx.lineTo(x, padT + plotH);
       ctx.stroke();
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillText(`${f}`, x, padT + plotH + 14);
+      if (x - lastLabelX >= 26) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(`${f}`, x, padT + plotH + 14);
+        lastLabelX = x;
+      }
     });
     ctx.fillStyle = '#cbd5e1';
     ctx.fillText('Frecuencia (Hz)', padL + plotW / 2, h - 4);
 
     const modeList = Array.isArray(modes) ? modes.filter((m) => m && m.freqHz >= fMin && m.freqHz <= fMax) : [];
 
-    // 1. Barras verticales de modos propios (siempre visibles en 'all' y 'modes', tenues en 'sbir')
+    // 1. Barras verticales de modos propios (vectoriales y alineadas al píxel: nítidas a cualquier zoom)
     if (curveMode !== 'sbir' && modeList.length) {
+      const snap = (x, lw) => (lw % 2 === 1 ? Math.floor(x) + 0.5 : Math.round(x));
+      const drawn = [];
       ctx.save();
-      modeList.forEach((m) => {
-        const x = xOfFreq(m.freqHz);
+      // oblicuos primero y axiales al final, para que los axiales queden arriba
+      const order = { oblique: 0, tangential: 1, axial: 2 };
+      modeList.slice().sort((p, q) => order[p.type] - order[q.type]).forEach((m) => {
         const heightFactor = m.type === 'axial' ? 1.0 : m.type === 'tangential' ? 0.62 : 0.36;
+        const lw = m.type === 'axial' ? 2 : 1;
+        const x = snap(xOfFreq(m.freqHz), lw);
         const barTop = yOfDb(14 * heightFactor);
         ctx.strokeStyle = m.type === 'axial'
-          ? 'rgba(168, 85, 247, 0.72)'
+          ? 'rgba(168, 85, 247, 0.95)'
           : m.type === 'tangential'
-            ? 'rgba(192, 132, 252, 0.42)'
-            : 'rgba(148, 163, 184, 0.25)';
-        ctx.lineWidth = m.type === 'axial' ? 2 : 1.2;
+            ? 'rgba(192, 132, 252, 0.60)'
+            : 'rgba(148, 163, 184, 0.38)';
+        ctx.lineWidth = lw;
         ctx.beginPath();
         ctx.moveTo(x, yZero);
         ctx.lineTo(x, barTop);
         ctx.stroke();
+        if (m.type !== 'oblique') drawn.push({ m, x, barTop });
       });
+      // Con zoom suficiente, etiquetar cada modo con su índice y frecuencia
+      if (drawn.length && drawn.length <= 18) {
+        ctx.fillStyle = '#e9d5ff';
+        ctx.font = '600 9px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        drawn.forEach(({ m, x, barTop }) => {
+          ctx.save();
+          ctx.translate(x + 3, barTop - 3);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillText(`${m.nx},${m.ny},${m.nz} · ${m.freqHz.toFixed(1).replace('.', ',')} Hz`, 0, 0);
+          ctx.restore();
+        });
+      }
       ctx.restore();
     }
 
@@ -981,12 +1026,25 @@
       });
     }
 
-    const bins = 240;
+    const bins = Math.round(Math.min(900, Math.max(240, plotW * 1.5)));
     const freqs = [];
     for (let i = 0; i <= bins; i++) freqs.push(fMin * Math.pow(fMax / fMin, i / bins));
     const sbirDbArr = physics.boundaryResponseDb(room, sources, lis, cMps, freqs, reflection);
     const roomDbArr = physics.modalResponseDb(room, sources, lis, cMps, t60, freqs, {});
-    const points = freqs.map((f, i) => ({ f, sbirDb: sbirDbArr[i], combinedDb: roomDbArr[i] }));
+    const monitorOnlyArr = useSub
+      ? physics.boundaryResponseDb(room, [{ pos: spk, gain: () => 1 }], lis, cMps, freqs, reflection)
+      : null;
+    const points = freqs.map((f, i) => ({ f, sbirDb: sbirDbArr[i], monDb: monitorOnlyArr ? monitorOnlyArr[i] : null, combinedDb: roomDbArr[i] }));
+
+    // Indicador de zoom
+    if (fMin > CURVE_F_MIN + 0.01 || fMax < CURVE_F_MAX - 0.01) {
+      ctx.save();
+      ctx.fillStyle = '#94a3b8';
+      ctx.textAlign = 'right';
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.fillText(`Zoom ${fMin.toFixed(1).replace('.', ',')}–${fMax.toFixed(1).replace('.', ',')} Hz · doble clic: restablecer`, padL + plotW - 4, padT + 11);
+      ctx.restore();
+    }
 
     // Marcador de la frecuencia de Schroeder y aviso de RT60 supuesto
     const fS = evaluation ? evaluation.schroederHz : null;
@@ -1035,7 +1093,18 @@
       drawCurve((p) => p.sbirDb, '#f59e0b', 1.3, [4, 3]);
       drawCurve((p) => p.combinedDb, '#38bdf8', 2.2);
     } else if (curveMode === 'sbir') {
+      if (monitorOnlyArr) drawCurve((p) => p.monDb, 'rgba(245, 158, 11, 0.6)', 1.5, [5, 4]);
       drawCurve((p) => p.sbirDb, '#f59e0b', 2.2);
+      if (monitorOnlyArr) {
+        ctx.save();
+        ctx.font = '600 10px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillText('— Monitor + sub', padL + 8, padT + plotH - 22);
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.75)';
+        ctx.fillText('- - Monitor solo', padL + 8, padT + plotH - 8);
+        ctx.restore();
+      }
     } else if (curveMode === 'modes') {
       drawCurve((p) => p.combinedDb, '#38bdf8', 2.2);
     }
@@ -1444,6 +1513,58 @@ function bindEvents() {
       });
       renderCombinedCurve(getRoomGeometry(unit), tempC, evalNow.modes, evalNow);
     };
+
+    // ---- Zoom (rueda), desplazamiento (arrastrar) y reinicio (doble clic) de la curva ----
+    const redrawCurve = () => { if (lastCurveArgs) renderCombinedCurve.apply(null, lastCurveArgs); };
+    let curveRaf = 0;
+    const scheduleCurve = () => {
+      if (curveRaf) return;
+      curveRaf = requestAnimationFrame(() => { curveRaf = 0; redrawCurve(); });
+    };
+    const LOG_MIN = Math.log(CURVE_F_MIN);
+    const LOG_MAX = Math.log(CURVE_F_MAX);
+    const setCurveLogRange = (lo, span) => {
+      const sp = Math.min(LOG_MAX - LOG_MIN, Math.max(Math.log(1.04), span));
+      const a = Math.min(LOG_MAX - sp, Math.max(LOG_MIN, lo));
+      curveView = { min: Math.exp(a), max: Math.exp(a + sp) };
+    };
+    const resetCurveZoom = () => { curveView = { min: CURVE_F_MIN, max: CURVE_F_MAX }; redrawCurve(); };
+    const curveCv = els.curveCanvas;
+    if (curveCv) {
+      curveCv.style.cursor = 'zoom-in';
+      curveCv.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const rect = curveCv.getBoundingClientRect();
+        const plotW = Math.max(60, rect.width - CURVE_PAD_L - CURVE_PAD_R);
+        const t = Math.min(1, Math.max(0, (e.clientX - rect.left - CURVE_PAD_L) / plotW));
+        const lo = Math.log(curveView.min);
+        const span = Math.log(curveView.max) - lo;
+        const focus = lo + t * span;
+        const newSpan = span * (e.deltaY < 0 ? 0.8 : 1.25);
+        setCurveLogRange(focus - t * Math.min(LOG_MAX - LOG_MIN, Math.max(Math.log(1.04), newSpan)), newSpan);
+        scheduleCurve();
+      }, { passive: false });
+      let curvePan = null;
+      curveCv.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        curvePan = { x: e.clientX, lo: Math.log(curveView.min), span: Math.log(curveView.max) - Math.log(curveView.min) };
+        curveCv.style.cursor = 'grabbing';
+        if (curveCv.setPointerCapture) curveCv.setPointerCapture(e.pointerId);
+      });
+      curveCv.addEventListener('pointermove', (e) => {
+        if (!curvePan) return;
+        const rect = curveCv.getBoundingClientRect();
+        const plotW = Math.max(60, rect.width - CURVE_PAD_L - CURVE_PAD_R);
+        setCurveLogRange(curvePan.lo - ((e.clientX - curvePan.x) / plotW) * curvePan.span, curvePan.span);
+        scheduleCurve();
+      });
+      const endPan = () => { curvePan = null; curveCv.style.cursor = 'zoom-in'; };
+      curveCv.addEventListener('pointerup', endPan);
+      curveCv.addEventListener('pointercancel', endPan);
+      curveCv.addEventListener('dblclick', resetCurveZoom);
+    }
+    const btnReset = document.getElementById('btn-curve-reset');
+    if (btnReset) btnReset.addEventListener('click', resetCurveZoom);
 
     if (els.btnCurveAll) els.btnCurveAll.addEventListener('click', () => setCurveMode('all'));
     if (els.btnCurveSbir) els.btnCurveSbir.addEventListener('click', () => setCurveMode('sbir'));
