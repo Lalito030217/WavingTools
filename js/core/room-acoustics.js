@@ -151,9 +151,9 @@
     });
 
     const pairs = [
-      ['largo/ancho', lengthM, widthM],
-      ['largo/alto', lengthM, heightM],
-      ['ancho/alto', widthM, heightM]
+      ['length/width', lengthM, widthM],
+      ['length/height', lengthM, heightM],
+      ['width/height', widthM, heightM]
     ];
     const nearEqual = [];
     const integerMultiples = [];

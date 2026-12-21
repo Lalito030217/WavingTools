@@ -136,11 +136,25 @@ window.WavingI18N = (() => {
     return (DICT[lang] && DICT[lang][key]) || DICT.en[key] || key;
   }
 
+  /** Traduce con variables: tr("clave", { n: 3 }) reemplaza {n} en el texto. */
+  function tr(key, vars, lang = getLang()) {
+    const text = t(key, lang);
+    if (!vars) return text;
+    return text.replace(/\{(\w+)\}/g, (m, name) => (vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
   function apply(lang = getLang()) {
     document.documentElement.lang = lang;
     document.querySelectorAll("[data-i18n]").forEach(el => {
       const key = el.getAttribute("data-i18n");
       el.textContent = t(key, lang);
+    });
+    // Atributos traducibles: data-i18n-attr="placeholder:clave,title:otra"
+    document.querySelectorAll("[data-i18n-attr]").forEach(el => {
+      el.getAttribute("data-i18n-attr").split(",").forEach(pair => {
+        const i = pair.indexOf(":");
+        if (i > 0) el.setAttribute(pair.slice(0, i).trim(), t(pair.slice(i + 1).trim(), lang));
+      });
     });
     document.querySelectorAll(".lang-btn").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.lang === lang);
@@ -169,5 +183,5 @@ window.WavingI18N = (() => {
     apply();
   });
 
-  return { getLang, setLang, t, extend, apply };
+  return { getLang, setLang, t, tr, extend, apply };
 })();

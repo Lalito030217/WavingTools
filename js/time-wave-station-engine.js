@@ -6,6 +6,9 @@
 (function (window) {
   'use strict';
 
+  const I18N = window.WavingI18N;
+  const tr = (key, vars) => (I18N ? I18N.tr(key, vars) : key);
+
   const core = window.WavingCore;
   if (!core) {
     throw new Error('WavingCore no está cargado: incluí js/core/acoustics-core.js antes de time-wave-station-engine.js');
@@ -210,8 +213,8 @@
       alerts.push({
         id: 'phase-cancellation-risk',
         severity: 'warning',
-        title: `Riesgo de cancelación en ${phase.freqHz} Hz (fase ${phase.signedPhaseDeg}°)`,
-        detail: `El retardo total de ${phase.totalDelayMs} ms acerca las señales a oposición de fase. Ajustar ${phase.correctionToSumMs} ms (${corrUnit?.toFixed(2)} ${unit}) acerca la suma a 0°.`
+        title: tr('tw.alert.phase.title', { f: phase.freqHz, p: phase.signedPhaseDeg }),
+        detail: tr('tw.alert.phase.detail', { ms: phase.totalDelayMs, corr: phase.correctionToSumMs, d: corrUnit?.toFixed(2), u: unit })
       });
     }
 
@@ -221,8 +224,8 @@
       alerts.push({
         id: 'mic-3to1-violation',
         severity: 'warning',
-        title: `Regla 3:1 por debajo del mínimo (relación ${micRule.ratio}:1)`,
-        detail: `Con distancia fuente-micrófono principal de ${fromMeters(micRule.d1M, unit)?.toFixed(2)} ${unit}, se recomienda separar los micrófonos al menos ${minUnit?.toFixed(2)} ${unit} para reducir comb-filtering.`
+        title: tr('tw.alert.mic.title', { r: micRule.ratio }),
+        detail: tr('tw.alert.mic.detail', { d1: fromMeters(micRule.d1M, unit)?.toFixed(2), u: unit, min: minUnit?.toFixed(2) })
       });
     }
 
@@ -233,8 +236,8 @@
         alerts.push({
           id: 'delay-exceeds-subdivision',
           severity: 'info',
-          title: `Retardo (${extraMs} ms) mayor que la subdivisión ${tempo.subdivision} (${tempo.delayMs} ms)`,
-          detail: `El retardo supera la duración de una figura ${tempo.subdivision} a ${tempo.bpm} BPM; revisá si buscás un efecto sincopado o si pisa el pulso siguiente.`
+          title: tr('tw.alert.delay.title', { ms: extraMs, sub: tempo.subdivision, dms: tempo.delayMs }),
+          detail: tr('tw.alert.delay.detail', { sub: tempo.subdivision, bpm: tempo.bpm })
         });
       }
     }
@@ -244,8 +247,8 @@
       alerts.push({
         id: 'short-wavelength-sensitivity',
         severity: 'info',
-        title: `Longitud de onda corta (${fromMeters(wavelength.lambdaM, unit)?.toFixed(2)} ${unit}) en ${wavelength.freqHz} Hz`,
-        detail: `Pequeños cambios de posición o temperatura (${tempC} °C) modifican el ángulo de fase con rapidez en esta frecuencia.`
+        title: tr('tw.alert.short.title', { l: fromMeters(wavelength.lambdaM, unit)?.toFixed(2), u: unit, f: wavelength.freqHz }),
+        detail: tr('tw.alert.short.detail', { t: tempC })
       });
     }
 

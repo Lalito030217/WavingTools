@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="es">
+
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Estación de Acústica de Sala — WavingTools</title>
-  <style>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title data-i18n="st.room_acoustics_station_wavingtools">Room Acoustics Station — WavingTools</title>
+<style>
     :root {
       --bg: #0f172a;
       --panel: #1e293b;
@@ -404,295 +405,322 @@
       .summary-bar .chip strong { font-size: 0.9rem; white-space: nowrap; }
       .container { padding-left: 0.7rem; padding-right: 0.7rem; }
     }
-  </style>
+  
+    /* Selector de idioma (igual al del home) */
+    .lang-switcher { display: inline-flex; align-items: center; gap: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 4px; }
+    .lang-btn { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; padding: 4px 6px; border-radius: 7px; cursor: pointer; opacity: 0.65; min-height: 0; }
+    .lang-btn:hover { opacity: 1; background: rgba(148,163,184,0.1); border-color: transparent; }
+    .lang-btn.active { opacity: 1; background: rgba(56,189,248,0.18); box-shadow: 0 0 0 1px rgba(56,189,248,0.45); }
+    .flag-svg { width: 20px; height: 14px; border-radius: 2px; display: block; }
+</style>
 </head>
 <body>
-  <main class="container">
-    <header class="topbar">
-      <div>
-        <h1>Estación de Acústica de Sala</h1>
-        <p>Recinto, superficies RT60 (ᾱ ponderado), geometría SBIR y vistas 2D sincronizadas.</p>
-      </div>
-      <div class="controls-inline">
-        <label>
-          <span>Unidad</span>
-          <select id="station-unit">
-            <option value="m">Metros (m)</option>
-            <option value="ft">Pies (ft)</option>
-          </select>
-        </label>
-        <label>
-          <span>Temperatura (°C)</span>
-          <input id="station-temp" type="number" step="0.5" value="20" />
-        </label>
-        <button id="btn-clear-room" type="button">Limpiar sala</button>
-      </div>
-    </header>
-
-    <div class="summary-bar" id="summary-bar" role="status" aria-live="polite">
-      <div class="chip" id="sum-rt60" data-state="idle"><span class="chip-lbl">RT60</span><strong id="sum-rt60-val">—</strong></div>
-      <div class="chip" id="sum-schroeder" data-state="idle"><span class="chip-lbl">f Schroeder</span><strong id="sum-schroeder-val">—</strong></div>
-      <div class="chip" id="sum-itu" data-state="idle"><span class="chip-lbl">Proporciones</span><strong id="sum-itu-val">—</strong></div>
-      <div class="chip" id="sum-sbir" data-state="idle"><span class="chip-lbl">1.ª cancelación SBIR</span><strong id="sum-sbir-val">—</strong></div>
-      <div class="chip" id="sum-alerts" data-state="idle"><span class="chip-lbl">Alertas</span><strong id="sum-alerts-val">—</strong></div>
-    </div>
-
-    <div class="workbench">
-      <div class="wb-inputs">
-    <section class="card block">
-      <h2><span class="step">1</span>Recinto y superficies <span class="h2-sub">RT60 con α promedio ponderado</span></h2>
-      <div class="fields">
-        <label>
-          <span>Largo Lx (<span class="unit-label">m</span>)</span>
-          <input id="inp-length" type="number" step="0.05" min="0.1" placeholder="Ej. 5.50" />
-        </label>
-        <label>
-          <span>Ancho Ly (<span class="unit-label">m</span>)</span>
-          <input id="inp-width" type="number" step="0.05" min="0.1" placeholder="Ej. 4.20" />
-        </label>
-        <label>
-          <span>Alto Lz (<span class="unit-label">m</span>)</span>
-          <input id="inp-height" type="number" step="0.05" min="0.1" placeholder="Ej. 2.80" />
-        </label>
-        <label>
-          <span>Tipo de sala (objetivo)</span>
-          <select id="inp-room-type">
-            <option value="studio">Estudio / Control (~0,35 s)</option>
-            <option value="cinema">Home Cinema (~0,45 s)</option>
-            <option value="office">Oficina / Reunión (~0,60 s)</option>
-            <option value="classroom">Aula / Auditorio (~0,75 s)</option>
-            <option value="rehearsal">Sala de ensayo (~0,65 s)</option>
-            <option value="custom">Objetivo personalizado</option>
-          </select>
-        </label>
-        <label>
-          <span>RT60 objetivo (s)</span>
-          <input id="inp-target-rt" type="number" step="0.05" min="0.1" max="4.0" value="0.35" />
-        </label>
-      </div>
-
-      <hr class="divider" />
-
-      <div class="surfaces-grid">
-        <label>
-          <span>Muros / paredes</span>
-          <select id="sel-walls-mat"></select>
-          <span class="muted" id="hint-walls-alpha">α = —</span>
-        </label>
-        <label>
-          <span>Techo</span>
-          <select id="sel-ceil-mat"></select>
-          <span class="muted" id="hint-ceil-alpha">α = —</span>
-        </label>
-        <label>
-          <span>Piso</span>
-          <select id="sel-floor-mat"></select>
-          <span class="muted" id="hint-floor-alpha">α = —</span>
-        </label>
-      </div>
-
-      <div class="kpi-row">
-        <div class="kpi">Vel. sonido<strong id="out-speed">—</strong></div>
-        <div class="kpi">Volumen<strong id="out-volume">—</strong></div>
-        <div class="kpi">Área total<strong id="out-area-total">—</strong></div>
-        <div class="kpi">Absorción<strong id="out-abs-total">—</strong></div>
-        <div class="kpi">ᾱ ponderado<strong id="out-alpha-weighted">—</strong></div>
-        <div class="kpi">Sabine<strong id="out-sabine">—</strong></div>
-        <div class="kpi">Eyring<strong id="out-eyring">—</strong></div>
-        <div class="kpi">Objetivo<strong id="out-target-status">—</strong></div>
-      </div>
-      <p class="muted" id="out-rt60-note" style="margin:0.45rem 0 0;">Completá Lx, Ly y Lz para calcular áreas, ᾱ ponderado y RT60.</p>
-
-      <div class="kpi-row" style="margin-top:0.75rem;">
-        <div class="kpi" title="Por debajo de esta frecuencia el campo es modal; por encima valen Sabine/Eyring">f Schroeder<strong id="out-schroeder">—</strong></div>
-        <div class="kpi" title="Ancho de banda de media potencia de cada modo (≈ 2,2 / T60)">Ancho modal<strong id="out-modal-bw">—</strong></div>
-        <div class="kpi" title="Criterio de proporciones ITU-R BS.1116 / EBU Tech 3276">Proporciones ITU<strong id="out-ratio-itu">—</strong></div>
-        <div class="kpi" title="Relación clásica más parecida (Sepmeyer, Louden, Bolt, IEC)">Más parecida a<strong id="out-ratio-nearest">—</strong></div>
-        <div class="kpi" title="Criterio de Bonello: modos por tercio de octava sin decrecer y sin modos axiales coincidentes">Bonello<strong id="out-bonello">—</strong></div>
-      </div>
-      <p class="muted" id="out-ratio-note" style="margin:0.45rem 0 0;">Completá Lx, Ly y Lz para evaluar proporciones y reparto modal.</p>
-    </section>
-    <section class="card block">
-      <h2><span class="step">2</span>Monitores, escucha y subwoofer <span class="h2-sub">posiciones para SBIR</span></h2>
-      <div class="sbir-fields">
-        <label><span>Monitor X (pared frontal)</span><input id="inp-spk-x" type="number" step="0.05" min="0" /></label>
-        <label><span>Monitor Y (pared izq.)</span><input id="inp-spk-y" type="number" step="0.05" min="0" /></label>
-        <label><span>Altura woofer (piso)</span><input id="inp-spk-z" type="number" step="0.05" min="0" /></label>
-        <label><span>Oyente X (pared frontal)</span><input id="inp-lis-x" type="number" step="0.05" min="0" /></label>
-        <label><span>Oyente Y (pared izq.)</span><input id="inp-lis-y" type="number" step="0.05" min="0" /></label>
-        <label><span>Altura oído (piso)</span><input id="inp-lis-z" type="number" step="0.05" min="0" /></label>
-        <label><span>Altura escritorio / consola</span><input id="inp-desk-height" type="number" step="0.02" min="0" /></label>
-        <label>
-          <span>Subwoofer + Crossover</span>
-          <select id="inp-sub-mode">
-            <option value="">—</option>
-            <option value="off">Solo monitores</option>
-            <option value="on">Monitores + sub</option>
-          </select>
-        </label>
-        <label><span>Frecuencia de cruce (Hz)</span><input id="inp-xo-freq" type="number" step="5" min="20" max="500" /></label>
-        <label><span>Subwoofer X (pared frontal)</span><input id="inp-sub-x" type="number" step="0.05" min="0" /></label>
-        <label><span>Subwoofer Y (pared izq.)</span><input id="inp-sub-y" type="number" step="0.05" min="0" /></label>
-        <label><span>Distancia del sub a pared</span><input id="inp-sub-dist" type="number" step="0.05" min="0" /></label>
-      </div>
-    </section>
-
-      </div>
-      <div class="wb-visuals">
-    <section class="block plans-block">
-      <div class="two-col-canvas">
-        <div>
-          <div class="canvas-caption">Planta (X Frente 0 → Fondo Lx, Y Izq–Der) · Arrastrá Celeste (L/R), Ámbar (Oído) y Violeta (Sub)</div>
-          <canvas id="planTopCanvas" class="plan-canvas"></canvas>
-        </div>
-        <div>
-          <div class="canvas-caption">Perfil (X Frente 0 → Fondo Lx, Z Piso 0 → Techo h) · Incluye plano escritorio/consola</div>
-          <canvas id="planSideCanvas" class="plan-canvas"></canvas>
-        </div>
-      </div>
-
-      <div class="plan-legend">
-        <span><i class="swatch" style="background:var(--accent)"></i>Monitores L/R</span>
-        <span><i class="swatch" style="background:var(--ear)"></i>Punto de escucha</span>
-        <span><i class="swatch" style="background:var(--sub)"></i>Subwoofer</span>
-        <span><i class="swatch" style="background:#a855f7"></i>Escritorio / consola</span>
-      </div>
-    </section>
-    <section class="block curve-block">
-      <div class="topbar" style="margin-bottom:0.4rem;">
-        <h2 style="margin:0;font-size:1.02rem;">Respuesta de sala en graves (20–500 Hz)</h2>
-        <div class="controls-inline">
-          <button type="button" id="btn-curve-all">Sala + SBIR</button>
-          <button type="button" id="btn-curve-sbir">Solo SBIR</button>
-          <button type="button" id="btn-curve-modes">Solo sala</button>
-          <button type="button" id="btn-curve-reset" title="Volver a 20–500 Hz">Restablecer zoom</button>
-        </div>
-      </div>
-      <div class="canvas-caption">Modelo físico: suma modal de sala rectangular rígida con amortiguamiento uniforme según el RT60, en dB relativos al campo directo del monitor en el oyente (0 dB = sin sala). La curva ámbar muestra solo la interferencia de las 6 fronteras (SBIR, 1.er orden). Es una estimación: no reemplaza una medición. <strong>Zoom:</strong> rueda del mouse sobre el gráfico · arrastrá para desplazar · doble clic para restablecer.</div>
-      <canvas id="combinedCurveCanvas" class="plan-canvas" style="height:230px;cursor:crosshair;"></canvas>
-      <div class="plan-legend">
-        <span><i class="swatch" style="background:#38bdf8"></i>Respuesta de sala (modal)</span>
-        <span><i class="swatch" style="background:#f59e0b"></i>SBIR (fronteras)</span>
-        <span><i class="swatch" style="background:#a855f7"></i>Modos propios</span>
-      </div>
-    </section>
-    
-      </div>
-    </div>
-    <section class="card block results-block">
-      <h2><span class="step">3</span>Resultados de ubicación <span class="h2-sub">SBIR, LBIR y geometría</span></h2>
-      <div id="out-plan-metrics" class="plan-metrics">
-        <div class="plan-metric-box"><span class="muted">Simetría monitores (L/R)</span><strong>—</strong></div>
-        <div class="plan-metric-box"><span class="muted">Simetría escucha</span><strong>—</strong></div>
-        <div class="plan-metric-box"><span class="muted">Distancias y alturas</span><strong>—</strong></div>
-        <div class="plan-metric-box"><span class="muted">Triángulo estéreo</span><strong>—</strong></div>
-      </div>
-
-      <div class="sbir-strip">
-        <div class="sbir-kpi"><div class="lbl">1.ª cancelación (f₁)</div><div class="val" id="out-sbir-f1">—</div></div>
-        <div class="sbir-kpi"><div class="lbl">2.ª cancelación (f₂)</div><div class="val" id="out-sbir-f2">—</div></div>
-        <div class="sbir-kpi"><div class="lbl">1.er refuerzo</div><div class="val" id="out-sbir-peak">—</div></div>
-        <div class="sbir-kpi"><div class="lbl">Retardo Δt</div><div class="val" id="out-sbir-dt">—</div></div>
-        <div class="sbir-kpi"><div class="lbl">Sweet spot (38%)</div><div class="val" id="out-sweet-spot">—</div></div>
-      </div>
-      <div class="sbir-strip" style="margin-top:0.5rem;">
-        <div class="sbir-kpi"><div class="lbl">LBIR · Nulo pared trasera</div><div class="val" id="out-lbir-rear">—</div></div>
-        <div class="sbir-kpi"><div class="lbl">Sub · 1.ª cancelación</div><div class="val" id="out-sub-null">—</div></div>
-        <div class="sbir-kpi"><div class="lbl">Sub · Refuerzo / Δt</div><div class="val" id="out-sub-peak">—</div></div>
-      </div>
-    </section>
-
-    <section class="drawer-bar">
-     <button type="button" class="popup-trigger" data-modal-open="modal-modes">
-       <span>Modos propios (hasta 300 Hz)</span>
-       <span class="badge" id="badge-modes">0</span>
-     </button>
-     <button type="button" class="popup-trigger" data-modal-open="modal-alerts">
-       <span>Alertas técnicas</span>
-       <span class="badge" id="badge-alerts">0</span>
-     </button>
-     <button type="button" class="popup-trigger" data-modal-open="modal-sbir">
-       <span>SBIR / LBIR</span>
-     </button>
-    </section>
-  </main>
-
-  <div id="modal-modes" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-modes">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h3 id="title-modes">Modos propios (hasta 300 Hz)</h3>
-        <button type="button" data-modal-close>Cerrar</button>
-      </div>
-      <div id="out-modes" class="modes-list"></div>
-    </div>
-  </div>
- 
-  <div id="modal-alerts" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-alerts">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h3 id="title-alerts">Alertas técnicas</h3>
-        <button type="button" data-modal-close>Cerrar</button>
-      </div>
-      <div id="out-alerts" class="alerts-list"></div>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="modal-sbir" aria-hidden="true">
-    <div class="modal-card" style="max-width:860px;">
-      <div class="modal-head">
-        <h3>Detalle SBIR &amp; LBIR — 6 fronteras y órdenes</h3>
-        <button type="button" data-modal-close>Cerrar</button>
-        
-        
-      </div>
-      <div class="modal-body" style="display:grid;gap:0.9rem;">
-        <div id="out-sbir-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0.65rem;"></div>
-
-        <div>
-          <h4 style="margin:0 0 0.35rem;font-size:0.92rem;">Las 6 fronteras: perpendicular (d) y diferencia de camino al oído (ΔL)</h4>
-          <div style="overflow:auto;">
-            <table style="width:100%;border-collapse:collapse;font-size:0.84rem;">
-              <thead>
-                <tr>
-                  <th style="text-align:left;padding:0.35rem;">Frontera</th>
-                  <th style="text-align:right;padding:0.35rem;">Dist. d</th>
-                  <th style="text-align:right;padding:0.35rem;">ΔL oído</th>
-                  <th style="text-align:right;padding:0.35rem;">Null f (λ/4)</th>
-                  <th style="text-align:right;padding:0.35rem;">3f Null</th>
-                  <th style="text-align:right;padding:0.35rem;">Boost (c/2d)</th>
-                  <th style="text-align:right;padding:0.35rem;">Min Trap</th>
-                </tr>
-              </thead>
-              <tbody id="out-sbir-boundaries-body"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div>
-          <h4 style="margin:0 0 0.35rem;font-size:0.92rem;">Órdenes de cancelación y refuerzo (frontera dominante)</h4>
-          <div style="overflow:auto;">
-            <table style="width:100%;border-collapse:collapse;font-size:0.84rem;">
-              <thead>
-                <tr>
-                  <th style="text-align:left;padding:0.35rem;">Orden</th>
-                  <th style="text-align:right;padding:0.35rem;">Cancelación (Hz)</th>
-                  <th style="text-align:right;padding:0.35rem;">Refuerzo (Hz)</th>
-                  <th style="text-align:left;padding:0.35rem;">Efecto acústico</th>
-                </tr>
-              </thead>
-              <tbody id="out-sbir-orders-body"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  
+<main class="container">
+<header class="topbar">
+<div>
+<h1 data-i18n="st.room_acoustics_station">Room Acoustics Station</h1>
+<p data-i18n="st.room_rt60_surfaces_weighted_sbir">Room, RT60 surfaces (weighted ᾱ), SBIR geometry and synchronized 2D views.</p>
+</div>
+<div class="controls-inline"><div aria-label="Language selector" class="lang-switcher" role="group">
+<button aria-label="English" class="lang-btn active" data-lang="en" title="English" type="button">
+<svg aria-hidden="true" class="flag-svg" viewbox="0 0 24 16">
+<rect fill="#1e3a8a" height="16" width="24"></rect>
+<path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#ffffff" stroke-width="1.3"></path>
+<rect fill="#1e3a8a" height="9" width="11"></rect>
+<circle cx="3.5" cy="3" fill="#ffffff" r="0.8"></circle>
+<circle cx="7.5" cy="3" fill="#ffffff" r="0.8"></circle>
+<circle cx="5.5" cy="6" fill="#ffffff" r="0.8"></circle>
+</svg>
+</button>
+<button aria-label="Español" class="lang-btn" data-lang="es" title="Español" type="button">
+<svg aria-hidden="true" class="flag-svg" viewbox="0 0 24 16">
+<rect fill="#dc2626" height="4" width="24" y="0"></rect>
+<rect fill="#facc15" height="8" width="24" y="4"></rect>
+<rect fill="#dc2626" height="4" width="24" y="12"></rect>
+</svg>
+</button>
+<button aria-label="Português" class="lang-btn" data-lang="pt" title="Português" type="button">
+<svg aria-hidden="true" class="flag-svg" viewbox="0 0 24 16">
+<rect fill="#16a34a" height="16" width="24"></rect>
+<polygon fill="#facc15" points="12,2 21,8 12,14 3,8"></polygon>
+<circle cx="12" cy="8" fill="#1d4ed8" r="3.4"></circle>
+</svg>
+</button>
+<button aria-label="Italiano" class="lang-btn" data-lang="it" title="Italiano" type="button">
+<svg aria-hidden="true" class="flag-svg" viewbox="0 0 24 16">
+<rect fill="#16a34a" height="16" width="8" x="0"></rect>
+<rect fill="#ffffff" height="16" width="8" x="8"></rect>
+<rect fill="#dc2626" height="16" width="8" x="16"></rect>
+</svg>
+</button>
+<button aria-label="日本語" class="lang-btn" data-lang="ja" title="日本語" type="button">
+<svg aria-hidden="true" class="flag-svg" viewbox="0 0 24 16">
+<rect fill="#ffffff" height="16" width="24"></rect>
+<circle cx="12" cy="8" fill="#dc2626" r="4.2"></circle>
+</svg>
+</button>
+</div>
+<label>
+<span data-i18n="st.unit">Unit</span>
+<select id="station-unit">
+<option data-i18n="st.meters_m" value="m">Meters (m)</option>
+<option data-i18n="st.feet_ft" value="ft">Feet (ft)</option>
+</select>
+</label>
+<label>
+<span data-i18n="st.temperature_c">Temperature (°C)</span>
+<input id="station-temp" step="0.5" type="number" value="20"/>
+</label>
+<button data-i18n="st.clear_room" id="btn-clear-room" type="button">Clear room</button>
+</div>
+</header>
+<div aria-live="polite" class="summary-bar" id="summary-bar" role="status">
+<div class="chip" data-state="idle" id="sum-rt60"><span class="chip-lbl" data-i18n="st.rt60">RT60</span><strong id="sum-rt60-val">—</strong></div>
+<div class="chip" data-state="idle" id="sum-schroeder"><span class="chip-lbl" data-i18n="st.schroeder_f">Schroeder f</span><strong id="sum-schroeder-val">—</strong></div>
+<div class="chip" data-state="idle" id="sum-itu"><span class="chip-lbl" data-i18n="st.ratios">Ratios</span><strong id="sum-itu-val">—</strong></div>
+<div class="chip" data-state="idle" id="sum-sbir"><span class="chip-lbl" data-i18n="st.1st_sbir_cancellation">1st SBIR cancellation</span><strong id="sum-sbir-val">—</strong></div>
+<div class="chip" data-state="idle" id="sum-alerts"><span class="chip-lbl" data-i18n="st.alerts">Alerts</span><strong id="sum-alerts-val">—</strong></div>
+</div>
+<div class="workbench">
+<div class="wb-inputs">
+<section class="card block">
+<h2><span class="step">1</span><span data-i18n="st.room_and_surfaces">Room and surfaces</span> <span class="h2-sub" data-i18n="st.rt60_with_area_weighted_average">RT60 with area-weighted average α</span></h2>
+<div class="fields">
+<label>
+<span><span data-i18n="st.length_lx">Length Lx (</span><span class="unit-label">m</span>)</span>
+<input data-i18n-attr="placeholder:st.eg_550" id="inp-length" min="0.1" placeholder="E.g. 5.50" step="0.05" type="number"/>
+</label>
+<label>
+<span><span data-i18n="st.width_ly">Width Ly (</span><span class="unit-label">m</span>)</span>
+<input data-i18n-attr="placeholder:st.eg_420" id="inp-width" min="0.1" placeholder="E.g. 4.20" step="0.05" type="number"/>
+</label>
+<label>
+<span><span data-i18n="st.height_lz">Height Lz (</span><span class="unit-label">m</span>)</span>
+<input data-i18n-attr="placeholder:st.eg_280" id="inp-height" min="0.1" placeholder="E.g. 2.80" step="0.05" type="number"/>
+</label>
+<label>
+<span data-i18n="st.room_type_target">Room type (target)</span>
+<select id="inp-room-type">
+<option data-i18n="st.studio_control_035_s" value="studio">Studio / Control (~0.35 s)</option>
+<option data-i18n="st.home_cinema_045_s" value="cinema">Home Cinema (~0.45 s)</option>
+<option data-i18n="st.office_meeting_060_s" value="office">Office / Meeting (~0.60 s)</option>
+<option data-i18n="st.classroom_auditorium_075_s" value="classroom">Classroom / Auditorium (~0.75 s)</option>
+<option data-i18n="st.rehearsal_room_065_s" value="rehearsal">Rehearsal room (~0.65 s)</option>
+<option data-i18n="st.custom_target" value="custom">Custom target</option>
+</select>
+</label>
+<label>
+<span data-i18n="st.target_rt60_s">Target RT60 (s)</span>
+<input id="inp-target-rt" max="4.0" min="0.1" step="0.05" type="number" value="0.35"/>
+</label>
+</div>
+<hr class="divider"/>
+<div class="surfaces-grid">
+<label>
+<span data-i18n="st.walls">Walls</span>
+<select id="sel-walls-mat"></select>
+<span class="muted" id="hint-walls-alpha">α = —</span>
+</label>
+<label>
+<span data-i18n="st.ceiling">Ceiling</span>
+<select id="sel-ceil-mat"></select>
+<span class="muted" id="hint-ceil-alpha">α = —</span>
+</label>
+<label>
+<span data-i18n="st.floor">Floor</span>
+<select id="sel-floor-mat"></select>
+<span class="muted" id="hint-floor-alpha">α = —</span>
+</label>
+</div>
+<div class="kpi-row">
+<div class="kpi"><span data-i18n="st.speed_of_sound">Speed of sound</span><strong id="out-speed">—</strong></div>
+<div class="kpi"><span data-i18n="st.volume">Volume</span><strong id="out-volume">—</strong></div>
+<div class="kpi"><span data-i18n="st.total_area">Total area</span><strong id="out-area-total">—</strong></div>
+<div class="kpi"><span data-i18n="st.absorption">Absorption</span><strong id="out-abs-total">—</strong></div>
+<div class="kpi"><span data-i18n="st.weighted">Weighted ᾱ</span><strong id="out-alpha-weighted">—</strong></div>
+<div class="kpi"><span data-i18n="st.sabine">Sabine</span><strong id="out-sabine">—</strong></div>
+<div class="kpi"><span data-i18n="st.eyring">Eyring</span><strong id="out-eyring">—</strong></div>
+<div class="kpi"><span data-i18n="st.target">Target</span><strong id="out-target-status">—</strong></div>
+</div>
+<p class="muted" data-i18n="st.enter_lx_ly_and_lz" id="out-rt60-note" style="margin:0.45rem 0 0;">Enter Lx, Ly and Lz to calculate areas, weighted ᾱ and RT60.</p>
+<div class="kpi-row" style="margin-top:0.75rem;">
+<div class="kpi" data-i18n-attr="title:st.below_this_frequency_the_field" title="Below this frequency the field is modal; above it Sabine/Eyring apply"><span data-i18n="st.schroeder_f">Schroeder f</span><strong id="out-schroeder">—</strong></div>
+<div class="kpi" data-i18n-attr="title:st.half_power_bandwidth_of_each" title="Half-power bandwidth of each mode (≈ 2.2 / T60)"><span data-i18n="st.modal_bandwidth">Modal bandwidth</span><strong id="out-modal-bw">—</strong></div>
+<div class="kpi" data-i18n-attr="title:st.itu_r_bs1116_ebu_tech" title="ITU-R BS.1116 / EBU Tech 3276 room-ratio criterion"><span data-i18n="st.itu_ratios">ITU ratios</span><strong id="out-ratio-itu">—</strong></div>
+<div class="kpi" data-i18n-attr="title:st.closest_classic_ratio_sepmeyer_lou" title="Closest classic ratio (Sepmeyer, Louden, Bolt, IEC)"><span data-i18n="st.closest_to">Closest to</span><strong id="out-ratio-nearest">—</strong></div>
+<div class="kpi" data-i18n-attr="title:st.bonello_criterion_non_decreasing_m" title="Bonello criterion: non-decreasing modes per third-octave band and no coincident axial modes"><span data-i18n="st.bonello">Bonello</span><strong id="out-bonello">—</strong></div>
+</div>
+<p class="muted" data-i18n="st.enter_lx_ly_and_lz_2" id="out-ratio-note" style="margin:0.45rem 0 0;">Enter Lx, Ly and Lz to evaluate ratios and modal distribution.</p>
+</section>
+<section class="card block">
+<h2><span class="step">2</span><span data-i18n="st.monitors_listener_and_subwoofer">Monitors, listener and subwoofer</span> <span class="h2-sub" data-i18n="st.positions_for_sbir">positions for SBIR</span></h2>
+<div class="sbir-fields">
+<label><span data-i18n="st.monitor_x_front_wall">Monitor X (front wall)</span><input id="inp-spk-x" min="0" step="0.05" type="number"/></label>
+<label><span data-i18n="st.monitor_y_left_wall">Monitor Y (left wall)</span><input id="inp-spk-y" min="0" step="0.05" type="number"/></label>
+<label><span data-i18n="st.woofer_height_floor">Woofer height (floor)</span><input id="inp-spk-z" min="0" step="0.05" type="number"/></label>
+<label><span data-i18n="st.listener_x_front_wall">Listener X (front wall)</span><input id="inp-lis-x" min="0" step="0.05" type="number"/></label>
+<label><span data-i18n="st.listener_y_left_wall">Listener Y (left wall)</span><input id="inp-lis-y" min="0" step="0.05" type="number"/></label>
+<label><span data-i18n="st.ear_height_floor">Ear height (floor)</span><input id="inp-lis-z" min="0" step="0.05" type="number"/></label>
+<label><span data-i18n="st.desk_console_height">Desk / console height</span><input id="inp-desk-height" min="0" step="0.02" type="number"/></label>
+<label>
+<span data-i18n="st.subwoofer_crossover">Subwoofer + Crossover</span>
+<select id="inp-sub-mode">
+<option value="">—</option>
+<option data-i18n="st.monitors_only" value="off">Monitors only</option>
+<option data-i18n="st.monitors_sub" value="on">Monitors + sub</option>
+</select>
+</label>
+<label><span data-i18n="st.crossover_frequency_hz">Crossover frequency (Hz)</span><input id="inp-xo-freq" max="500" min="20" step="5" type="number"/></label>
+<label><span data-i18n="st.subwoofer_x_front_wall">Subwoofer X (front wall)</span><input id="inp-sub-x" min="0" step="0.05" type="number"/></label>
+<label><span data-i18n="st.subwoofer_y_left_wall">Subwoofer Y (left wall)</span><input id="inp-sub-y" min="0" step="0.05" type="number"/></label>
+<label><span data-i18n="st.sub_distance_to_wall">Sub distance to wall</span><input id="inp-sub-dist" min="0" step="0.05" type="number"/></label>
+</div>
+</section>
+</div>
+<div class="wb-visuals">
+<section class="block plans-block">
+<div class="two-col-canvas">
+<div>
+<div class="canvas-caption" data-i18n="st.plan_view_x_front_0">Plan view (X Front 0 → Back Lx, Y Left–Right) · Drag Blue (L/R), Amber (Ear) and Violet (Sub)</div>
+<canvas class="plan-canvas" id="planTopCanvas"></canvas>
+</div>
+<div>
+<div class="canvas-caption" data-i18n="st.side_view_x_front_0">Side view (X Front 0 → Back Lx, Z Floor 0 → Ceiling h) · Includes desk/console plane</div>
+<canvas class="plan-canvas" id="planSideCanvas"></canvas>
+</div>
+</div>
+<div class="plan-legend">
+<span><i class="swatch" style="background:var(--accent)"></i><span data-i18n="st.monitors_l_r">Monitors L/R</span></span>
+<span><i class="swatch" style="background:var(--ear)"></i><span data-i18n="st.listening_point">Listening point</span></span>
+<span><i class="swatch" style="background:var(--sub)"></i><span data-i18n="st.subwoofer">Subwoofer</span></span>
+<span><i class="swatch" style="background:#a855f7"></i><span data-i18n="st.desk_console">Desk / console</span></span>
+</div>
+</section>
+<section class="block curve-block">
+<div class="topbar" style="margin-bottom:0.4rem;">
+<h2 data-i18n="st.low_frequency_room_response_20500" style="margin:0;font-size:1.02rem;">Low-frequency room response (20–500 Hz)</h2>
+<div class="controls-inline">
+<button data-i18n="st.room_sbir" id="btn-curve-all" type="button">Room + SBIR</button>
+<button data-i18n="st.sbir_only" id="btn-curve-sbir" type="button">SBIR only</button>
+<button data-i18n="st.room_only" id="btn-curve-modes" type="button">Room only</button>
+<button data-i18n="st.reset_zoom" data-i18n-attr="title:st.back_to_20500_hz" id="btn-curve-reset" title="Back to 20–500 Hz" type="button">Reset zoom</button>
+</div>
+</div>
+<div class="canvas-caption"><span data-i18n="st.physical_model_modal_sum_of">Physical model: modal sum of a rigid rectangular room with uniform damping set by the RT60, in dB relative to the monitor's direct field at the listener (0 dB = no room). The amber curve shows only the interference of the 6 boundaries (SBIR, 1st order). This is an estimate: it does not replace a measurement.</span> <strong data-i18n="st.zoom">Zoom:</strong> <span data-i18n="st.mouse_wheel_over_the_chart">mouse wheel over the chart · drag to pan · double-click to reset.</span></div>
+<canvas class="plan-canvas" id="combinedCurveCanvas" style="height:230px;cursor:crosshair;"></canvas>
+<div class="plan-legend">
+<span><i class="swatch" style="background:#38bdf8"></i><span data-i18n="st.room_response_modal">Room response (modal)</span></span>
+<span><i class="swatch" style="background:#f59e0b"></i><span data-i18n="st.sbir_boundaries">SBIR (boundaries)</span></span>
+<span><i class="swatch" style="background:#a855f7"></i><span data-i18n="st.room_modes">Room modes</span></span>
+</div>
+</section>
+</div>
+</div>
+<section class="card block results-block">
+<h2><span class="step">3</span><span data-i18n="st.placement_results">Placement results</span> <span class="h2-sub" data-i18n="st.sbir_lbir_and_geometry">SBIR, LBIR and geometry</span></h2>
+<div class="plan-metrics" id="out-plan-metrics">
+<div class="plan-metric-box"><span class="muted" data-i18n="st.monitor_symmetry_l_r">Monitor symmetry (L/R)</span><strong>—</strong></div>
+<div class="plan-metric-box"><span class="muted" data-i18n="st.listener_symmetry">Listener symmetry</span><strong>—</strong></div>
+<div class="plan-metric-box"><span class="muted" data-i18n="st.distances_and_heights">Distances and heights</span><strong>—</strong></div>
+<div class="plan-metric-box"><span class="muted" data-i18n="st.stereo_triangle">Stereo triangle</span><strong>—</strong></div>
+</div>
+<div class="sbir-strip">
+<div class="sbir-kpi"><div class="lbl" data-i18n="st.1st_cancellation_f">1st cancellation (f₁)</div><div class="val" id="out-sbir-f1">—</div></div>
+<div class="sbir-kpi"><div class="lbl" data-i18n="st.2nd_cancellation_f">2nd cancellation (f₂)</div><div class="val" id="out-sbir-f2">—</div></div>
+<div class="sbir-kpi"><div class="lbl" data-i18n="st.1st_boost">1st boost</div><div class="val" id="out-sbir-peak">—</div></div>
+<div class="sbir-kpi"><div class="lbl" data-i18n="st.delay_t">Delay Δt</div><div class="val" id="out-sbir-dt">—</div></div>
+<div class="sbir-kpi"><div class="lbl" data-i18n="st.sweet_spot_38">Sweet spot (38%)</div><div class="val" id="out-sweet-spot">—</div></div>
+</div>
+<div class="sbir-strip" style="margin-top:0.5rem;">
+<div class="sbir-kpi"><div class="lbl" data-i18n="st.lbir_rear_wall_null">LBIR · Rear wall null</div><div class="val" id="out-lbir-rear">—</div></div>
+<div class="sbir-kpi"><div class="lbl" data-i18n="st.sub_1st_cancellation">Sub · 1st cancellation</div><div class="val" id="out-sub-null">—</div></div>
+<div class="sbir-kpi"><div class="lbl" data-i18n="st.sub_boost_t">Sub · Boost / Δt</div><div class="val" id="out-sub-peak">—</div></div>
+</div>
+</section>
+<section class="drawer-bar">
+<button class="popup-trigger" data-modal-open="modal-modes" type="button">
+<span data-i18n="st.room_modes_up_to_300">Room modes (up to 300 Hz)</span>
+<span class="badge" id="badge-modes">0</span>
+</button>
+<button class="popup-trigger" data-modal-open="modal-alerts" type="button">
+<span data-i18n="st.technical_alerts">Technical alerts</span>
+<span class="badge" id="badge-alerts">0</span>
+</button>
+<button class="popup-trigger" data-modal-open="modal-sbir" type="button">
+<span data-i18n="st.sbir_lbir">SBIR / LBIR</span>
+</button>
+</section>
+</main>
+<div aria-labelledby="title-modes" aria-modal="true" class="modal-backdrop" id="modal-modes" role="dialog">
+<div class="modal-card">
+<div class="modal-head">
+<h3 data-i18n="st.room_modes_up_to_300" id="title-modes">Room modes (up to 300 Hz)</h3>
+<button data-i18n="st.close" data-modal-close="" type="button">Close</button>
+</div>
+<div class="modes-list" id="out-modes"></div>
+</div>
+</div>
+<div aria-labelledby="title-alerts" aria-modal="true" class="modal-backdrop" id="modal-alerts" role="dialog">
+<div class="modal-card">
+<div class="modal-head">
+<h3 data-i18n="st.technical_alerts" id="title-alerts">Technical alerts</h3>
+<button data-i18n="st.close" data-modal-close="" type="button">Close</button>
+</div>
+<div class="alerts-list" id="out-alerts"></div>
+</div>
+</div>
+<div aria-hidden="true" class="modal-backdrop" id="modal-sbir">
+<div class="modal-card" style="max-width:860px;">
+<div class="modal-head">
+<h3 data-i18n="st.sbir_lbir_detail_6_boundaries">SBIR &amp; LBIR detail — 6 boundaries and orders</h3>
+<button data-i18n="st.close" data-modal-close="" type="button">Close</button>
+</div>
+<div class="modal-body" style="display:grid;gap:0.9rem;">
+<div id="out-sbir-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0.65rem;"></div>
+<div>
+<h4 data-i18n="st.the_6_boundaries_perpendicular_dis" style="margin:0 0 0.35rem;font-size:0.92rem;">The 6 boundaries: perpendicular distance (d) and path difference to the ear (ΔL)</h4>
+<div style="overflow:auto;">
+<table style="width:100%;border-collapse:collapse;font-size:0.84rem;">
+<thead>
+<tr>
+<th data-i18n="st.boundary" style="text-align:left;padding:0.35rem;">Boundary</th>
+<th data-i18n="st.dist_d" style="text-align:right;padding:0.35rem;">Dist. d</th>
+<th data-i18n="st.l_ear" style="text-align:right;padding:0.35rem;">ΔL ear</th>
+<th data-i18n="st.null_f_4" style="text-align:right;padding:0.35rem;">Null f (λ/4)</th>
+<th data-i18n="st.3f_null" style="text-align:right;padding:0.35rem;">3f Null</th>
+<th data-i18n="st.boost_c_2d" style="text-align:right;padding:0.35rem;">Boost (c/2d)</th>
+<th data-i18n="st.min_trap" style="text-align:right;padding:0.35rem;">Min Trap</th>
+</tr>
+</thead>
+<tbody id="out-sbir-boundaries-body"></tbody>
+</table>
+</div>
+</div>
+<div>
+<h4 data-i18n="st.cancellation_and_boost_orders_domi" style="margin:0 0 0.35rem;font-size:0.92rem;">Cancellation and boost orders (dominant boundary)</h4>
+<div style="overflow:auto;">
+<table style="width:100%;border-collapse:collapse;font-size:0.84rem;">
+<thead>
+<tr>
+<th data-i18n="st.order" style="text-align:left;padding:0.35rem;">Order</th>
+<th data-i18n="st.cancellation_hz" style="text-align:right;padding:0.35rem;">Cancellation (Hz)</th>
+<th data-i18n="st.boost_hz" style="text-align:right;padding:0.35rem;">Boost (Hz)</th>
+<th data-i18n="st.acoustic_effect" style="text-align:left;padding:0.35rem;">Acoustic effect</th>
+</tr>
+</thead>
+<tbody id="out-sbir-orders-body"></tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script src="../assets/i18n.js"></script>
+  <script src="../assets/i18n-stations.js"></script>
   <script src="../js/waving-bridge.js"></script>
-  <script src="../js/core/acoustics-core.js"></script>
-  <script src="../js/core/room-acoustics.js"></script>
-  <script src="../js/room-station-engine.js"></script>
-  <script src="../js/room-station.js"></script>
+<script src="../js/core/acoustics-core.js"></script>
+<script src="../js/core/room-acoustics.js"></script>
+<script src="../js/room-station-engine.js"></script>
+<script src="../js/room-station.js"></script>
 </body>
 </html>

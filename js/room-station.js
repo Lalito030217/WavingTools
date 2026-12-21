@@ -11,17 +11,22 @@
   if (!bridge || !engine) return;
 
   const STORAGE_KEY = 'wavingtools_session_v1';
+  const I18N = window.WavingI18N;
+  const tr = (key, vars) => (I18N ? I18N.tr(key, vars) : key);
+  // Separador decimal según idioma (es/pt/it usan coma)
+  const decComma = () => ['es', 'pt', 'it'].includes(I18N ? I18N.getLang() : 'en');
+  const decStr = (str) => (decComma() ? String(str).replace('.', ',') : String(str));
   const METERS_PER_FOOT = 0.3048;
 
   const MATERIALS = [
-    { id: 'drywall', alpha: 0.05, label: 'Yeso / Durlock pintado (α ≈ 0,05)' },
-    { id: 'concrete', alpha: 0.03, label: 'Hormigón / Ladrillo visto (α ≈ 0,03)' },
-    { id: 'glass', alpha: 0.04, label: 'Vidrio / Ventanal (α ≈ 0,04)' },
-    { id: 'wood', alpha: 0.10, label: 'Madera / Parquet (α ≈ 0,10)' },
-    { id: 'carpet', alpha: 0.25, label: 'Alfombra / Moqueta (α ≈ 0,25)' },
-    { id: 'act_ceil', alpha: 0.55, label: 'Cielorraso acústico (α ≈ 0,55)' },
-    { id: 'foam_50', alpha: 0.65, label: 'Espuma / Lana 50 mm (α ≈ 0,65)' },
-    { id: 'bass_100', alpha: 0.85, label: 'Absorbente / Trampa 100 mm (α ≈ 0,85)' }
+    { id: 'drywall', alpha: 0.05 },
+    { id: 'concrete', alpha: 0.03 },
+    { id: 'glass', alpha: 0.04 },
+    { id: 'wood', alpha: 0.10 },
+    { id: 'carpet', alpha: 0.25 },
+    { id: 'act_ceil', alpha: 0.55 },
+    { id: 'foam_50', alpha: 0.65 },
+    { id: 'bass_100', alpha: 0.85 }
   ];
 
   const ROOM_TARGETS = {
@@ -149,7 +154,7 @@
   function populateMaterialSelect(selectEl, defaultId) {
     if (!selectEl) return;
     selectEl.innerHTML = MATERIALS.map(
-      (m) => `<option value="${m.id}">${m.label}</option>`
+      (m) => `<option value="${m.id}">${tr('mat.' + m.id)}</option>`
     ).join('');
     selectEl.value = getMaterialById(defaultId).id;
   }
@@ -530,52 +535,52 @@
 
     if (!(length > 0 && width > 0)) {
       els.planMetrics.innerHTML = `
-        <div class="plan-metric-box"><span class="muted">Simetría monitores (L/R)</span><strong>Completá Lx y Ly</strong></div>
-        <div class="plan-metric-box"><span class="muted">Simetría escucha (eje central)</span><strong>—</strong></div>
-        <div class="plan-metric-box"><span class="muted">Distancias reales y alturas</span><strong>—</strong></div>
-        <div class="plan-metric-box"><span class="muted">Triángulo estéreo</span><strong>—</strong></div>
+        <div class="plan-metric-box"><span class="muted">${tr('pm.sym_monitors')}</span><strong>${tr('pm.enter_lx_ly')}</strong></div>
+        <div class="plan-metric-box"><span class="muted">${tr('pm.sym_listener')}</span><strong>—</strong></div>
+        <div class="plan-metric-box"><span class="muted">${tr('pm.distances')}</span><strong>—</strong></div>
+        <div class="plan-metric-box"><span class="muted">${tr('pm.stereo')}</span><strong>—</strong></div>
       `;
       return;
     }
 
     const centerY = width / 2;
 
-    let spkSymText = 'Ingresá Monitor Y';
+    let spkSymText = tr('pm.enter_spk_y');
     if (Number.isFinite(spkY)) {
       const rightDistY = width - spkY;
       const diffLR = Math.abs(rightDistY - spkY);
       spkSymText = diffLR < 0.02
-        ? `Simétrico (Δ ${formatNum(diffLR, 2)} ${unit})`
-        : `Asimetría L/R: ${formatNum(diffLR, 2)} ${unit} (Izq ${formatNum(spkY, 2)} / Der ${formatNum(rightDistY, 2)} ${unit})`;
+        ? tr('pm.symmetric', { d: formatNum(diffLR, 2), u: unit })
+        : tr('pm.asymmetry', { d: formatNum(diffLR, 2), u: unit, l: formatNum(spkY, 2), r: formatNum(rightDistY, 2) });
     }
 
-    let lisSymText = 'Ingresá Oyente Y';
+    let lisSymText = tr('pm.enter_lis_y');
     if (Number.isFinite(lisY)) {
       const dev = lisY - centerY;
-      const side = Math.abs(dev) < 0.02 ? 'Centrado' : dev < 0 ? 'Cargado a Izq.' : 'Cargado a Der.';
-      lisSymText = `${side} (${formatNum(Math.abs(dev), 2)} ${unit} del eje)`;
+      const side = Math.abs(dev) < 0.02 ? tr('pm.centered') : dev < 0 ? tr('pm.shift_left') : tr('pm.shift_right');
+      lisSymText = tr('pm.off_axis', { side, d: formatNum(Math.abs(dev), 2), u: unit });
     }
 
     const items = [];
     if (Number.isFinite(spkX)) {
-      items.push(`Spk X: ${formatNum(spkX, 2)} · fondo: ${formatNum(Math.max(0, length - spkX), 2)} ${unit}`);
+      items.push(tr('pm.spk_x', { x: formatNum(spkX, 2), back: formatNum(Math.max(0, length - spkX), 2), u: unit }));
     }
     if (Number.isFinite(lisX)) {
-      items.push(`Oyente X: ${formatNum(lisX, 2)} ${unit}`);
+      items.push(tr('pm.lis_x', { x: formatNum(lisX, 2), u: unit }));
     }
-    if (Number.isFinite(spkZ)) items.push(`Woofer Z: ${formatNum(spkZ, 2)} ${unit}`);
-    if (Number.isFinite(lisZ)) items.push(`Oído Z: ${formatNum(lisZ, 2)} ${unit}`);
-    if (Number.isFinite(deskHeight)) items.push(`Desk: ${formatNum(deskHeight, 2)} ${unit}`);
-    if (Number.isFinite(height)) items.push(`Techo h: ${formatNum(height, 2)} ${unit}`);
+    if (Number.isFinite(spkZ)) items.push(tr('pm.woofer_z', { x: formatNum(spkZ, 2), u: unit }));
+    if (Number.isFinite(lisZ)) items.push(tr('pm.ear_z', { x: formatNum(lisZ, 2), u: unit }));
+    if (Number.isFinite(deskHeight)) items.push(tr('pm.desk', { x: formatNum(deskHeight, 2), u: unit }));
+    if (Number.isFinite(height)) items.push(tr('pm.ceiling_h', { x: formatNum(height, 2), u: unit }));
     if (subActive) {
       if (Number.isFinite(subX) && Number.isFinite(subY)) {
-        items.push(`Sub (${formatNum(subX, 2)}, ${formatNum(subY, 2)}) ${unit}`);
+        items.push(tr('pm.sub_pos', { x: formatNum(subX, 2), y: formatNum(subY, 2), u: unit }));
       }
       if (Number.isFinite(subDist)) {
-        items.push(`Sub pared: ${formatNum(subDist, 2)} ${unit}`);
+        items.push(tr('pm.sub_wall', { x: formatNum(subDist, 2), u: unit }));
       }
     }
-    const wallsText = items.length ? items.join(' · ') : 'Arrastrá puntos o completá campos';
+    const wallsText = items.length ? items.join(' · ') : tr('pm.drag_hint');
 
     let triText = '—';
     if (Number.isFinite(spkX) && Number.isFinite(spkY) && Number.isFinite(lisX) && Number.isFinite(lisY)) {
@@ -583,14 +588,14 @@
       const dL = Math.hypot(lisX - spkX, lisY - spkY);
       const dR = Math.hypot(lisX - spkX, lisY - rightY);
       const base = Math.abs(rightY - spkY);
-      triText = `L: ${formatNum(dL, 2)} · R: ${formatNum(dR, 2)} · Base: ${formatNum(base, 2)} ${unit}`;
+      triText = tr('pm.triangle', { l: formatNum(dL, 2), r: formatNum(dR, 2), b: formatNum(base, 2), u: unit });
     }
 
     els.planMetrics.innerHTML = `
-      <div class="plan-metric-box"><span class="muted">Simetría monitores (L/R)</span><strong>${spkSymText}</strong></div>
-      <div class="plan-metric-box"><span class="muted">Simetría escucha (eje central)</span><strong>${lisSymText}</strong></div>
-      <div class="plan-metric-box"><span class="muted">Distancias reales y alturas</span><strong>${wallsText}</strong></div>
-      <div class="plan-metric-box"><span class="muted">Triángulo estéreo</span><strong>${triText}</strong></div>
+      <div class="plan-metric-box"><span class="muted">${tr('pm.sym_monitors')}</span><strong>${spkSymText}</strong></div>
+      <div class="plan-metric-box"><span class="muted">${tr('pm.sym_listener')}</span><strong>${lisSymText}</strong></div>
+      <div class="plan-metric-box"><span class="muted">${tr('pm.distances')}</span><strong>${wallsText}</strong></div>
+      <div class="plan-metric-box"><span class="muted">${tr('pm.stereo')}</span><strong>${triText}</strong></div>
     `;
   }
 
@@ -604,7 +609,7 @@
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 12px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Completá Largo (Lx) y Ancho (Ly) para la vista superior.', w / 2, h / 2);
+      ctx.fillText(tr('plan.need_top'), w / 2, h / 2);
       return;
     }
 
@@ -627,8 +632,8 @@
     ctx.fillStyle = '#94a3b8';
     ctx.font = '600 10px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`Frente x = 0`, lay.originX + lay.roomPxW / 2, lay.originY - 10);
-    ctx.fillText(`Fondo x = ${formatNum(g.length, 2)} ${g.unit}`, lay.originX + lay.roomPxW / 2, lay.originY + lay.roomPxH + 15);
+    ctx.fillText(tr('plan.front'), lay.originX + lay.roomPxW / 2, lay.originY - 10);
+    ctx.fillText(tr('plan.back', { x: formatNum(g.length, 2), u: g.unit }), lay.originX + lay.roomPxW / 2, lay.originY + lay.roomPxH + 15);
 
     const hasSpk = Number.isFinite(g.spkX) && Number.isFinite(g.spkY);
     const hasLis = Number.isFinite(g.lisX) && Number.isFinite(g.lisY);
@@ -692,7 +697,7 @@
       ctx.stroke();
       ctx.fillStyle = '#fef3c7';
       ctx.font = '700 10px system-ui, sans-serif';
-      ctx.fillText('OÍDO', ptLis.px, ptLis.py + 18);
+      ctx.fillText(tr('plan.ear'), ptLis.px, ptLis.py + 18);
     }
   }
 
@@ -706,7 +711,7 @@
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 12px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('Completá Largo (Lx) y Alto (Lz) para la vista lateral (0 a h).', w / 2, h / 2);
+      ctx.fillText(tr('plan.need_side'), w / 2, h / 2);
       return;
     }
 
@@ -720,8 +725,8 @@
     ctx.fillStyle = '#94a3b8';
     ctx.font = '600 10px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`Techo y = h (${formatNum(g.height, 2)} ${g.unit})`, lay.originX + lay.roomPxW / 2, topPxY - 10);
-    ctx.fillText(`Piso y = 0 · Frente x = 0 → Fondo x = ${formatNum(g.length, 2)} ${g.unit}`, lay.originX + lay.roomPxW / 2, lay.floorPxY + 15);
+    ctx.fillText(tr('plan.ceiling', { h: formatNum(g.height, 2), u: g.unit }), lay.originX + lay.roomPxW / 2, topPxY - 10);
+    ctx.fillText(tr('plan.floor_front_back', { x: formatNum(g.length, 2), u: g.unit }), lay.originX + lay.roomPxW / 2, lay.floorPxY + 15);
 
     if (Number.isFinite(g.deskHeight) && g.deskHeight > 0 && g.deskHeight < g.height) {
       const deskPy = lay.floorPxY - g.deskHeight * lay.scale;
@@ -766,7 +771,7 @@
       ctx.stroke();
       ctx.fillStyle = '#bbf7d0';
       ctx.font = '700 10px system-ui, sans-serif';
-      ctx.fillText(`OÍDO (${formatNum(g.lisX, 2)}, ${formatNum(g.lisZ, 2)})`, ptLis.px, ptLis.py + 18);
+      ctx.fillText(tr('plan.ear_pos', { x: formatNum(g.lisX, 2), z: formatNum(g.lisZ, 2) }), ptLis.px, ptLis.py + 18);
     }
   }
 
@@ -941,7 +946,7 @@
       }
     });
     ctx.fillStyle = '#cbd5e1';
-    ctx.fillText('Frecuencia (Hz)', padL + plotW / 2, h - 4);
+    ctx.fillText(tr('curve.freq_axis'), padL + plotW / 2, h - 4);
 
     const modeList = Array.isArray(modes) ? modes.filter((m) => m && m.freqHz >= fMin && m.freqHz <= fMax) : [];
 
@@ -1000,7 +1005,7 @@
       ctx.fillStyle = '#94a3b8';
       ctx.textAlign = 'center';
       ctx.font = '12px system-ui, sans-serif';
-      ctx.fillText('Completá sala, monitor y oyente para ver la respuesta de sala.', padL + plotW / 2, padT + plotH / 2);
+      ctx.fillText(tr('curve.need_inputs'), padL + plotW / 2, padT + plotH / 2);
       return;
     }
     const keepInside = (v, max) => Math.min(max - 0.01, Math.max(0.01, v));
@@ -1042,7 +1047,7 @@
       ctx.fillStyle = '#94a3b8';
       ctx.textAlign = 'right';
       ctx.font = '600 10px system-ui, sans-serif';
-      ctx.fillText(`Zoom ${fMin.toFixed(1).replace('.', ',')}–${fMax.toFixed(1).replace('.', ',')} Hz · doble clic: restablecer`, padL + plotW - 4, padT + 11);
+      ctx.fillText(tr('curve.zoom_label', { a: decStr(fMin.toFixed(1)), b: decStr(fMax.toFixed(1)) }), padL + plotW - 4, padT + 11);
       ctx.restore();
     }
 
@@ -1061,7 +1066,7 @@
       ctx.fillStyle = '#e2e8f0';
       ctx.textAlign = 'left';
       ctx.font = '600 10px system-ui, sans-serif';
-      ctx.fillText(`f Schroeder ≈ ${Math.round(fS)} Hz`, xS + 4, padT + 11);
+      ctx.fillText(tr('curve.schroeder_label', { f: Math.round(fS) }), xS + 4, padT + 11);
       ctx.restore();
     }
     if (!rt60Known) {
@@ -1069,7 +1074,7 @@
       ctx.fillStyle = '#fbbf24';
       ctx.textAlign = 'right';
       ctx.font = '600 10px system-ui, sans-serif';
-      ctx.fillText('RT60 supuesto: 0,5 s (definí materiales)', padL + plotW - 4, padT + plotH - 6);
+      ctx.fillText(tr('curve.rt60_assumed'), padL + plotW - 4, padT + plotH - 6);
       ctx.restore();
     }
 
@@ -1100,9 +1105,9 @@
         ctx.font = '600 10px system-ui, sans-serif';
         ctx.textAlign = 'left';
         ctx.fillStyle = '#f59e0b';
-        ctx.fillText('— Monitor + sub', padL + 8, padT + plotH - 22);
+        ctx.fillText(tr('curve.legend_mon_sub'), padL + 8, padT + plotH - 22);
         ctx.fillStyle = 'rgba(245, 158, 11, 0.75)';
-        ctx.fillText('- - Monitor solo', padL + 8, padT + plotH - 8);
+        ctx.fillText(tr('curve.legend_mon_only'), padL + 8, padT + plotH - 8);
         ctx.restore();
       }
     } else if (curveMode === 'modes') {
@@ -1135,36 +1140,36 @@
 
     const wallDefs = [
       {
-        name: 'Front Wall',
+        name: tr('wall.front'),
         d: Number.isFinite(spkX) ? spkX : null,
         img: (hasSpk && hasLis) ? Math.hypot(lisX - (-spkX), lisY - spkY, lisZ - spkZ) : null
       },
       {
-        name: 'Left Wall',
+        name: tr('wall.left'),
         d: Number.isFinite(spkY) ? spkY : null,
         img: (hasSpk && hasLis) ? Math.hypot(lisX - spkX, lisY - (-spkY), lisZ - spkZ) : null
       },
       {
-        name: 'Right Wall',
+        name: tr('wall.right'),
         d: (Number.isFinite(wid) && Number.isFinite(spkY)) ? Math.max(0.01, wid - spkY) : null,
         img: (hasSpk && hasLis && Number.isFinite(wid))
           ? Math.hypot(lisX - spkX, lisY - (2 * wid - spkY), lisZ - spkZ)
           : null
       },
       {
-        name: 'Rear Wall',
+        name: tr('wall.rear'),
         d: (Number.isFinite(len) && Number.isFinite(spkX)) ? Math.max(0.01, len - spkX) : null,
         img: (hasSpk && hasLis && Number.isFinite(len))
           ? Math.hypot(lisX - (2 * len - spkX), lisY - spkY, lisZ - spkZ)
           : null
       },
       {
-        name: 'Floor',
+        name: tr('wall.floor'),
         d: Number.isFinite(spkZ) ? spkZ : null,
         img: (hasSpk && hasLis) ? Math.hypot(lisX - spkX, lisY - spkY, lisZ - (-spkZ)) : null
       },
       {
-        name: 'Ceiling',
+        name: tr('wall.ceiling'),
         d: (Number.isFinite(hei) && Number.isFinite(spkZ)) ? Math.max(0.01, hei - spkZ) : null,
         img: (hasSpk && hasLis && Number.isFinite(hei))
           ? Math.hypot(lisX - spkX, lisY - spkY, lisZ - (2 * hei - spkZ))
@@ -1216,7 +1221,7 @@
     const deltaDom = domRow && domRow.deltaRaw ? domRow.deltaRaw : null;
 
     if (!dDom) {
-      els.sbirOrdersBody.innerHTML = '<tr><td colspan="4" class="muted" style="padding:0.4rem;">Completá geometría y coordenadas para calcular órdenes.</td></tr>';
+      els.sbirOrdersBody.innerHTML = `<tr><td colspan="4" class="muted" style="padding:0.4rem;">${tr('sbir.orders_need')}</td></tr>`;
     } else {
       // Δ exacto de la frontera dominante si hay oyente; si no, Δ = 2d (en eje).
       const dEff = deltaDom || 2 * dDom;
@@ -1226,7 +1231,7 @@
         order: `#${n}`,
         dip: `${((2 * n - 1) * f1).toFixed(1)} Hz`,
         boost: `${(n * b1).toFixed(1)} Hz`,
-        effect: 'Phase cancellation dip & sum peak'
+        effect: tr('sbir.effect')
       }));
       els.sbirOrdersBody.innerHTML = orders.map((o) => `
         <tr style="border-top:1px solid var(--border);">
@@ -1245,7 +1250,7 @@
       const fCrit = Math.min(...validNulls);
       cards.push(`
         <div class="sbir-callout crit">
-          <div><span class="dot"></span><strong>Critical Dip (${fCrit.toFixed(1)} Hz):</strong> Move monitor closer to wall (&lt; ${formatNum(fromMeters(0.4, unit), 2)} ${unit}) or cross over to subwoofer at 80 Hz.</div>
+          <div><span class="dot"></span>${tr('sbir.crit', { f: fCrit.toFixed(1), d: formatNum(fromMeters(0.4, unit), 2), u: unit })}</div>
         </div>
       `);
     }
@@ -1254,11 +1259,11 @@
       const sweetY = wid * 0.5;
       cards.push(`
         <div class="sbir-callout good">
-          <div><span class="dot"></span><strong>Sweet Spot Reference (38% Rule):</strong> 38% room length places listener near ${formatNum(sweetX, 2)} ${unit} from front wall, centered laterally at ${formatNum(sweetY, 2)} ${unit}.</div>
+          <div><span class="dot"></span>${tr('sbir.sweet', { x: formatNum(sweetX, 2), y: formatNum(sweetY, 2), u: unit })}</div>
         </div>
       `);
     }
-    els.sbirCards.innerHTML = cards.join('') || '<div class="muted">Sin avisos con los datos actuales.</div>';
+    els.sbirCards.innerHTML = cards.join('') || `<div class="muted">${tr('sbir.no_cards')}</div>`;
   }
 
   function setChip(id, value, state) {
@@ -1275,40 +1280,40 @@
     if (rt) {
       let st = 'idle';
       if (Number.isFinite(target) && target > 0) st = Math.abs(rt - target) <= 0.1 ? 'ok' : (Math.abs(rt - target) <= 0.25 ? 'warn' : 'bad');
-      setChip('sum-rt60', `${rt.toFixed(2).replace('.', ',')} s${Number.isFinite(target) && target > 0 ? ` (obj. ${target.toFixed(2).replace('.', ',')})` : ''}`, st);
+      setChip('sum-rt60', Number.isFinite(target) && target > 0 ? tr('sum.rt60_obj', { v: decStr(rt.toFixed(2)), t: decStr(target.toFixed(2)) }) : tr('sum.rt60', { v: decStr(rt.toFixed(2)) }), st);
     } else setChip('sum-rt60', '—', 'idle');
 
     setChip('sum-schroeder', evaluation.schroederHz ? `${Math.round(evaluation.schroederHz)} Hz` : '—', 'idle');
     const r = evaluation.ratios;
-    setChip('sum-itu', r ? (r.itu.passes ? 'Cumple ITU' : 'No cumple ITU') : '—', r ? (r.itu.passes ? 'ok' : 'warn') : 'idle');
+    setChip('sum-itu', r ? (r.itu.passes ? tr('sum.itu_ok') : tr('sum.itu_no')) : '—', r ? (r.itu.passes ? 'ok' : 'warn') : 'idle');
     const n1 = primary && primary.nulls ? primary.nulls[0] : null;
     setChip('sum-sbir', n1 != null ? `${n1} Hz` : '—', 'idle');
     const warns = evaluation.alerts.filter((a) => a.severity === 'warning').length;
-    setChip('sum-alerts', evaluation.alerts.length ? `${evaluation.alerts.length}${warns ? ` · ${warns} aviso${warns > 1 ? 's' : ''}` : ''}` : '0', warns ? 'warn' : (evaluation.alerts.length ? 'idle' : 'ok'));
+    setChip('sum-alerts', evaluation.alerts.length ? (warns ? tr(warns > 1 ? 'sum.alerts_warn_many' : 'sum.alerts_warn_one', { n: evaluation.alerts.length, w: warns }) : String(evaluation.alerts.length)) : '0', warns ? 'warn' : (evaluation.alerts.length ? 'idle' : 'ok'));
   }
 
   function renderRoomQuality(evaluation) {
     const dash = '—';
     const r = evaluation.ratios;
-    const num = (v, d = 2) => Number(v).toFixed(d).replace('.', ',');
+    const num = (v, d = 2) => decStr(Number(v).toFixed(d));
     if (els.schroeder) els.schroeder.textContent = evaluation.schroederHz ? `${Math.round(evaluation.schroederHz)} Hz` : dash;
     if (els.modalBw) els.modalBw.textContent = evaluation.modalBandwidthHz ? `${num(evaluation.modalBandwidthHz, 1)} Hz` : dash;
-    if (els.ratioItu) els.ratioItu.textContent = r ? (r.itu.passes ? 'Cumple' : 'No cumple') : dash;
+    if (els.ratioItu) els.ratioItu.textContent = r ? (r.itu.passes ? tr('q.pass') : tr('q.fail')) : dash;
     if (els.ratioNearest) {
       els.ratioNearest.textContent = r
-        ? (r.nearest.distance <= 0.15 ? r.nearest.name : 'Ninguna cercana')
+        ? (r.nearest.distance <= 0.15 ? r.nearest.name : tr('q.none_close'))
         : dash;
     }
-    if (els.bonello) els.bonello.textContent = evaluation.bonello ? (evaluation.bonello.passes ? 'Cumple' : 'No cumple') : dash;
+    if (els.bonello) els.bonello.textContent = evaluation.bonello ? (evaluation.bonello.passes ? tr('q.pass') : tr('q.fail')) : dash;
     if (els.ratioNote) {
       if (!r) {
-        els.ratioNote.textContent = 'Completá Lx, Ly y Lz para evaluar proporciones y reparto modal.';
+        els.ratioNote.textContent = tr('q.need_dims');
       } else {
         const n = r.normalized;
-        const bits = [`Proporción 1 : ${num(n[1])} : ${num(n[2])} (menor : media : mayor).`];
-        if (r.nearest.distance <= 0.15) bits.push(`Parecida a ${r.nearest.name} (${r.nearest.source}), ${r.nearest.ratio.map((v) => num(v)).join(' : ')}.`);
-        bits.push(`ITU-R BS.1116: l/h = ${num(r.itu.lh)} y w/h = ${num(r.itu.wh)}.`);
-        if (evaluation.schroederHz) bits.push('Por debajo de f Schroeder manda el comportamiento modal.');
+        const bits = [tr('q.ratio', { a: num(n[1]), b: num(n[2]) })];
+        if (r.nearest.distance <= 0.15) bits.push(tr('q.similar', { name: r.nearest.name, src: r.nearest.source, ratio: r.nearest.ratio.map((v) => num(v)).join(' : ') }));
+        bits.push(tr('q.itu_lhwh', { lh: num(r.itu.lh), wh: num(r.itu.wh) }));
+        if (evaluation.schroederHz) bits.push(tr('q.modal_rules'));
         els.ratioNote.textContent = bits.join(' ');
       }
     }
@@ -1336,7 +1341,7 @@
     if (els.subNull) {
       els.subNull.textContent = (g.subActive && sbirLive.subWall?.fNullHz != null)
         ? `${sbirLive.subWall.fNullHz} Hz`
-        : (g.subActive ? 'Cargá X/Y/dist' : 'Off');
+        : (g.subActive ? tr('res.sub_load') : tr('res.off'));
     }
     if (els.subPeak) {
       els.subPeak.textContent = (g.subActive && sbirLive.subWall?.fPeakHz != null)
@@ -1378,14 +1383,14 @@
         if (targetVal && sabineVal != null) {
           const diff = sabineVal - targetVal;
           const sign = diff > 0 ? '+' : '';
-          els.targetStatus.textContent = `${formatNum(targetVal, 2)} s (${sign}${formatNum(diff, 2)} s vs Sabine)`;
+          els.targetStatus.textContent = tr('res.target_vs_sabine', { t: formatNum(targetVal, 2), sign, d: formatNum(diff, 2) });
         } else {
           els.targetStatus.textContent = '—';
         }
       }
 
       if (els.rt60Note) {
-        els.rt60Note.textContent = `ᾱ ponderado por área calculado automáticamente (${summary.meanAlpha.toFixed(3)}) sobre ${formatNum(areaDisplay, 1)} ${areaUnit}.`;
+        els.rt60Note.textContent = tr('res.rt60_note', { a: summary.meanAlpha.toFixed(3), area: formatNum(areaDisplay, 1), u: areaUnit });
       }
     } else {
       if (els.volume) els.volume.textContent = '—';
@@ -1396,7 +1401,7 @@
       if (els.eyring) els.eyring.textContent = '—';
       if (els.targetStatus) els.targetStatus.textContent = '—';
       if (els.rt60Note) {
-        els.rt60Note.textContent = 'Completá largo, ancho y alto para calcular áreas, ᾱ ponderado y tiempos RT60.';
+        els.rt60Note.textContent = tr('res.rt60_need');
       }
     }
 
@@ -1405,14 +1410,14 @@
 
     if (els.modes) {
       if (!evaluation.modes.length) {
-        els.modes.innerHTML = '<div class="muted">Completá largo, ancho y alto para listar modos.</div>';
+        els.modes.innerHTML = `<div class="muted">${tr('res.modes_need')}</div>`;
       } else {
         els.modes.innerHTML = evaluation.modes
           .slice(0, 15)
           .map(
             (m) => `
             <div class="mode-item">
-              <strong>${m.freqHz} Hz</strong> — Modo ${m.label} <span class="muted">(${m.type})</span>
+              <strong>${m.freqHz} Hz</strong> — ${tr('res.mode_item', { label: m.label })} <span class="muted">(${tr('res.type_' + m.type)})</span>
             </div>
           `
           )
@@ -1422,7 +1427,7 @@
 
     if (els.alerts) {
       if (!evaluation.alerts.length) {
-        els.alerts.innerHTML = '<div class="muted">Sin alertas activas con los datos actuales.</div>';
+        els.alerts.innerHTML = `<div class="muted">${tr('res.no_alerts')}</div>`;
       } else {
         els.alerts.innerHTML = evaluation.alerts
           .map(
@@ -1686,6 +1691,16 @@ document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
     hydrateFromBridge();
     bindEvents();
     evaluateCurrent();
+
+    // Al cambiar de idioma: reescribir las listas generadas por JS y volver a calcular los textos
+    window.addEventListener('waving:langchange', () => {
+      [els.wallsMat, els.ceilMat, els.floorMat].forEach((sel) => {
+        if (!sel) return;
+        const keep = sel.value;
+        populateMaterialSelect(sel, keep);
+      });
+      evaluateCurrent();
+    });
   }
 
   if (document.readyState === 'loading') {

@@ -5,6 +5,9 @@
 (function (window, document) {
   'use strict';
 
+  const I18N = window.WavingI18N;
+  const tr = (key, vars) => (I18N ? I18N.tr(key, vars) : key);
+
   const bridge = window.WavingBridge;
   if (!bridge) return;
 
@@ -21,7 +24,7 @@
 
   function renderAlertsHtml(alerts = []) {
     if (!alerts.length) {
-      return '<div class="muted">Sin alertas técnicas activas.</div>';
+      return `<div class="muted">${tr('rep.no_alerts')}</div>`;
     }
     return `
       <div class="alerts-list">
@@ -46,7 +49,7 @@
       room.length || room.width || room.height || room.dFront || room.dSide || room.dFloorCeil;
 
     if (!engine || !hasRoomData) {
-      els.roomBody.innerHTML = '<div class="muted">Sin datos cargados en Acústica de Sala.</div>';
+      els.roomBody.innerHTML = `<div class="muted">${tr('rep.no_room')}</div>`;
       return;
     }
 
@@ -58,12 +61,12 @@
 
     els.roomBody.innerHTML = `
       <div class="kpi-row">
-        <div class="kpi">Vel. sonido: <strong>${res.speedOfSound} ${res.unit === 'ft' ? 'ft/s' : 'm/s'}</strong></div>
-        <div class="kpi">RT60 Sabine: <strong>${sabine}</strong></div>
-        <div class="kpi">RT60 Eyring: <strong>${eyring}</strong></div>
-        <div class="kpi">Modos detectados: <strong>${res.modes.length}</strong></div>
+        <div class="kpi">${tr('rep.speed')} <strong>${res.speedOfSound} ${res.unit === 'ft' ? 'ft/s' : 'm/s'}</strong></div>
+        <div class="kpi">${tr('rep.sabine')} <strong>${sabine}</strong></div>
+        <div class="kpi">${tr('rep.eyring')} <strong>${eyring}</strong></div>
+        <div class="kpi">${tr('rep.modes_found')} <strong>${res.modes.length}</strong></div>
       </div>
-      <div class="muted">Primeros modos: ${topModes}</div>
+      <div class="muted">${tr('rep.first_modes')} ${topModes}</div>
       ${renderAlertsHtml(res.alerts)}
     `;
   }
@@ -75,7 +78,7 @@
       tw.bpm || tw.freqHz || tw.deltaDist || tw.d1SourceMic || tw.d2MicSpacing;
 
     if (!engine || !hasTwData) {
-      els.twBody.innerHTML = '<div class="muted">Sin datos cargados en Tiempo, Onda y Fase.</div>';
+      els.twBody.innerHTML = `<div class="muted">${tr('rep.no_tw')}</div>`;
       return;
     }
 
@@ -90,9 +93,9 @@
 
     els.twBody.innerHTML = `
       <div class="kpi-row">
-        <div class="kpi">Delay: <strong>${delayStr}</strong></div>
-        <div class="kpi">Longitud de onda: <strong>${lambdaStr}</strong></div>
-        <div class="kpi">Fase Δφ: <strong>${phaseStr}</strong></div>
+        <div class="kpi">${tr('rep.delay')} <strong>${delayStr}</strong></div>
+        <div class="kpi">${tr('rep.wavelength')} <strong>${lambdaStr}</strong></div>
+        <div class="kpi">${tr('rep.phase')} <strong>${phaseStr}</strong></div>
       </div>
       ${renderAlertsHtml(res.alerts)}
     `;
@@ -104,7 +107,7 @@
     const hasScData = sc.cableLength || sc.gaugeAwg || sc.areaMm2;
 
     if (!engine || !hasScData) {
-      els.scBody.innerHTML = '<div class="muted">Sin datos cargados en Cadena de Señal y Potencia.</div>';
+      els.scBody.innerHTML = `<div class="muted">${tr('rep.no_sc')}</div>`;
       return;
     }
 
@@ -115,9 +118,9 @@
 
     els.scBody.innerHTML = `
       <div class="kpi-row">
-        <div class="kpi">Resistencia cable: <strong>${rStr}</strong></div>
-        <div class="kpi">Pérdida: <strong>${lossStr}</strong></div>
-        <div class="kpi">DF efectivo: <strong>${dfStr}</strong></div>
+        <div class="kpi">${tr('rep.cable_res')} <strong>${rStr}</strong></div>
+        <div class="kpi">${tr('rep.loss')} <strong>${lossStr}</strong></div>
+        <div class="kpi">${tr('rep.df')} <strong>${dfStr}</strong></div>
       </div>
       ${renderAlertsHtml(res.alerts)}
     `;
@@ -129,7 +132,7 @@
 
     els.projectName.value = meta.projectName || '';
     els.notes.value = meta.notes || '';
-    els.metaSummary.textContent = `Unidad: ${meta.unit || 'm'} · Temp: ${meta.tempC ?? 20} °C · Sample Rate: ${meta.sampleRate || 48000} Hz`;
+    els.metaSummary.textContent = tr('rep.meta', { u: meta.unit || 'm', t: meta.tempC ?? 20, sr: meta.sampleRate || 48000 });
 
     renderRoomBlock(state);
     renderTimeWaveBlock(state);
@@ -148,4 +151,5 @@
   els.btnPrint.addEventListener('click', () => window.print());
 
   document.addEventListener('DOMContentLoaded', renderReport);
+  window.addEventListener('waving:langchange', renderReport);
 })(window, document);

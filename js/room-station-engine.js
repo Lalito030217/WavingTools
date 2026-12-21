@@ -16,6 +16,11 @@
     throw new Error('WavingRoom no está cargado: incluí js/core/room-acoustics.js antes de room-station-engine.js');
   }
 
+  const I18N = window.WavingI18N;
+  const tr = (key, vars) => (I18N ? I18N.tr(key, vars) : key);
+  const boundaryName = (id) => (I18N && I18N.t('bnd.' + id) !== 'bnd.' + id ? I18N.t('bnd.' + id) : id);
+  const pairName = (pair) => tr('pair.' + String(pair).replace('/', '_'));
+
   const METERS_PER_FOOT = core.METERS_PER_FOOT;
   const toMeters = (value, unit) => core.toMeters(value, unit);
   const fromMeters = (meters, unit) => core.fromMeters(meters, unit);
@@ -241,8 +246,8 @@
       alerts.push({
         id: 'modal-cluster',
         severity: 'warning',
-        title: `Agrupamiento modal cerca de ${c.centerHz} Hz`,
-        detail: `${c.count} modos (${c.modes.join(', ')}) caen dentro de una franja estrecha y pueden generar picos de graves irregulares.`
+        title: tr('alert.cluster.title', { f: c.centerHz }),
+        detail: tr('alert.cluster.detail', { n: c.count, modes: c.modes.join(', ') })
       });
     });
 
@@ -251,8 +256,8 @@
       alerts.push({
         id: 'schroeder-frequency',
         severity: 'info',
-        title: `Frecuencia de Schroeder ≈ ${schroederHz.toFixed(0)} Hz`,
-        detail: `Por debajo de ${schroederHz.toFixed(0)} Hz el campo es modal (cada modo se oye por separado; ancho de banda modal ≈ ${modalBandwidthHz.toFixed(1)} Hz) y los valores de RT60 Sabine/Eyring no son representativos: ahí conviene tratar con trampas de graves y ubicar monitor y oyente con la curva modal. Por encima rige el modelo estadístico.`
+        title: tr('alert.schroeder.title', { f: schroederHz.toFixed(0) }),
+        detail: tr('alert.schroeder.detail', { f: schroederHz.toFixed(0), bw: modalBandwidthHz.toFixed(1) })
       });
     }
 
@@ -260,30 +265,30 @@
     if (ratios) {
       if (!ratios.itu.passes) {
         const why = [];
-        if (!ratios.itu.lowerOk) why.push('l/h < 1,1·w/h (largo y ancho demasiado parecidos)');
-        if (!ratios.itu.upperOk) why.push('l/h > 4,5·w/h − 4');
-        if (!ratios.itu.capsOk) why.push('l/h o w/h ≥ 3');
+        if (!ratios.itu.lowerOk) why.push(tr('alert.itu.why_lower'));
+        if (!ratios.itu.upperOk) why.push(tr('alert.itu.why_upper'));
+        if (!ratios.itu.capsOk) why.push(tr('alert.itu.why_caps'));
         alerts.push({
           id: 'ratio-itu',
           severity: 'info',
-          title: 'Proporciones fuera del criterio ITU-R BS.1116 / EBU',
-          detail: `l/h = ${ratios.itu.lh.toFixed(2)} y w/h = ${ratios.itu.wh.toFixed(2)}: ${why.join('; ')}. Es una guía para salas de escucha crítica, no una prohibición.`
+          title: tr('alert.itu.title'),
+          detail: tr('alert.itu.detail', { lh: ratios.itu.lh.toFixed(2), wh: ratios.itu.wh.toFixed(2), why: why.join('; ') })
         });
       }
       ratios.integerMultiples.forEach((r) => {
         alerts.push({
           id: 'ratio-integer-multiple',
           severity: 'warning',
-          title: `Dimensiones en relación ${r.multiple}:1 (${r.pair} ≈ ${r.ratio.toFixed(2)})`,
-          detail: 'Los modos axiales de ambas dimensiones coinciden en frecuencia y se refuerzan: genera picos fuertes y huecos marcados en graves. Cambiar una dimensión unos 10–15 % lo evita.'
+          title: tr('alert.multiple.title', { m: r.multiple, pair: pairName(r.pair), r: r.ratio.toFixed(2) }),
+          detail: tr('alert.multiple.detail')
         });
       });
       ratios.nearEqual.forEach((r) => {
         alerts.push({
           id: 'ratio-near-equal',
           severity: 'warning',
-          title: `Dimensiones casi iguales (${r.pair} ≈ ${r.ratio.toFixed(2)})`,
-          detail: 'Dos dimensiones casi idénticas hacen coincidir sus modos propios. Es el caso extremo del cubo, el peor reparto modal.'
+          title: tr('alert.near_equal.title', { pair: pairName(r.pair), r: r.ratio.toFixed(2) }),
+          detail: tr('alert.near_equal.detail')
         });
       });
     }
@@ -293,17 +298,17 @@
       const parts = [];
       if (bonello.decreases.length) {
         const d = bonello.decreases[0];
-        parts.push(`la cantidad de modos baja entre las bandas de ${d.fromHz} Hz (${d.fromCount}) y ${d.toHz} Hz (${d.toCount})`);
+        parts.push(tr('alert.bonello.decrease', { a: d.fromHz, ac: d.fromCount, b: d.toHz, bc: d.toCount }));
       }
       if (bonello.coincidences.length) {
         const c0 = bonello.coincidences[0];
-        parts.push(`hay modos axiales coincidentes en la banda de ${c0.bandHz} Hz (${c0.a.freqHz.toFixed(1)} y ${c0.b.freqHz.toFixed(1)} Hz)`);
+        parts.push(tr('alert.bonello.coincide', { band: c0.bandHz, a: c0.a.freqHz.toFixed(1), b: c0.b.freqHz.toFixed(1) }));
       }
       alerts.push({
         id: 'bonello',
         severity: 'info',
-        title: 'No cumple el criterio de Bonello',
-        detail: `Reparto modal irregular: ${parts.join('; ')}. Indicador orientativo del reparto de modos por tercio de octava.`
+        title: tr('alert.bonello.title'),
+        detail: tr('alert.bonello.detail', { parts: parts.join('; ') })
       });
     }
 
@@ -313,8 +318,8 @@
         alerts.push({
           id: 'sbir-critical-null',
           severity: 'warning',
-          title: `Cancelación SBIR principal en ${b.primaryNullHz} Hz (${b.boundary})`,
-          detail: `Con distancia de ${fromMeters(b.distanceM, unit)?.toFixed(2)} ${unit} (Δd = ${fromMeters(b.deltaDM, unit)?.toFixed(2)} ${unit}, retardo ${b.delayMs} ms), se produce un valle pronunciado por interferencia de frontera.`
+          title: tr('alert.sbir.title', { f: b.primaryNullHz, b: boundaryName(b.boundary) }),
+          detail: tr('alert.sbir.detail', { d: fromMeters(b.distanceM, unit)?.toFixed(2), u: unit, dd: fromMeters(b.deltaDM, unit)?.toFixed(2), ms: b.delayMs })
         });
       }
     });
@@ -324,8 +329,8 @@
       alerts.push({
         id: 'mode-sbir-collision',
         severity: 'info',
-        title: `Cruce modo ${col.modeLabel} (${col.modeHz} Hz) y valle SBIR (${col.nullHz} Hz)`,
-        detail: `La frontera "${col.boundary}" interactúa cerca de un modo axial, haciendo que la respuesta en graves cambie notablemente al mover el monitor o el punto de escucha.`
+        title: tr('alert.collision.title', { mode: col.modeLabel, mhz: col.modeHz, nhz: col.nullHz }),
+        detail: tr('alert.collision.detail', { b: boundaryName(col.boundary) })
       });
     });
 
@@ -336,8 +341,8 @@
         alerts.push({
           id: 'sabine-eyring-spread',
           severity: 'info',
-          title: 'Sabine sobreestima el RT60 frente a Eyring',
-          detail: `RT60 Sabine: ${rt60.sabineSec} s vs. Eyring: ${rt60.eyringSec} s (${diffPct.toFixed(0)}% de diferencia). Con absorción media ${rt60.meanAlpha}, Eyring resulta más representativo.`
+          title: tr('alert.sabine.title'),
+          detail: tr('alert.sabine.detail', { s: rt60.sabineSec, e: rt60.eyringSec, p: diffPct.toFixed(0), a: rt60.meanAlpha })
         });
       }
     }
