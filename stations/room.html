@@ -520,7 +520,6 @@
         <span>Modos propios (hasta 300 Hz)</span>
         <span class="badge" id="badge-modes">0</span>
       </button>
-      <button type="button" class="popup-trigger" data-modal-open="modal-alerts">
         <span>Alertas técnicas</span>
         <span class="badge" id="badge-alerts">0</span>
       </button>
@@ -536,7 +535,7 @@
       <div id="out-modes" class="modes-list"></div>
     </div>
   </div>
-
+  <button type="button" class="btn-modal" data-modal-open="modal-sbir">SBIR / LBIR</button>
   <div id="modal-alerts" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-alerts">
     <div class="modal-card">
       <div class="modal-head">
@@ -551,7 +550,8 @@
     <div class="modal-card" style="max-width:860px;">
       <div class="modal-head">
         <h3>Detalle SBIR &amp; LBIR — 6 fronteras y órdenes</h3>
-        <button type="button" data-modal-open="modal-sbir">SBIR / LBIR</button>
+        <button type="button" data-modal-close>Cerrar</button>
+        
         
       </div>
       <div class="modal-body" style="display:grid;gap:0.9rem;">
