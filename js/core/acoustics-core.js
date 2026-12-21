@@ -1,5 +1,4 @@
-mkdir -p /home/claude/WavingTools/js/core /home/claude/WavingTools/tests && cat > /home/claude/WavingTools/js/core/acoustics-core.js <<'EOF'
-/**
+
  * WavingTools - Núcleo de física compartido (sin DOM, sin estado).
  *
  * Única fuente de verdad para: velocidad del sonido, conversión de unidades,
