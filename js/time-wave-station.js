@@ -5,6 +5,9 @@
 (function (window, document) {
   'use strict';
 
+  const I18N = window.WavingI18N;
+  const tr = (key, vars) => (I18N ? I18N.tr(key, vars) : key);
+
   const bridge = window.WavingBridge;
   const engine = window.TimeWaveStationEngine;
 
@@ -113,12 +116,12 @@
       els.delayMs.textContent = `${evaluation.tempo.delayMs} ms`;
       els.samples.textContent = `${evaluation.tempo.samples} spl`;
       els.tempoHz.textContent = `${evaluation.tempo.freqHz} Hz`;
-      els.tempoNote.textContent = `Negra (${evaluation.tempo.bpm} BPM): ${evaluation.tempo.quarterMs} ms a ${evaluation.tempo.sampleRate} Hz.`;
+      els.tempoNote.textContent = tr('tw.tempo_note', { bpm: evaluation.tempo.bpm, ms: evaluation.tempo.quarterMs, sr: evaluation.tempo.sampleRate });
     } else {
       els.delayMs.textContent = '—';
       els.samples.textContent = '—';
       els.tempoHz.textContent = '—';
-      els.tempoNote.textContent = 'Ingresá un BPM válido para calcular tiempos y muestras.';
+      els.tempoNote.textContent = tr('tw.tempo_need');
     }
 
     // Longitud de onda
@@ -145,16 +148,16 @@
     if (evaluation.micRule) {
       const minStr = fromMetersDisplay(evaluation.micRule.minRecommendedM, unit, 2);
       const statusText = evaluation.micRule.passes
-        ? `Cumple regla 3:1 (${evaluation.micRule.ratio}:1 — mínimo ${minStr}).`
-        : `No cumple 3:1 (${evaluation.micRule.ratio}:1 — mínimo recomendado ${minStr}).`;
-      els.micRule.innerHTML = `<strong>Regla 3:1:</strong> ${statusText}`;
+        ? tr('tw.rule_pass', { r: evaluation.micRule.ratio, min: minStr })
+        : tr('tw.rule_fail', { r: evaluation.micRule.ratio, min: minStr });
+      els.micRule.innerHTML = `<strong>${tr('tw.rule_label')}</strong> ${statusText}`;
     } else {
-      els.micRule.innerHTML = '<span class="muted">Regla 3:1: completá d1 y d2 para evaluar.</span>';
+      els.micRule.innerHTML = `<span class="muted">${tr('tw.rule_need')}</span>`;
     }
 
     // Alertas
     if (!evaluation.alerts.length) {
-      els.alerts.innerHTML = '<div class="muted">Sin alertas activas con los datos actuales.</div>';
+      els.alerts.innerHTML = `<div class="muted">${tr('common.no_alerts')}</div>`;
     } else {
       els.alerts.innerHTML = evaluation.alerts
         .map(
@@ -218,4 +221,7 @@
     bindEvents();
     recalculateAndRender();
   });
+
+  // Al cambiar de idioma se vuelven a generar los textos calculados
+  window.addEventListener('waving:langchange', recalculateAndRender);
 })(window, document);

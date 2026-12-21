@@ -5,6 +5,9 @@
 (function (window, document) {
   'use strict';
 
+  const I18N = window.WavingI18N;
+  const tr = (key, vars) => (I18N ? I18N.tr(key, vars) : key);
+
   const bridge = window.WavingBridge;
   const engine = window.SignalChainStationEngine;
 
@@ -103,11 +106,11 @@
     if (cable) {
       els.gaugeEquiv.value = `AWG ~${cable.awgApprox} / ${cable.areaMm2} mm²`;
       els.resOhm.textContent = `${cable.resistanceOhm} ohm`;
-      els.scNote.textContent = `Recorrido ida y vuelta: ${cable.roundTripLengthM} m (${cable.material}) a ${evaluation.tempC} °C.`;
+      els.scNote.textContent = tr('sc.round_trip', { l: cable.roundTripLengthM, mat: cable.material, t: evaluation.tempC });
     } else {
       els.gaugeEquiv.value = '—';
       els.resOhm.textContent = '—';
-      els.scNote.textContent = 'Completá longitud y calibre (AWG o mm²) para evaluar.';
+      els.scNote.textContent = tr('sc.need');
     }
 
     if (metrics) {
@@ -125,7 +128,7 @@
     }
 
     if (!alerts.length) {
-      els.alerts.innerHTML = '<div class="muted">Sin alertas activas con los datos actuales.</div>';
+      els.alerts.innerHTML = `<div class="muted">${tr('common.no_alerts')}</div>`;
     } else {
       els.alerts.innerHTML = alerts
         .map(
@@ -183,4 +186,7 @@
     bindEvents();
     recalculateAndRender();
   });
+
+  // Al cambiar de idioma se vuelven a generar los textos calculados
+  window.addEventListener('waving:langchange', recalculateAndRender);
 })(window, document);

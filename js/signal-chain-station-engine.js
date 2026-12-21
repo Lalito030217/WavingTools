@@ -6,6 +6,9 @@
 (function (window) {
   'use strict';
 
+  const I18N = window.WavingI18N;
+  const tr = (key, vars) => (I18N ? I18N.tr(key, vars) : key);
+
   const METERS_PER_FOOT = 0.3048;
 
   // Resistividad eléctrica aproximada a 20 °C en ohm * metro
@@ -160,8 +163,8 @@
       alerts.push({
         id: 'cable-level-loss',
         severity: 'warning',
-        title: `Pérdida de nivel de ${metrics.lossDb} dB (${metrics.loadPowerLossPct}% en carga)`,
-        detail: `La resistencia del cable (${metrics.resistanceOhm} ohm) supera el umbral de 0.5 dB para ${metrics.loadOhm} ohm. Conviene usar mayor sección o acortar el tramo.`
+        title: tr('sc.alert.loss.title', { db: metrics.lossDb, pct: metrics.loadPowerLossPct }),
+        detail: tr('sc.alert.loss.detail', { r: metrics.resistanceOhm, load: metrics.loadOhm })
       });
     }
 
@@ -170,8 +173,8 @@
       alerts.push({
         id: 'low-effective-df',
         severity: 'warning',
-        title: `Damping Factor efectivo bajo (${metrics.effectiveDf})`,
-        detail: `El cable limita el control eléctrico sobre el parlante (nominal ${metrics.ampDfNominal} a 8 ohm), algo más crítico en subgraves o cargas de baja impedancia.`
+        title: tr('sc.alert.df.title', { df: metrics.effectiveDf }),
+        detail: tr('sc.alert.df.detail', { nom: metrics.ampDfNominal })
       });
     }
 
@@ -180,8 +183,8 @@
       alerts.push({
         id: 'cca-conductor-warning',
         severity: 'info',
-        title: 'Conductor CCA (aluminio bañado en cobre)',
-        detail: 'Tiene mayor resistividad que OFC para igual sección y menor robustez mecánica en borneras o tiradas exigidas.'
+        title: tr('sc.alert.cca.title'),
+        detail: tr('sc.alert.cca.detail')
       });
     }
 
@@ -190,8 +193,8 @@
       alerts.push({
         id: 'low-impedance-load',
         severity: 'info',
-        title: `Carga de baja impedancia (${loadOhm} ohm)`,
-        detail: 'Con impedancias bajas, la resistencia del cable y de las conexiones pesa proporcionalmente más sobre la potencia y el amortiguamiento.'
+        title: tr('sc.alert.low_z.title', { z: loadOhm }),
+        detail: tr('sc.alert.low_z.detail')
       });
     }
 

@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="es">
+
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Informe Global — WavingTools</title>
-  <style>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title data-i18n="st.global_report_wavingtools">Global Report — WavingTools</title>
+<style>
     :root {
       --bg: #0f172a;
       --panel: #1e293b;
@@ -163,54 +164,96 @@
         color: #0369a1;
       }
     }
-  </style>
+  
+    /* Selector de idioma (igual al del home) */
+    .lang-switcher { display: inline-flex; align-items: center; gap: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 4px; }
+    .lang-btn { display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; padding: 4px 6px; border-radius: 7px; cursor: pointer; opacity: 0.65; min-height: 0; }
+    .lang-btn:hover { opacity: 1; background: rgba(148,163,184,0.1); border-color: transparent; }
+    .lang-btn.active { opacity: 1; background: rgba(56,189,248,0.18); box-shadow: 0 0 0 1px rgba(56,189,248,0.45); }
+    .flag-svg { width: 20px; height: 14px; border-radius: 2px; display: block; }
+</style>
 </head>
 <body>
-  <main class="container">
-    <header class="topbar">
-      <div>
-        <h1>Informe Global Técnico</h1>
-        <p id="report-meta-summary">Sesión WavingTools</p>
-      </div>
-      <div class="actions">
-        <button id="btn-refresh-report" type="button">Actualizar datos</button>
-        <button id="btn-print-report" class="primary" type="button">Imprimir / Guardar PDF</button>
-      </div>
-    </header>
-
-    <section class="meta-card">
-      <div class="meta-grid">
-        <label>Proyecto / Sala / Sesión
-          <input id="rep-project-name" type="text" placeholder="Ej. Control Room A - Mezcla" />
-        </label>
-        <label>Notas técnicas de sesión
-          <textarea id="rep-notes" rows="2" placeholder="Observaciones generales, mediciones o cambios..."></textarea>
-        </label>
-      </div>
-    </section>
-
-    <section class="section-card" id="block-room">
-      <h2>1. Acústica de Sala</h2>
-      <div id="rep-room-body" class="muted">Sin datos cargados en Acústica de Sala.</div>
-    </section>
-
-    <section class="section-card" id="block-time-wave">
-      <h2>2. Tiempo, Onda y Fase</h2>
-      <div id="rep-tw-body" class="muted">Sin datos cargados en Tiempo, Onda y Fase.</div>
-    </section>
-
-    <section class="section-card" id="block-signal-chain">
-      <h2>3. Cadena de Señal y Potencia</h2>
-      <div id="rep-sc-body" class="muted">Sin datos cargados en Cadena de Señal y Potencia.</div>
-    </section>
-  </main>
-
+<main class="container">
+<header class="topbar"><div aria-label="Language selector" class="lang-switcher" role="group">
+<button aria-label="English" class="lang-btn active" data-lang="en" title="English" type="button">
+<svg aria-hidden="true" class="flag-svg" viewbox="0 0 24 16">
+<rect fill="#1e3a8a" height="16" width="24"></rect>
+<path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#ffffff" stroke-width="1.3"></path>
+<rect fill="#1e3a8a" height="9" width="11"></rect>
+<circle cx="3.5" cy="3" fill="#ffffff" r="0.8"></circle>
+<circle cx="7.5" cy="3" fill="#ffffff" r="0.8"></circle>
+<circle cx="5.5" cy="6" fill="#ffffff" r="0.8"></circle>
+</svg>
+</button>
+<button aria-label="Español" class="lang-btn" data-lang="es" title="Español" type="button">
+<svg aria-hidden="true" class="flag-svg" viewbox="0 0 24 16">
+<rect fill="#dc2626" height="4" width="24" y="0"></rect>
+<rect fill="#facc15" height="8" width="24" y="4"></rect>
+<rect fill="#dc2626" height="4" width="24" y="12"></rect>
+</svg>
+</button>
+<button aria-label="Português" class="lang-btn" data-lang="pt" title="Português" type="button">
+<svg aria-hidden="true" class="flag-svg" viewbox="0 0 24 16">
+<rect fill="#16a34a" height="16" width="24"></rect>
+<polygon fill="#facc15" points="12,2 21,8 12,14 3,8"></polygon>
+<circle cx="12" cy="8" fill="#1d4ed8" r="3.4"></circle>
+</svg>
+</button>
+<button aria-label="Italiano" class="lang-btn" data-lang="it" title="Italiano" type="button">
+<svg aria-hidden="true" class="flag-svg" viewbox="0 0 24 16">
+<rect fill="#16a34a" height="16" width="8" x="0"></rect>
+<rect fill="#ffffff" height="16" width="8" x="8"></rect>
+<rect fill="#dc2626" height="16" width="8" x="16"></rect>
+</svg>
+</button>
+<button aria-label="日本語" class="lang-btn" data-lang="ja" title="日本語" type="button">
+<svg aria-hidden="true" class="flag-svg" viewbox="0 0 24 16">
+<rect fill="#ffffff" height="16" width="24"></rect>
+<circle cx="12" cy="8" fill="#dc2626" r="4.2"></circle>
+</svg>
+</button>
+</div>
+<div>
+<h1 data-i18n="st.global_technical_report">Global Technical Report</h1>
+<p data-i18n="st.wavingtools_session" id="report-meta-summary">WavingTools Session</p>
+</div>
+<div class="actions">
+<button data-i18n="st.refresh_data" id="btn-refresh-report" type="button">Refresh data</button>
+<button class="primary" data-i18n="st.print_save_pdf" id="btn-print-report" type="button">Print / Save PDF</button>
+</div>
+</header>
+<section class="meta-card">
+<div class="meta-grid">
+<label><span data-i18n="st.project_room_session">Project / Room / Session</span>
+          <input data-i18n-attr="placeholder:st.eg_control_room_a_mix" id="rep-project-name" placeholder="E.g. Control Room A - Mix" type="text"/>
+</label>
+<label><span data-i18n="st.session_technical_notes">Session technical notes</span>
+          <textarea data-i18n-attr="placeholder:st.general_observations_measurements" id="rep-notes" placeholder="General observations, measurements or changes..." rows="2"></textarea>
+</label>
+</div>
+</section>
+<section class="section-card" id="block-room">
+<h2 data-i18n="st.1_room_acoustics">1. Room Acoustics</h2>
+<div class="muted" data-i18n="st.no_data_loaded_in_room" id="rep-room-body">No data loaded in Room Acoustics.</div>
+</section>
+<section class="section-card" id="block-time-wave">
+<h2 data-i18n="st.2_time_wave_phase">2. Time, Wave &amp; Phase</h2>
+<div class="muted" data-i18n="st.no_data_loaded_in_time" id="rep-tw-body">No data loaded in Time, Wave &amp; Phase.</div>
+</section>
+<section class="section-card" id="block-signal-chain">
+<h2 data-i18n="st.3_signal_chain_power">3. Signal Chain &amp; Power</h2>
+<div class="muted" data-i18n="st.no_data_loaded_in_signal" id="rep-sc-body">No data loaded in Signal Chain &amp; Power.</div>
+</section>
+</main>
+<script src="../assets/i18n.js"></script>
+  <script src="../assets/i18n-stations.js"></script>
   <script src="../js/waving-bridge.js"></script>
-  <script src="../js/core/acoustics-core.js"></script>
-  <script src="../js/core/room-acoustics.js"></script>
-  <script src="../js/room-station-engine.js"></script>
-  <script src="../js/time-wave-station-engine.js"></script>
-  <script src="../js/signal-chain-station-engine.js"></script>
-  <script src="../js/global-report.js"></script>
+<script src="../js/core/acoustics-core.js"></script>
+<script src="../js/core/room-acoustics.js"></script>
+<script src="../js/room-station-engine.js"></script>
+<script src="../js/time-wave-station-engine.js"></script>
+<script src="../js/signal-chain-station-engine.js"></script>
+<script src="../js/global-report.js"></script>
 </body>
 </html>
