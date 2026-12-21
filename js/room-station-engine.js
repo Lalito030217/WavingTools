@@ -6,22 +6,17 @@
 (function (window) {
   'use strict';
 
-  const METERS_PER_FOOT = 0.3048;
-
-  function toMeters(value, unit) {
-    const n = Number(value);
-    if (!Number.isFinite(n) || n <= 0) return null;
-    return unit === 'ft' ? n * METERS_PER_FOOT : n;
+  const core = window.WavingCore;
+  if (!core) {
+    throw new Error('WavingCore no está cargado: incluí js/core/acoustics-core.js antes de room-station-engine.js');
   }
 
-  function fromMeters(meters, unit) {
-    if (!Number.isFinite(meters)) return null;
-    return unit === 'ft' ? meters / METERS_PER_FOOT : meters;
-  }
+  const METERS_PER_FOOT = core.METERS_PER_FOOT;
+  const toMeters = (value, unit) => core.toMeters(value, unit);
+  const fromMeters = (meters, unit) => core.fromMeters(meters, unit);
 
   function speedOfSound(tempC, unit = 'm') {
-    const t = Number.isFinite(Number(tempC)) ? Number(tempC) : 20;
-    const cMps = 331.3 + 0.606 * t;
+    const cMps = core.speedOfSound(tempC);
     return unit === 'ft' ? cMps / METERS_PER_FOOT : cMps;
   }
 
@@ -116,36 +111,31 @@
   }
 
   /**
-   * 3. SBIR (Speaker Boundary Interference) para una frontera a distancia dM (en metros).
-   * Path difference aproximada para incidencia normal/cercana: deltaD = 2 * dM.
-   * Cancelaciones (valles): f_null = c / (4 * dM) * (2k - 1)
-   * Refuerzos (picos): f_peak = c / (2 * dM) * k
+   * 3. SBIR (Speaker Boundary Interference) para una frontera.
+   * Si se conoce la diferencia de camino exacta (monitor + oyente, método de fuentes imagen)
+   * se pasa en opts.deltaM. Si no, se asume incidencia normal: Δ = 2d (aproximación en eje).
+   * Cancelaciones: f_null = (2k-1)·c / (2Δ)     Refuerzos: f_peak = k·c / Δ
    */
-  function computeBoundarySBIR(boundaryName, dM, cMps, maxFreqHz = 500) {
+  function computeBoundarySBIR(boundaryName, dM, cMps, maxFreqHz = 500, opts = {}) {
     if (!dM || dM <= 0) return null;
 
-    const deltaDM = 2 * dM;
-    const delayMs = (deltaDM / cMps) * 1000;
-    const nulls = [];
-    const peaks = [];
+    const exact = Number.isFinite(opts.deltaM) && opts.deltaM > 0;
+    const deltaDM = exact ? opts.deltaM : 2 * dM;
+    const r = core.sbirFromPathDifference(deltaDM, cMps, {
+      maxHz: maxFreqHz,
+      reflection: opts.reflection
+    });
+    if (!r) return null;
 
-    for (let k = 1; ; k++) {
-      const fNull = ((2 * k - 1) * cMps) / (4 * dM);
-      if (fNull > maxFreqHz) break;
-      nulls.push(Number(fNull.toFixed(1)));
-    }
-
-    for (let k = 1; ; k++) {
-      const fPeak = (k * cMps) / (2 * dM);
-      if (fPeak > maxFreqHz) break;
-      peaks.push(Number(fPeak.toFixed(1)));
-    }
+    const nulls = r.nulls.map((f) => Number(f.toFixed(1)));
+    const peaks = r.peaks.map((f) => Number(f.toFixed(1)));
 
     return {
       boundary: boundaryName,
       distanceM: Number(dM.toFixed(3)),
       deltaDM: Number(deltaDM.toFixed(3)),
-      delayMs: Number(delayMs.toFixed(2)),
+      deltaExact: exact,
+      delayMs: Number(r.delayMs.toFixed(2)),
       primaryNullHz: nulls[0] ?? null,
       primaryPeakHz: peaks[0] ?? null,
       nulls,
@@ -205,11 +195,41 @@
       alphaMean: roomRaw.meanAlpha
     });
 
-    const boundaries = [
-      computeBoundarySBIR('front', toMeters(roomRaw.dFront, unit), cMps, 500),
-      computeBoundarySBIR('side', toMeters(roomRaw.dSide, unit), cMps, 500),
-      computeBoundarySBIR('floor_ceil', toMeters(roomRaw.dFloorCeil, unit), cMps, 500)
-    ].filter(Boolean);
+    // Fronteras: si hay sala + monitor (+ oyente) se usan las coordenadas actuales y, con oyente,
+    // la diferencia de camino exacta. Si no, se cae a las distancias guardadas (aprox. Δ = 2d).
+    const spk = {
+      x: toMeters(roomRaw.spkX, unit),
+      y: toMeters(roomRaw.spkY, unit),
+      z: toMeters(roomRaw.spkZ, unit)
+    };
+    const lis = {
+      x: toMeters(roomRaw.lisX, unit),
+      y: toMeters(roomRaw.lisY, unit),
+      z: toMeters(roomRaw.lisZ, unit)
+    };
+    const hasSpk = [spk.x, spk.y, spk.z].every(Number.isFinite);
+    const hasLis = [lis.x, lis.y, lis.z].every(Number.isFinite);
+    const hasRoom = [lengthM, widthM, heightM].every(Number.isFinite);
+
+    let boundaries;
+    if (hasRoom && hasSpk) {
+      const near = core.nearestBoundaries(
+        { length: lengthM, width: widthM, height: heightM },
+        spk,
+        hasLis ? lis : null
+      );
+      boundaries = ['front', 'side', 'floor_ceil']
+        .map((key) => near[key]
+          ? computeBoundarySBIR(key, near[key].distanceM, cMps, 500, { deltaM: near[key].exact ? near[key].deltaM : null })
+          : null)
+        .filter(Boolean);
+    } else {
+      boundaries = [
+        computeBoundarySBIR('front', toMeters(roomRaw.dFront, unit), cMps, 500),
+        computeBoundarySBIR('side', toMeters(roomRaw.dSide, unit), cMps, 500),
+        computeBoundarySBIR('floor_ceil', toMeters(roomRaw.dFloorCeil, unit), cMps, 500)
+      ].filter(Boolean);
+    }
 
     // Cruce: modos axiales cercanos a cancelaciones SBIR (dentro de +-6 Hz)
     const modeSbirCollisions = [];

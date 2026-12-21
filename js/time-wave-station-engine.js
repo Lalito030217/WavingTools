@@ -6,7 +6,10 @@
 (function (window) {
   'use strict';
 
-  const METERS_PER_FOOT = 0.3048;
+  const core = window.WavingCore;
+  if (!core) {
+    throw new Error('WavingCore no está cargado: incluí js/core/acoustics-core.js antes de time-wave-station-engine.js');
+  }
 
   // Multiplicadores relativos a la negra (1/4 = 1 beat):
   // delayMs = (60000 / bpm) / beatMultiplier
@@ -26,24 +29,10 @@
     '1/32': 8
   };
 
-  function toMeters(value, unit) {
-    const n = Number(value);
-    if (!Number.isFinite(n) || n <= 0) return null;
-    return unit === 'ft' ? n * METERS_PER_FOOT : n;
-  }
-
-  function fromMeters(meters, unit) {
-    if (!Number.isFinite(meters)) return null;
-    return unit === 'ft' ? meters / METERS_PER_FOOT : meters;
-  }
-
-  function speedOfSoundMps(tempC) {
-    if (window.WavingBridge && typeof window.WavingBridge.speedOfSoundMps === 'function') {
-      return window.WavingBridge.speedOfSoundMps(tempC);
-    }
-    const t = Number.isFinite(Number(tempC)) ? Number(tempC) : 20;
-    return 331.3 + 0.606 * t;
-  }
+  // Distancias (siempre positivas). Para diferencias de camino con signo ver `deltaDM` más abajo.
+  const toMeters = (value, unit) => core.toMeters(value, unit);
+  const fromMeters = (meters, unit) => core.fromMeters(meters, unit);
+  const speedOfSoundMps = (tempC) => core.speedOfSound(tempC);
 
   function wrapAngleSigned(deg) {
     const wrapped = ((((deg + 180) % 360) + 360) % 360) - 180;
@@ -193,7 +182,8 @@
 
     const wavelength = freqHz ? computeWavelength(freqHz, cMps) : null;
 
-    const deltaDM = toMeters(tw.deltaDist, unit);
+    // La diferencia de camino lleva signo (fuente B más cerca o más lejos que la A): no se descarta.
+    const deltaDM = core.toMeters(tw.deltaDist, unit, { allowNegative: true });
     const hasPhaseInput =
       freqHz &&
       ((deltaDM !== null && deltaDM !== undefined) ||
