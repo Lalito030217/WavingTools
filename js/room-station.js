@@ -116,7 +116,6 @@
     sbirBoundariesBody: document.getElementById('out-sbir-boundaries-body'),
     sbirOrdersBody: document.getElementById('out-sbir-orders-body'),
   };
-
   function getMaterialById(matId) {
     return MATERIALS.find((m) => m.id === matId) || MATERIALS[0];
   }
