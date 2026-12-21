@@ -1,0 +1,344 @@
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WavingTools — Acoustic Engineering & Studio Calculators</title>
+  <meta name="description" content="Client-side acoustic and studio production calculators: Room Modes, RT60, SBIR, BPM to ms/Hz, Speaker Cable Gauge, and Wavelength." />
+  <link rel="stylesheet" href="./assets/styles.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="./index.html">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round">
+            <path d="M2 12h3l2-6 4 12 4-9 2 3h5"/>
+          </svg>
+        </span>
+        <span>WAVINGTOOLS</span>
+        
+      </a>
+
+      <div class="nav-right">
+        <div class="lang-switcher" role="group" aria-label="Language selector">
+          <button class="lang-btn active" type="button" data-lang="en" title="English" aria-label="English">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#1e3a8a"/>
+              <path d="M0 2h24M0 6h24M0 10h24M0 14h24" stroke="#ffffff" stroke-width="1.3"/>
+              <rect width="11" height="9" fill="#1e3a8a"/>
+              <circle cx="3.5" cy="3" r="0.8" fill="#ffffff"/>
+              <circle cx="7.5" cy="3" r="0.8" fill="#ffffff"/>
+              <circle cx="5.5" cy="6" r="0.8" fill="#ffffff"/>
+            </svg>
+          </button>
+
+          <button class="lang-btn" type="button" data-lang="es" title="Español" aria-label="Español">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="4" y="0" fill="#dc2626"/>
+              <rect width="24" height="8" y="4" fill="#facc15"/>
+              <rect width="24" height="4" y="12" fill="#dc2626"/>
+            </svg>
+          </button>
+
+          <button class="lang-btn" type="button" data-lang="pt" title="Português" aria-label="Português">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#16a34a"/>
+              <polygon points="12,2 21,8 12,14 3,8" fill="#facc15"/>
+              <circle cx="12" cy="8" r="3.4" fill="#1d4ed8"/>
+            </svg>
+          </button>
+
+          <button class="lang-btn" type="button" data-lang="it" title="Italiano" aria-label="Italiano">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="8" height="16" x="0" fill="#16a34a"/>
+              <rect width="8" height="16" x="8" fill="#ffffff"/>
+              <rect width="8" height="16" x="16" fill="#dc2626"/>
+            </svg>
+          </button>
+
+          <button class="lang-btn" type="button" data-lang="ja" title="日本語" aria-label="日本語">
+            <svg class="flag-svg" viewBox="0 0 24 16" aria-hidden="true">
+              <rect width="24" height="16" fill="#ffffff"/>
+              <circle cx="12" cy="8" r="4.2" fill="#dc2626"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="unit-toggle" role="group" aria-label="Unit system">
+          <button id="btnMetric" class="active" type="button" data-i18n="unit.metric">Metric (m)</button>
+          <button id="btnImperial" type="button" data-i18n="unit.imperial">Imperial (ft)</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1 data-i18n="home.heroTitle">Acoustic Engineering & Studio Calculators</h1>
+      <p data-i18n="home.heroSub">Fast, client-side tools to analyze room acoustics, monitor placement, tempo timing, cabling, and wave physics—in metric or imperial units.</p>
+    </section>
+
+    <main class="tools-grid">
+      <a class="tool-card" href="./room-modes/index.html">
+        <div>
+          <div class="tool-head">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="16" rx="2"/>
+                <path d="M3 12c4-6 8 6 12 0s4-3 6 0"/>
+              </svg>
+            </span>
+            
+          </div>
+          <h2 data-i18n="home.t1.title">Room Mode & Standing Wave</h2>
+          <p data-i18n="home.t1.desc">Axial room modes, low-frequency pressure nodes, and suggested listening position from length, width, and height.</p>
+        </div>
+        
+      </a>
+
+      <a class="tool-card" href="./rt60/index.html">
+        <div>
+          <div class="tool-head">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 19V5M4 19h16M7 7c2 7 6 10 12 11"/>
+              </svg>
+            </span>
+           
+          </div>
+          <h2 data-i18n="home.t2.title">RT60 Reverberation Time</h2>
+          <p data-i18n="home.t2.desc">Estimate reverberation decay time (Sabine) by combining wall, floor, ceiling materials, and acoustic panels.</p>
+        </div>
+        
+      </a>
+
+      <a class="tool-card" href="./sbir/index.html">
+        <div>
+          <div class="tool-head">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="4" y="6" width="6" height="12" rx="1"/>
+                <path d="M14 9a4 4 0 0 1 0 6M17 6a8 8 0 0 1 0 12"/>
+              </svg>
+            </span>
+            
+          </div>
+          <h2 data-i18n="home.t3.title">SBIR & Monitor Placement</h2>
+          <p data-i18n="home.t3.desc">Calculate boundary interference cancellations and peaks based on monitor or subwoofer distance to walls. Includes 3D simulation of 6 boundaries, rear-wall LBIR, interactive 2D floor plan, and a crossover with a subwoofer.</p>
+        </div>
+        
+      </a>
+
+      <a class="tool-card" href="./bpm-ms-hz/index.html">
+        <div>
+          <div class="tool-head">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="13" r="8"/>
+                <path d="M12 9v4l2.5 2.5M9 2h6"/>
+              </svg>
+            </span>
+            
+          </div>
+          <h2 data-i18n="home.t4.title">BPM to ms & Hz</h2>
+          <p data-i18n="home.t4.desc">Convert project tempo into milliseconds and hertz for delays, reverb pre-delay, LFOs, and sidechain timing. Tap tempo, 3/4 and 6/8 time signatures, visual/audible pulse, and one-click copying.</p>
+        </div>
+        
+      </a>
+
+      <a class="tool-card" href="./cable-gauge/index.html">
+        <div>
+          <div class="tool-head">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 17c4-10 12-10 16 0"/>
+                <circle cx="4" cy="17" r="2"/>
+                <circle cx="20" cy="17" r="2"/>
+              </svg>
+            </span>
+            
+          </div>
+          <h2 data-i18n="home.t5.title"> Speaker Cable Gauge (AWG & mm²)</h2>
+          <p data-i18n="home.t5.desc">Determine recommended wire gauge and signal/power loss based on cable run length, RMS power, and impedance. Effective damping factor, OFC copper vs. CCA, and parallel loads (2 Ω / 4 Ω / 8 Ω)</p>
+        </div>
+       
+      </a>
+
+      <a class="tool-card" href="./wavelength/index.html">
+        <div>
+          <div class="tool-head">
+            <span class="tool-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 12c2.5-6 5-6 7.5 0s5 6 7.5 0 5-6 5 0"/>
+              </svg>
+            </span>
+            
+          </div>
+          <h2 data-i18n="home.t6.title">Wavelength, Frequency & Phase Station</h2>
+          <p data-i18n="home.t6.desc">bidirectional conversion, musical note + cents, phase offset in degrees, 3:1 rule, and samples for DAW (44.1 / 48 / 96 kHz).</p>
+        </div>
+        
+      </a>
+     
+    </main>
+
+ 
+
+    <!-- Contenedor a ancho completo: dos rectángulos apilados (Pro arriba, Ad abajo) -->
+    <div id="wt-pro-ad-stack"
+         style="width: 100%; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 1rem; margin: 1.5rem 0 1rem;">
+
+      <!-- 1. Rectángulo superior: WavingTools Pro -->
+      <section id="wt-pro-banner"
+               data-i18n-section="pro-banner"
+               style="width: 100%; box-sizing: border-box; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 1.15rem 1.35rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
+        <div style="flex: 1 1 420px; min-width: 0;">
+          <div id="wt-pro-kicker"
+               style="font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; color: #38bdf8; font-weight: 700;">
+            WavingTools Pro · One-Time Payment
+          </div>
+          <h2 id="wt-pro-title"
+              style="margin: 0.25rem 0 0.35rem; font-size: 1.15rem; color: #f8fafc;">
+            3 Connected Stations + Printable Global Report
+          </h2>
+          <p id="wt-pro-desc"
+             style="margin: 0; font-size: 0.9rem; color: #94a3b8;">
+            Use all individual calculators for free. With a one-time payment, unlock the Stations
+            (Room Acoustics, Time/Wave/Phase, and Signal Chain), technical alerts, and the Global Report.
+          </p>
+        </div>
+        <div style="flex: 0 0 auto;">
+          <button id="btn-home-pro-cta"
+                  type="button"
+                  style="background: #38bdf8; color: #082f49; border: none; border-radius: 6px; padding: 0.65rem 1.05rem; font-weight: 600; cursor: pointer; white-space: nowrap;">
+            Unlock Pro (One-Time)
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. Rectángulo inferior: Bloque de anuncios -->
+      <aside id="wt-ad-slot-home"
+             aria-label="Advertisement"
+             style="width: 100%; box-sizing: border-box; padding: 0.9rem 1.25rem; background: #0f172a; border: 1px dashed #334155; border-radius: 8px; text-align: center;">
+        <div id="wt-ad-label"
+             style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; margin-bottom: 0.45rem;">
+          Advertisement
+        </div>
+        <ins class="adsbygoogle"
+             style="display: block; width: 100%; min-height: 90px;"
+             data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+             data-ad-slot="XXXXXXXXXX"
+             data-ad-format="auto"
+             data-full-width-responsive="true"></ins>
+      </aside>
+
+    </div>
+
+    <script src="./assets/i18n.js"></script>
+    <script src="js/waving-bridge.js"></script>
+    <script src="js/waving-pro-gate.js"></script>
+    <script> 
+    (function () {
+        const gate = window.WavingProGate;
+        const btn = document.getElementById('btn-home-pro-cta');
+
+        const COPY = {
+          en: {
+            kicker: 'WavingTools Pro · One-Time Payment',
+            title: '3 Connected Stations + Printable Global Report',
+            desc: 'Use all individual calculators for free. With a one-time payment, unlock the Stations (Room Acoustics, Time/Wave/Phase, and Signal Chain), technical alerts, and the Global Report.',
+            ctaUnlock: 'Unlock Pro (One-Time)',
+            ctaReport: 'Open Global Report',
+            adLabel: 'Advertisement',
+            paywallReason: 'Unlock all 3 Stations and the Global Report with a one-time WavingTools Pro payment.'
+          },
+          es: {
+            kicker: 'WavingTools Pro · Tarifa única',
+            title: '3 Estaciones conectadas + Informe Global imprimible',
+            desc: 'Usá gratis todas las calculadoras individuales. Con una tarifa única desbloqueás las Estaciones (Acústica de Sala, Tiempo/Onda/Fase y Cadena de Señal), alertas técnicas y el Informe Global.',
+            ctaUnlock: 'Activar Pro (Tarifa única)',
+            ctaReport: 'Abrir Informe Global',
+            adLabel: 'Publicidad',
+            paywallReason: 'Desbloqueá las 3 Estaciones y el Informe Global con la tarifa única de WavingTools Pro.'
+          },
+          pt: {
+            kicker: 'WavingTools Pro · Pagamento único',
+            title: '3 Estações conectadas + Relatório Global imprimível',
+            desc: 'Use todas as calculadoras individuais gratuitamente. Com um pagamento único, desbloqueie as Estações (Acústica de Sala, Tempo/Onda/Fase e Cadeia de Sinal), alertas técnicos e o Relatório Global.',
+            ctaUnlock: 'Desbloquear Pro (Pagamento único)',
+            ctaReport: 'Abrir Relatório Global',
+            adLabel: 'Publicidade',
+            paywallReason: 'Desbloqueie as 3 Estações e o Relatório Global com o pagamento único do WavingTools Pro.'
+          },
+          ja: {
+            kicker: 'WavingTools Pro · 買い切りプラン',
+            title: '3つの連携ステーション ＋ 印刷可能な総合レポート',
+            desc: '個別の計算機はすべて無料で利用できます。買い切りプランで3つのステーション（ルームアコースティクス、時間・波・位相、シグナルチェーン）、技術アラート、総合レポートを解除できます。',
+            ctaUnlock: 'Proを解除（買い切り）',
+            ctaReport: '総合レポートを開く',
+            adLabel: '広告',
+            paywallReason: 'WavingTools Proの買い切りプランで3つのステーションと総合レポートを解除できます。'
+          }
+        };
+
+        function getCurrentLang() {
+          const rawLang = (document.documentElement.lang || 'en').toLowerCase();
+          if (rawLang.startsWith('es')) return 'es';
+          if (rawLang.startsWith('pt')) return 'pt';
+          if (rawLang.startsWith('ja')) return 'ja';
+          return 'en';
+        }
+
+        function applyBannerTranslations() {
+          const lang = getCurrentLang();
+          const t = COPY[lang] || COPY.en;
+          const isPro = Boolean(gate && gate.hasProAccess());
+
+          const kickerEl = document.getElementById('wt-pro-kicker');
+          const titleEl = document.getElementById('wt-pro-title');
+          const descEl = document.getElementById('wt-pro-desc');
+          const adLabelEl = document.getElementById('wt-ad-label');
+          const adAsideEl = document.getElementById('wt-ad-slot-home');
+
+          if (kickerEl) kickerEl.textContent = t.kicker;
+          if (titleEl) titleEl.textContent = t.title;
+          if (descEl) descEl.textContent = t.desc;
+          if (adLabelEl) adLabelEl.textContent = t.adLabel;
+          if (adAsideEl) adAsideEl.setAttribute('aria-label', t.adLabel);
+
+          if (btn) {
+            btn.textContent = isPro ? t.ctaReport : t.ctaUnlock;
+          }
+        }
+
+        if (gate && btn) {
+          btn.addEventListener('click', () => {
+            const t = COPY[getCurrentLang()] || COPY.en;
+            gate.guardProFeature({
+              reason: t.paywallReason,
+              onAllowed: () => {
+                window.location.href = 'stations/global-report.html';
+              }
+            });
+          });
+        }
+
+        const langObserver = new MutationObserver(applyBannerTranslations);
+        langObserver.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ['lang']
+        });
+        window.addEventListener('wavingtools:langchange', applyBannerTranslations);
+        document.addEventListener('DOMContentLoaded', applyBannerTranslations);
+        applyBannerTranslations();
+
+        try {
+          (window.adsbygoogle = window.adsbygoogle || []).push({});
+        } catch (_) {}
+      })();
+    </script>
+ </div>
+   <footer>
+      <span data-i18n="footer.tagline">100% Client-Side · Acoustic & Studio Engineering Utilities</span>
+      <span>WAVINGTOOLS</span>
+    </footer>
+</body>
+</html>
