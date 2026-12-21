@@ -117,6 +117,9 @@
     }
 
     // Profundidad del valle (dB) y altura del pico (dB) respecto del campo directo solo.
+    // Idealizado: supone rebote con la misma amplitud que el directo (pared muy cercana al monitor,
+    // Δ ≪ distancia al oyente). Con la pared lejos, el rebote llega más débil (≈ r0/r1) y el valle es
+    // menos profundo: para eso usar WavingRoom.boundaryResponseDb (incluye la divergencia esférica).
     const nullDepthDb = R >= 1 ? -Infinity : 20 * Math.log10(1 - R);
     const peakGainDb = 20 * Math.log10(1 + R);
 

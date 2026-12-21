@@ -65,6 +65,26 @@
   let isSyncing = false;
   let dragState = null; // { view: 'top' | 'side', target: 'spk' | 'lis' | 'sub' }
   let curveMode = 'all'; // 'all' | 'sbir' | 'modes'
+  const CURVE_F_MIN = 20;
+  const CURVE_F_MAX = 500;
+  const CURVE_PAD_L = 48;
+  const CURVE_PAD_R = 16;
+  let curveView = { min: CURVE_F_MIN, max: CURVE_F_MAX }; // rango de frecuencia visible (zoom)
+  let lastCurveArgs = null;
+
+  /** Marcas del eje de frecuencia según cuánto zoom hay (siempre números "redondos"). */
+  function curveTicks(a, b) {
+    const span = b / a;
+    if (span >= 6) return [20, 30, 50, 80, 100, 150, 200, 300, 500].filter((f) => f >= a && f <= b);
+    if (span >= 2.2) {
+      return [20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 200, 250, 300, 350, 400, 450, 500].filter((f) => f >= a && f <= b);
+    }
+    const steps = [0.5, 1, 2, 5, 10, 20, 50];
+    const step = steps.find((st) => (b - a) / st <= 12) || 50;
+    const out = [];
+    for (let f = Math.ceil(a / step) * step; f <= b + 1e-9; f += step) out.push(Number(f.toFixed(2)));
+    return out;
+  }
   
   const els = {
     unit: document.getElementById('station-unit'),
@@ -110,6 +130,12 @@
     eyring: document.getElementById('out-eyring'),
     targetStatus: document.getElementById('out-target-status'),
     rt60Note: document.getElementById('out-rt60-note'),
+    schroeder: document.getElementById('out-schroeder'),
+    modalBw: document.getElementById('out-modal-bw'),
+    ratioItu: document.getElementById('out-ratio-itu'),
+    ratioNearest: document.getElementById('out-ratio-nearest'),
+    bonello: document.getElementById('out-bonello'),
+    ratioNote: document.getElementById('out-ratio-note'),
     modes: document.getElementById('out-modes'),
     alerts: document.getElementById('out-alerts'),
     sbirCards: document.getElementById('out-sbir-cards'),
@@ -430,6 +456,7 @@
     const subX = num(els.sbir.subX);
     const subY = num(els.sbir.subY);
     const subDist = num(els.sbir.subDist);
+    const xoFreq = num(els.sbir.xoFreq);
 
     return {
       unit,
@@ -446,7 +473,8 @@
       subActive,
       subX,
       subY,
-      subDist
+      subDist,
+      xoFreq
     };
   }
 
@@ -853,7 +881,7 @@
     canvas.addEventListener('pointerup', stopDrag);
     canvas.addEventListener('pointercancel', stopDrag);
   }
-  function renderCombinedCurve(g, tempC, modes) {
+  function renderCombinedCurve(g, tempC, modes, evaluation) {
     const setup = prepareHiDpiCanvas(els.curveCanvas);
     if (!setup) return;
     const { ctx, w, h } = setup;
@@ -864,15 +892,16 @@
     if (els.btnCurveSbir) els.btnCurveSbir.classList.toggle('is-active', curveMode === 'sbir');
     if (els.btnCurveModes) els.btnCurveModes.classList.toggle('is-active', curveMode === 'modes');
 
-    const padL = 48;
-    const padR = 16;
+    lastCurveArgs = [g, tempC, modes, evaluation];
+    const padL = CURVE_PAD_L;
+    const padR = CURVE_PAD_R;
     const padT = 16;
     const padB = 34;
     const plotW = Math.max(60, w - padL - padR);
     const plotH = Math.max(60, h - padT - padB);
-    const fMin = 20;
-    const fMax = 500;
-    const dbMin = -18;
+    const fMin = curveView.min;
+    const fMax = curveView.max;
+    const dbMin = -24;
     const dbMax = 18;
 
     const xOfFreq = (f) => padL + (Math.log(f / fMin) / Math.log(fMax / fMin)) * plotW;
@@ -882,7 +911,7 @@
     // Grilla dB
     ctx.font = '600 10px system-ui, sans-serif';
     ctx.textAlign = 'right';
-    [-12, -6, 0, 6, 12].forEach((db) => {
+    [-18, -12, -6, 0, 6, 12].forEach((db) => {
       const y = yOfDb(db);
       ctx.strokeStyle = db === 0 ? 'rgba(148,163,184,0.45)' : 'rgba(148,163,184,0.14)';
       ctx.lineWidth = 1;
@@ -894,130 +923,156 @@
       ctx.fillText(`${db > 0 ? '+' : ''}${db} dB`, padL - 6, y + 3);
     });
 
-    // Grilla frecuencia logarítmica + unidad Hz
+    // Grilla frecuencia logarítmica + unidad Hz (las marcas se adaptan al zoom)
     ctx.textAlign = 'center';
-    [20, 30, 50, 80, 100, 150, 200, 300, 500].forEach((f) => {
+    let lastLabelX = -Infinity;
+    curveTicks(fMin, fMax).forEach((f) => {
       const x = xOfFreq(f);
       ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+      ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(x, padT);
       ctx.lineTo(x, padT + plotH);
       ctx.stroke();
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillText(`${f}`, x, padT + plotH + 14);
+      if (x - lastLabelX >= 26) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(`${f}`, x, padT + plotH + 14);
+        lastLabelX = x;
+      }
     });
     ctx.fillStyle = '#cbd5e1';
     ctx.fillText('Frecuencia (Hz)', padL + plotW / 2, h - 4);
 
     const modeList = Array.isArray(modes) ? modes.filter((m) => m && m.freqHz >= fMin && m.freqHz <= fMax) : [];
 
-    // 1. Barras verticales de modos propios (siempre visibles en 'all' y 'modes', tenues en 'sbir')
+    // 1. Barras verticales de modos propios (vectoriales y alineadas al píxel: nítidas a cualquier zoom)
     if (curveMode !== 'sbir' && modeList.length) {
+      const snap = (x, lw) => (lw % 2 === 1 ? Math.floor(x) + 0.5 : Math.round(x));
+      const drawn = [];
       ctx.save();
-      modeList.forEach((m) => {
-        const x = xOfFreq(m.freqHz);
+      // oblicuos primero y axiales al final, para que los axiales queden arriba
+      const order = { oblique: 0, tangential: 1, axial: 2 };
+      modeList.slice().sort((p, q) => order[p.type] - order[q.type]).forEach((m) => {
         const heightFactor = m.type === 'axial' ? 1.0 : m.type === 'tangential' ? 0.62 : 0.36;
+        const lw = m.type === 'axial' ? 2 : 1;
+        const x = snap(xOfFreq(m.freqHz), lw);
         const barTop = yOfDb(14 * heightFactor);
         ctx.strokeStyle = m.type === 'axial'
-          ? 'rgba(168, 85, 247, 0.72)'
+          ? 'rgba(168, 85, 247, 0.95)'
           : m.type === 'tangential'
-            ? 'rgba(192, 132, 252, 0.42)'
-            : 'rgba(148, 163, 184, 0.25)';
-        ctx.lineWidth = m.type === 'axial' ? 2 : 1.2;
+            ? 'rgba(192, 132, 252, 0.60)'
+            : 'rgba(148, 163, 184, 0.38)';
+        ctx.lineWidth = lw;
         ctx.beginPath();
         ctx.moveTo(x, yZero);
         ctx.lineTo(x, barTop);
         ctx.stroke();
+        if (m.type !== 'oblique') drawn.push({ m, x, barTop });
       });
+      // Con zoom suficiente, etiquetar cada modo con su índice y frecuencia
+      if (drawn.length && drawn.length <= 18) {
+        ctx.fillStyle = '#e9d5ff';
+        ctx.font = '600 9px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        drawn.forEach(({ m, x, barTop }) => {
+          ctx.save();
+          ctx.translate(x + 3, barTop - 3);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillText(`${m.nx},${m.ny},${m.nz} · ${m.freqHz.toFixed(1).replace('.', ',')} Hz`, 0, 0);
+          ctx.restore();
+        });
+      }
       ctx.restore();
     }
 
-     const cMps = engine.speedOfSound(tempC, 'm');
-    const lenM = toMeters(g.length, g.unit);
-    const widM = toMeters(g.width, g.unit);
-    const heiM = toMeters(g.height, g.unit);
-
-    const spkXM = toMeters(g.spkX, g.unit);
-    const spkYM = toMeters(g.spkY, g.unit);
-    const spkZM = toMeters(g.spkZ, g.unit);
-    const lisXM = toMeters(g.lisX, g.unit);
-    const lisYM = toMeters(g.lisY, g.unit);
-
-    const bp = nearestBoundaryPaths(g);
-    const distancesM = [];
-    if (Number.isFinite(spkXM)) distancesM.push({ d: spkXM, w: 0.65, delta: bp?.front?.deltaM });
-    if (Number.isFinite(spkYM) && Number.isFinite(widM)) {
-      distancesM.push({ d: Math.min(spkYM, Math.max(0.05, widM - spkYM)), w: 0.55, delta: bp?.side?.deltaM });
+    const physics = window.WavingRoom;
+    const cMps = engine.speedOfSound(tempC, 'm');
+    const room = {
+      length: toMeters(g.length, g.unit),
+      width: toMeters(g.width, g.unit),
+      height: toMeters(g.height, g.unit)
+    };
+    const spkRaw = { x: toMeters(g.spkX, g.unit), y: toMeters(g.spkY, g.unit), z: toMeters(g.spkZ, g.unit) };
+    const lisRaw = { x: toMeters(g.lisX, g.unit), y: toMeters(g.lisY, g.unit), z: toMeters(g.lisZ, g.unit) };
+    const ready = physics
+      && [room.length, room.width, room.height, spkRaw.x, spkRaw.y, spkRaw.z, lisRaw.x, lisRaw.y, lisRaw.z].every(Number.isFinite);
+    if (!ready) {
+      ctx.fillStyle = '#94a3b8';
+      ctx.textAlign = 'center';
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.fillText('Completá sala, monitor y oyente para ver la respuesta de sala.', padL + plotW / 2, padT + plotH / 2);
+      return;
     }
-    if (Number.isFinite(spkZM) && Number.isFinite(heiM)) {
-      distancesM.push({ d: Math.min(spkZM, Math.max(0.05, heiM - spkZM)), w: 0.55, delta: bp?.floor_ceil?.deltaM });
-    }
-    if (Number.isFinite(lenM) && Number.isFinite(lisXM)) {
-      distancesM.push({ d: Math.max(0.05, lenM - lisXM), w: 0.35 });
-    }
+    const keepInside = (v, max) => Math.min(max - 0.01, Math.max(0.01, v));
+    const spk = { x: keepInside(spkRaw.x, room.length), y: keepInside(spkRaw.y, room.width), z: keepInside(spkRaw.z, room.height) };
+    const lis = { x: keepInside(lisRaw.x, room.length), y: keepInside(lisRaw.y, room.width), z: keepInside(lisRaw.z, room.height) };
 
-    let subDeltaM = null;
-    if (g.subActive) {
-      const subXM = toMeters(g.subX, g.unit);
-      const subYM = toMeters(g.subY, g.unit);
-      const subDistM = toMeters(g.subDist, g.unit);
-      const wallM = Number.isFinite(subDistM)
-        ? subDistM
-        : (Number.isFinite(subXM) && Number.isFinite(lenM)
-            ? Math.min(subXM, Math.max(0.05, lenM - subXM))
-            : null);
-      if (wallM) distancesM.push({ d: wallM, w: 0.55 });
+    // Amortiguamiento: RT60 del cálculo (Eyring/Sabine); sin dato se supone 0,5 s y se avisa en el gráfico.
+    const rt60Known = evaluation && evaluation.rt60Used ? evaluation.rt60Used : null;
+    const t60 = rt60Known || 0.5;
+    const alphaMean = evaluation && evaluation.rt60 ? evaluation.rt60.meanAlpha : null;
+    const reflection = Number.isFinite(alphaMean) ? Math.sqrt(Math.max(0, 1 - alphaMean)) : 0.9;
 
-      if (
-        Number.isFinite(subXM) && Number.isFinite(subYM) &&
-        Number.isFinite(spkXM) && Number.isFinite(spkYM) &&
-        Number.isFinite(lisXM) && Number.isFinite(lisYM)
-      ) {
-        const dSpkLis = Math.hypot(lisXM - spkXM, lisYM - spkYM);
-        const dSubLis = Math.hypot(lisXM - subXM, lisYM - subYM);
-        subDeltaM = Math.abs(dSubLis - dSpkLis);
-      }
+    // Fuentes: monitor, y subwoofer (a 0,3 m del piso) con cruce Linkwitz-Riley de 4.º orden si está activo.
+    const subXM = toMeters(g.subX, g.unit);
+    const subYM = toMeters(g.subY, g.unit);
+    const useSub = g.subActive && Number.isFinite(subXM) && Number.isFinite(subYM);
+    const xoHz = Number.isFinite(g.xoFreq) && g.xoFreq > 0 ? g.xoFreq : 80;
+    const sources = [{ pos: spk, gain: useSub ? (f) => physics.linkwitzRiley4(f, xoHz, 'high') : () => 1 }];
+    if (useSub) {
+      sources.push({
+        pos: { x: keepInside(subXM, room.length), y: keepInside(subYM, room.width), z: 0.3 },
+        gain: (f) => physics.linkwitzRiley4(f, xoHz, 'low')
+      });
     }
 
-    const bins = 240;
-    const points = [];
-    for (let i = 0; i <= bins; i++) {
-      const f = fMin * Math.pow(fMax / fMin, i / bins);
-      const k = (2 * Math.PI * f) / cMps;
+    const bins = Math.round(Math.min(900, Math.max(240, plotW * 1.5)));
+    const freqs = [];
+    for (let i = 0; i <= bins; i++) freqs.push(fMin * Math.pow(fMax / fMin, i / bins));
+    const sbirDbArr = physics.boundaryResponseDb(room, sources, lis, cMps, freqs, reflection);
+    const roomDbArr = physics.modalResponseDb(room, sources, lis, cMps, t60, freqs, {});
+    const monitorOnlyArr = useSub
+      ? physics.boundaryResponseDb(room, [{ pos: spk, gain: () => 1 }], lis, cMps, freqs, reflection)
+      : null;
+    const points = freqs.map((f, i) => ({ f, sbirDb: sbirDbArr[i], monDb: monitorOnlyArr ? monitorOnlyArr[i] : null, combinedDb: roomDbArr[i] }));
 
-      let re = 1;
-      let im = 0;
-      for (let dIdx = 0; dIdx < distancesM.length; dIdx++) {
-        const item = distancesM[dIdx];
-        // Δ exacto (fuentes imagen) si hay oyente; si no, incidencia normal Δ = 2d
-        const phase = k * (Number.isFinite(item.delta) ? item.delta : 2 * item.d);
-        re += item.w * Math.cos(phase);
-        im -= item.w * Math.sin(phase);
-      }
-
-      // Interacción sub vs. monitor en la zona de cruce (ponderada hasta ~160 Hz)
-      if (subDeltaM && f <= 180) {
-        const xoFade = 1 / (1 + Math.pow(f / 100, 4));
-        const subPhase = k * subDeltaM;
-        re += 0.45 * xoFade * Math.cos(subPhase);
-        im -= 0.45 * xoFade * Math.sin(subPhase);
-      }
-
-      const norm = 1 + distancesM.reduce((acc, item) => acc + item.w * 0.5, 0);
-      const sbirDb = 20 * Math.log10(Math.max(0.08, Math.hypot(re, im) / norm));
-
-      let env = 0;
-      for (let mIdx = 0; mIdx < modeList.length; mIdx++) {
-        const m = modeList[mIdx];
-        const f0 = m.freqHz;
-        const bw = f0 / (m.type === 'axial' ? 18 : 12);
-        const wMode = m.type === 'axial' ? 6.5 : m.type === 'tangential' ? 3.2 : 1.5;
-        env += wMode / (1 + Math.pow((f - f0) / Math.max(1.5, bw), 2));
-      }
-      const modeEnvelopeDb = Math.min(13, env * 0.55);
-
-      points.push({ f, sbirDb, combinedDb: sbirDb + modeEnvelopeDb });
+    // Indicador de zoom
+    if (fMin > CURVE_F_MIN + 0.01 || fMax < CURVE_F_MAX - 0.01) {
+      ctx.save();
+      ctx.fillStyle = '#94a3b8';
+      ctx.textAlign = 'right';
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.fillText(`Zoom ${fMin.toFixed(1).replace('.', ',')}–${fMax.toFixed(1).replace('.', ',')} Hz · doble clic: restablecer`, padL + plotW - 4, padT + 11);
+      ctx.restore();
     }
+
+    // Marcador de la frecuencia de Schroeder y aviso de RT60 supuesto
+    const fS = evaluation ? evaluation.schroederHz : null;
+    if (fS && fS > fMin && fS < fMax) {
+      const xS = xOfFreq(fS);
+      ctx.save();
+      ctx.setLineDash([2, 4]);
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+      ctx.beginPath();
+      ctx.moveTo(xS, padT);
+      ctx.lineTo(xS, padT + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.textAlign = 'left';
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.fillText(`f Schroeder ≈ ${Math.round(fS)} Hz`, xS + 4, padT + 11);
+      ctx.restore();
+    }
+    if (!rt60Known) {
+      ctx.save();
+      ctx.fillStyle = '#fbbf24';
+      ctx.textAlign = 'right';
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.fillText('RT60 supuesto: 0,5 s (definí materiales)', padL + plotW - 4, padT + plotH - 6);
+      ctx.restore();
+    }
+
     const drawCurve = (getter, color, width, dash = []) => {
       ctx.save();
       ctx.setLineDash(dash);
@@ -1038,7 +1093,20 @@
       drawCurve((p) => p.sbirDb, '#f59e0b', 1.3, [4, 3]);
       drawCurve((p) => p.combinedDb, '#38bdf8', 2.2);
     } else if (curveMode === 'sbir') {
+      if (monitorOnlyArr) drawCurve((p) => p.monDb, 'rgba(245, 158, 11, 0.6)', 1.5, [5, 4]);
       drawCurve((p) => p.sbirDb, '#f59e0b', 2.2);
+      if (monitorOnlyArr) {
+        ctx.save();
+        ctx.font = '600 10px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillText('— Monitor + sub', padL + 8, padT + plotH - 22);
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.75)';
+        ctx.fillText('- - Monitor solo', padL + 8, padT + plotH - 8);
+        ctx.restore();
+      }
+    } else if (curveMode === 'modes') {
+      drawCurve((p) => p.combinedDb, '#38bdf8', 2.2);
     }
   }
 
@@ -1193,6 +1261,33 @@
     els.sbirCards.innerHTML = cards.join('') || '<div class="muted">Sin avisos con los datos actuales.</div>';
   }
 
+  function renderRoomQuality(evaluation) {
+    const dash = '—';
+    const r = evaluation.ratios;
+    const num = (v, d = 2) => Number(v).toFixed(d).replace('.', ',');
+    if (els.schroeder) els.schroeder.textContent = evaluation.schroederHz ? `${Math.round(evaluation.schroederHz)} Hz` : dash;
+    if (els.modalBw) els.modalBw.textContent = evaluation.modalBandwidthHz ? `${num(evaluation.modalBandwidthHz, 1)} Hz` : dash;
+    if (els.ratioItu) els.ratioItu.textContent = r ? (r.itu.passes ? 'Cumple' : 'No cumple') : dash;
+    if (els.ratioNearest) {
+      els.ratioNearest.textContent = r
+        ? (r.nearest.distance <= 0.15 ? r.nearest.name : 'Ninguna cercana')
+        : dash;
+    }
+    if (els.bonello) els.bonello.textContent = evaluation.bonello ? (evaluation.bonello.passes ? 'Cumple' : 'No cumple') : dash;
+    if (els.ratioNote) {
+      if (!r) {
+        els.ratioNote.textContent = 'Completá Lx, Ly y Lz para evaluar proporciones y reparto modal.';
+      } else {
+        const n = r.normalized;
+        const bits = [`Proporción 1 : ${num(n[1])} : ${num(n[2])} (menor : media : mayor).`];
+        if (r.nearest.distance <= 0.15) bits.push(`Parecida a ${r.nearest.name} (${r.nearest.source}), ${r.nearest.ratio.map((v) => num(v)).join(' : ')}.`);
+        bits.push(`ITU-R BS.1116: l/h = ${num(r.itu.lh)} y w/h = ${num(r.itu.wh)}.`);
+        if (evaluation.schroederHz) bits.push('Por debajo de f Schroeder manda el comportamiento modal.');
+        els.ratioNote.textContent = bits.join(' ');
+      }
+    }
+  }
+
   function renderResults(evaluation, summary) {
     const unit = evaluation.unit;
     const speedUnit = unit === 'ft' ? 'ft/s' : 'm/s';
@@ -1279,6 +1374,8 @@
       }
     }
 
+    renderRoomQuality(evaluation);
+
     if (els.modes) {
       if (!evaluation.modes.length) {
         els.modes.innerHTML = '<div class="muted">Completá largo, ancho y alto para listar modos.</div>';
@@ -1314,7 +1411,7 @@
     }
 
     renderBothPlans(unit);
-    renderCombinedCurve(g, evaluation.tempC, evaluation.modes);
+    renderCombinedCurve(g, evaluation.tempC, evaluation.modes, evaluation);
     renderSbirModal(g, evaluation.tempC);
   }
 
@@ -1414,8 +1511,60 @@ function bindEvents() {
           height: parseOptionalNumber(els.height)
         }
       });
-      renderCombinedCurve(getRoomGeometry(unit), tempC, evalNow.modes);
+      renderCombinedCurve(getRoomGeometry(unit), tempC, evalNow.modes, evalNow);
     };
+
+    // ---- Zoom (rueda), desplazamiento (arrastrar) y reinicio (doble clic) de la curva ----
+    const redrawCurve = () => { if (lastCurveArgs) renderCombinedCurve.apply(null, lastCurveArgs); };
+    let curveRaf = 0;
+    const scheduleCurve = () => {
+      if (curveRaf) return;
+      curveRaf = requestAnimationFrame(() => { curveRaf = 0; redrawCurve(); });
+    };
+    const LOG_MIN = Math.log(CURVE_F_MIN);
+    const LOG_MAX = Math.log(CURVE_F_MAX);
+    const setCurveLogRange = (lo, span) => {
+      const sp = Math.min(LOG_MAX - LOG_MIN, Math.max(Math.log(1.04), span));
+      const a = Math.min(LOG_MAX - sp, Math.max(LOG_MIN, lo));
+      curveView = { min: Math.exp(a), max: Math.exp(a + sp) };
+    };
+    const resetCurveZoom = () => { curveView = { min: CURVE_F_MIN, max: CURVE_F_MAX }; redrawCurve(); };
+    const curveCv = els.curveCanvas;
+    if (curveCv) {
+      curveCv.style.cursor = 'zoom-in';
+      curveCv.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const rect = curveCv.getBoundingClientRect();
+        const plotW = Math.max(60, rect.width - CURVE_PAD_L - CURVE_PAD_R);
+        const t = Math.min(1, Math.max(0, (e.clientX - rect.left - CURVE_PAD_L) / plotW));
+        const lo = Math.log(curveView.min);
+        const span = Math.log(curveView.max) - lo;
+        const focus = lo + t * span;
+        const newSpan = span * (e.deltaY < 0 ? 0.8 : 1.25);
+        setCurveLogRange(focus - t * Math.min(LOG_MAX - LOG_MIN, Math.max(Math.log(1.04), newSpan)), newSpan);
+        scheduleCurve();
+      }, { passive: false });
+      let curvePan = null;
+      curveCv.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        curvePan = { x: e.clientX, lo: Math.log(curveView.min), span: Math.log(curveView.max) - Math.log(curveView.min) };
+        curveCv.style.cursor = 'grabbing';
+        if (curveCv.setPointerCapture) curveCv.setPointerCapture(e.pointerId);
+      });
+      curveCv.addEventListener('pointermove', (e) => {
+        if (!curvePan) return;
+        const rect = curveCv.getBoundingClientRect();
+        const plotW = Math.max(60, rect.width - CURVE_PAD_L - CURVE_PAD_R);
+        setCurveLogRange(curvePan.lo - ((e.clientX - curvePan.x) / plotW) * curvePan.span, curvePan.span);
+        scheduleCurve();
+      });
+      const endPan = () => { curvePan = null; curveCv.style.cursor = 'zoom-in'; };
+      curveCv.addEventListener('pointerup', endPan);
+      curveCv.addEventListener('pointercancel', endPan);
+      curveCv.addEventListener('dblclick', resetCurveZoom);
+    }
+    const btnReset = document.getElementById('btn-curve-reset');
+    if (btnReset) btnReset.addEventListener('click', resetCurveZoom);
 
     if (els.btnCurveAll) els.btnCurveAll.addEventListener('click', () => setCurveMode('all'));
     if (els.btnCurveSbir) els.btnCurveSbir.addEventListener('click', () => setCurveMode('sbir'));
