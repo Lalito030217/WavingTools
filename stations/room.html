@@ -313,6 +313,37 @@
     }
     .sbir-callout.crit .dot { background: #f87171; }
     .sbir-callout.good .dot { background: #34d399; }
+    .sbir-table-wrap {
+      overflow: auto;
+      border: 1px solid var(--border, rgba(148, 163, 184, 0.25));
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.55);
+    }
+    .sbir-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .sbir-table th,
+    .sbir-table td {
+      padding: 0.5rem 0.65rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      white-space: nowrap;
+    }
+    .sbir-table th {
+      text-align: left;
+      font-weight: 600;
+      color: #cbd5e1;
+      background: rgba(30, 41, 59, 0.75);
+    }
+    .sbir-table th.num,
+    .sbir-table td.num {
+      text-align: right;
+    }
+    .sbir-table tbody tr:last-child td {
+      border-bottom: none;
+    }
   </style>
 </head>
 <body>
