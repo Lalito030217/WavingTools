@@ -1261,6 +1261,32 @@
     els.sbirCards.innerHTML = cards.join('') || '<div class="muted">Sin avisos con los datos actuales.</div>';
   }
 
+  function setChip(id, value, state) {
+    const chip = document.getElementById(id);
+    const val = document.getElementById(`${id}-val`);
+    if (val) val.textContent = value;
+    if (chip) chip.setAttribute('data-state', state || 'idle');
+  }
+
+  /** Barra fija con los resultados clave: visible mientras se editan los datos. */
+  function renderSummaryBar(evaluation, summary, primary) {
+    const rt = evaluation.rt60Used;
+    const target = parseOptionalNumber(els.targetRt);
+    if (rt) {
+      let st = 'idle';
+      if (Number.isFinite(target) && target > 0) st = Math.abs(rt - target) <= 0.1 ? 'ok' : (Math.abs(rt - target) <= 0.25 ? 'warn' : 'bad');
+      setChip('sum-rt60', `${rt.toFixed(2).replace('.', ',')} s${Number.isFinite(target) && target > 0 ? ` (obj. ${target.toFixed(2).replace('.', ',')})` : ''}`, st);
+    } else setChip('sum-rt60', '—', 'idle');
+
+    setChip('sum-schroeder', evaluation.schroederHz ? `${Math.round(evaluation.schroederHz)} Hz` : '—', 'idle');
+    const r = evaluation.ratios;
+    setChip('sum-itu', r ? (r.itu.passes ? 'Cumple ITU' : 'No cumple ITU') : '—', r ? (r.itu.passes ? 'ok' : 'warn') : 'idle');
+    const n1 = primary && primary.nulls ? primary.nulls[0] : null;
+    setChip('sum-sbir', n1 != null ? `${n1} Hz` : '—', 'idle');
+    const warns = evaluation.alerts.filter((a) => a.severity === 'warning').length;
+    setChip('sum-alerts', evaluation.alerts.length ? `${evaluation.alerts.length}${warns ? ` · ${warns} aviso${warns > 1 ? 's' : ''}` : ''}` : '0', warns ? 'warn' : (evaluation.alerts.length ? 'idle' : 'ok'));
+  }
+
   function renderRoomQuality(evaluation) {
     const dash = '—';
     const r = evaluation.ratios;
@@ -1375,6 +1401,7 @@
     }
 
     renderRoomQuality(evaluation);
+    renderSummaryBar(evaluation, summary, primary);
 
     if (els.modes) {
       if (!evaluation.modes.length) {

@@ -344,6 +344,66 @@
     .sbir-table tbody tr:last-child td {
       border-bottom: none;
     }
+
+    /* ===== Paso 3: espacio de trabajo y legibilidad ===== */
+    :root { --muted: #a8b6ca; --ok: #34d399; --bad: #f87171; }
+    .container { max-width: 1320px; }
+    .muted { font-size: 0.84rem; }
+    label { font-size: 0.84rem; }
+    input, select { min-height: 2.35rem; font-size: 0.95rem; }
+    select { text-overflow: ellipsis; }
+    .fields, .sbir-fields { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.7rem; }
+    .card h2 { display: flex; align-items: baseline; gap: 0.55rem; flex-wrap: wrap; font-size: 1.05rem; }
+    .card h2 .step {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 1.5rem; height: 1.5rem; border-radius: 50%;
+      background: #0c4a6e; color: #e0f2fe; font-size: 0.82rem; font-weight: 700; align-self: center;
+    }
+    .card h2 .h2-sub { font-size: 0.8rem; font-weight: 400; color: var(--muted); }
+
+    .summary-bar {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; flex-wrap: wrap; gap: 0.5rem;
+      margin: 0 0 1rem; padding: 0.55rem 0.2rem;
+      background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(6px);
+      border-bottom: 1px solid var(--border);
+    }
+    .summary-bar .chip {
+      display: flex; flex-direction: column; gap: 0.05rem;
+      min-width: 116px; padding: 0.35rem 0.7rem;
+      background: #0b1324; border: 1px solid var(--border); border-left: 4px solid #475569;
+      border-radius: 8px;
+    }
+    .summary-bar .chip-lbl { font-size: 0.72rem; color: var(--muted); }
+    .summary-bar .chip strong { font-size: 1rem; }
+    .summary-bar .chip[data-state="ok"]   { border-left-color: var(--ok); }
+    .summary-bar .chip[data-state="warn"] { border-left-color: var(--warn); }
+    .summary-bar .chip[data-state="bad"]  { border-left-color: var(--bad); }
+
+    .workbench { display: block; }
+    .workbench .wb-inputs, .workbench .wb-visuals { min-width: 0; }
+    @media (min-width: 1100px) {
+      .workbench {
+        display: grid; grid-template-columns: minmax(420px, 0.95fr) minmax(0, 1.05fr);
+        gap: 1rem; align-items: start; margin-bottom: 1rem;
+      }
+      .workbench .wb-visuals {
+        position: sticky; top: 4.6rem;
+        max-height: calc(100vh - 5.4rem); overflow-y: auto;
+        padding-right: 0.15rem;
+      }
+      .workbench .wb-inputs .fields, .workbench .wb-inputs .sbir-fields { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+      .workbench .plan-canvas { height: 240px; }
+    }
+    .curve-block { margin-top: 0.9rem; }
+    .results-block .sbir-strip { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+    @media (max-width: 640px) {
+      .summary-bar { flex-wrap: nowrap; overflow-x: auto; gap: 0.4rem; padding: 0.4rem 0.2rem; scrollbar-width: none; }
+      .summary-bar::-webkit-scrollbar { display: none; }
+      .summary-bar .chip { flex: 0 0 auto; min-width: 0; padding: 0.25rem 0.55rem; }
+      .summary-bar .chip strong { font-size: 0.9rem; white-space: nowrap; }
+      .container { padding-left: 0.7rem; padding-right: 0.7rem; }
+    }
   </style>
 </head>
 <body>
@@ -369,8 +429,18 @@
       </div>
     </header>
 
+    <div class="summary-bar" id="summary-bar" role="status" aria-live="polite">
+      <div class="chip" id="sum-rt60" data-state="idle"><span class="chip-lbl">RT60</span><strong id="sum-rt60-val">—</strong></div>
+      <div class="chip" id="sum-schroeder" data-state="idle"><span class="chip-lbl">f Schroeder</span><strong id="sum-schroeder-val">—</strong></div>
+      <div class="chip" id="sum-itu" data-state="idle"><span class="chip-lbl">Proporciones</span><strong id="sum-itu-val">—</strong></div>
+      <div class="chip" id="sum-sbir" data-state="idle"><span class="chip-lbl">1.ª cancelación SBIR</span><strong id="sum-sbir-val">—</strong></div>
+      <div class="chip" id="sum-alerts" data-state="idle"><span class="chip-lbl">Alertas</span><strong id="sum-alerts-val">—</strong></div>
+    </div>
+
+    <div class="workbench">
+      <div class="wb-inputs">
     <section class="card block">
-      <h2>Recinto y superficies (RT60 con α promedio ponderado)</h2>
+      <h2><span class="step">1</span>Recinto y superficies <span class="h2-sub">RT60 con α promedio ponderado</span></h2>
       <div class="fields">
         <label>
           <span>Largo Lx (<span class="unit-label">m</span>)</span>
@@ -443,7 +513,7 @@
       <p class="muted" id="out-ratio-note" style="margin:0.45rem 0 0;">Completá Lx, Ly y Lz para evaluar proporciones y reparto modal.</p>
     </section>
     <section class="card block">
-      <h2>Ubicación de monitores, escucha y subwoofer (SBIR)</h2>
+      <h2><span class="step">2</span>Monitores, escucha y subwoofer <span class="h2-sub">posiciones para SBIR</span></h2>
       <div class="sbir-fields">
         <label><span>Monitor X (pared frontal)</span><input id="inp-spk-x" type="number" step="0.05" min="0" /></label>
         <label><span>Monitor Y (pared izq.)</span><input id="inp-spk-y" type="number" step="0.05" min="0" /></label>
@@ -456,8 +526,8 @@
           <span>Subwoofer + Crossover</span>
           <select id="inp-sub-mode">
             <option value="">—</option>
-            <option value="off">Solo monitores full-range</option>
-            <option value="on">Monitores + Subwoofer</option>
+            <option value="off">Solo monitores</option>
+            <option value="on">Monitores + sub</option>
           </select>
         </label>
         <label><span>Frecuencia de cruce (Hz)</span><input id="inp-xo-freq" type="number" step="5" min="20" max="500" /></label>
@@ -467,7 +537,9 @@
       </div>
     </section>
 
-    <section class="block">
+      </div>
+      <div class="wb-visuals">
+    <section class="block plans-block">
       <div class="two-col-canvas">
         <div>
           <div class="canvas-caption">Planta (X Frente 0 → Fondo Lx, Y Izq–Der) · Arrastrá Celeste (L/R), Ámbar (Oído) y Violeta (Sub)</div>
@@ -485,7 +557,30 @@
         <span><i class="swatch" style="background:var(--sub)"></i>Subwoofer</span>
         <span><i class="swatch" style="background:#a855f7"></i>Escritorio / consola</span>
       </div>
-
+    </section>
+    <section class="block curve-block">
+      <div class="topbar" style="margin-bottom:0.4rem;">
+        <h2 style="margin:0;font-size:1.02rem;">Respuesta de sala en graves (20–500 Hz)</h2>
+        <div class="controls-inline">
+          <button type="button" id="btn-curve-all">Sala + SBIR</button>
+          <button type="button" id="btn-curve-sbir">Solo SBIR</button>
+          <button type="button" id="btn-curve-modes">Solo sala</button>
+          <button type="button" id="btn-curve-reset" title="Volver a 20–500 Hz">Restablecer zoom</button>
+        </div>
+      </div>
+      <div class="canvas-caption">Modelo físico: suma modal de sala rectangular rígida con amortiguamiento uniforme según el RT60, en dB relativos al campo directo del monitor en el oyente (0 dB = sin sala). La curva ámbar muestra solo la interferencia de las 6 fronteras (SBIR, 1.er orden). Es una estimación: no reemplaza una medición. <strong>Zoom:</strong> rueda del mouse sobre el gráfico · arrastrá para desplazar · doble clic para restablecer.</div>
+      <canvas id="combinedCurveCanvas" class="plan-canvas" style="height:230px;cursor:crosshair;"></canvas>
+      <div class="plan-legend">
+        <span><i class="swatch" style="background:#38bdf8"></i>Respuesta de sala (modal)</span>
+        <span><i class="swatch" style="background:#f59e0b"></i>SBIR (fronteras)</span>
+        <span><i class="swatch" style="background:#a855f7"></i>Modos propios</span>
+      </div>
+    </section>
+    
+      </div>
+    </div>
+    <section class="card block results-block">
+      <h2><span class="step">3</span>Resultados de ubicación <span class="h2-sub">SBIR, LBIR y geometría</span></h2>
       <div id="out-plan-metrics" class="plan-metrics">
         <div class="plan-metric-box"><span class="muted">Simetría monitores (L/R)</span><strong>—</strong></div>
         <div class="plan-metric-box"><span class="muted">Simetría escucha</span><strong>—</strong></div>
@@ -506,25 +601,7 @@
         <div class="sbir-kpi"><div class="lbl">Sub · Refuerzo / Δt</div><div class="val" id="out-sub-peak">—</div></div>
       </div>
     </section>
-    <section class="block">
-      <div class="topbar" style="margin-bottom:0.4rem;">
-        <h2 style="margin:0;font-size:1.02rem;">Respuesta de sala en graves (20–500 Hz)</h2>
-        <div class="controls-inline">
-          <button type="button" id="btn-curve-all">Sala + SBIR</button>
-          <button type="button" id="btn-curve-sbir">Solo SBIR</button>
-          <button type="button" id="btn-curve-modes">Solo sala</button>
-          <button type="button" id="btn-curve-reset" title="Volver a 20–500 Hz">Restablecer zoom</button>
-        </div>
-      </div>
-      <div class="canvas-caption">Modelo físico: suma modal de sala rectangular rígida con amortiguamiento uniforme según el RT60, en dB relativos al campo directo del monitor en el oyente (0 dB = sin sala). La curva ámbar muestra solo la interferencia de las 6 fronteras (SBIR, 1.er orden). Es una estimación: no reemplaza una medición. <strong>Zoom:</strong> rueda del mouse sobre el gráfico · arrastrá para desplazar · doble clic para restablecer.</div>
-      <canvas id="combinedCurveCanvas" class="plan-canvas" style="height:230px;cursor:crosshair;"></canvas>
-      <div class="plan-legend">
-        <span><i class="swatch" style="background:#38bdf8"></i>Respuesta de sala (modal)</span>
-        <span><i class="swatch" style="background:#f59e0b"></i>SBIR (fronteras)</span>
-        <span><i class="swatch" style="background:#a855f7"></i>Modos propios</span>
-      </div>
-    </section>
-    
+
     <section class="drawer-bar">
      <button type="button" class="popup-trigger" data-modal-open="modal-modes">
        <span>Modos propios (hasta 300 Hz)</span>
