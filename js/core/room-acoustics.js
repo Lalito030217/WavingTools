@@ -326,6 +326,96 @@
     return type === 'low' ? 1 / (1 + x) : x / (1 + x);
   }
 
+
+  // ---------------------------------------------------------------------------------------
+  // RT60 por banda de octava (Sabine y Eyring) con absorción del aire
+  // ---------------------------------------------------------------------------------------
+
+  /** Bandas de octava usadas para el RT60 (125 Hz – 4 kHz, las que cubren las tablas de α habituales). */
+  const RT60_BANDS_HZ = [125, 250, 500, 1000, 2000, 4000];
+
+  /**
+   * Coeficientes de absorción por banda (125, 250, 500, 1k, 2k, 4k) de cada material.
+   * Son valores TÍPICOS de tablas publicadas / rangos de fabricante, aproximados: para un producto concreto
+   * conviene usar el α del ensayo del fabricante. El valor de 500 Hz coincide con el α único que usa el resto de la estación.
+   */
+  const MATERIAL_BANDS = {
+    drywall:  { alpha: 0.05, bands: [0.29, 0.10, 0.05, 0.04, 0.07, 0.09] },
+    concrete: { alpha: 0.03, bands: [0.02, 0.03, 0.03, 0.04, 0.05, 0.07] },
+    glass:    { alpha: 0.04, bands: [0.18, 0.06, 0.04, 0.03, 0.02, 0.02] },
+    wood:     { alpha: 0.10, bands: [0.15, 0.11, 0.10, 0.07, 0.06, 0.07] },
+    carpet:   { alpha: 0.25, bands: [0.06, 0.15, 0.25, 0.40, 0.60, 0.65] },
+    act_ceil: { alpha: 0.55, bands: [0.45, 0.45, 0.55, 0.70, 0.75, 0.70] },
+    foam_50:  { alpha: 0.65, bands: [0.10, 0.30, 0.65, 0.90, 0.95, 0.95] },
+    bass_100: { alpha: 0.85, bands: [0.50, 0.80, 0.85, 0.90, 0.95, 0.95] }
+  };
+
+  /**
+   * Atenuación del sonido en el aire (ISO 9613-1), en dB/m, para tono puro.
+   * tempC en °C, rhPercent = humedad relativa en %, pressureKpa = presión atmosférica.
+   */
+  function airAbsorptionDbPerM(freqHz, tempC = 20, rhPercent = 50, pressureKpa = 101.325) {
+    const T = tempC + 273.15;
+    const T0 = 293.15;
+    const T01 = 273.16;
+    const pr = 101.325;
+    const rel = pressureKpa / pr;
+    const C = -6.8346 * Math.pow(T01 / T, 1.261) + 4.6151;
+    const h = rhPercent * Math.pow(10, C) / rel; // concentración molar de vapor de agua, %
+    const frO = (24 + 4.04e4 * h * (0.02 + h) / (0.391 + h)) / 1; // relajación del oxígeno (Hz)
+    const frN = Math.pow(T / T0, -0.5) * (9 + 280 * h * Math.exp(-4.170 * (Math.pow(T / T0, -1 / 3) - 1)));
+    const f2 = freqHz * freqHz;
+    const alpha = 8.686 * f2 * (
+      1.84e-11 * (1 / rel) * Math.sqrt(T / T0) +
+      Math.pow(T / T0, -2.5) * (
+        0.01275 * Math.exp(-2239.1 / T) / (frO + f2 / frO) +
+        0.1068 * Math.exp(-3352 / T) / (frN + f2 / frN)
+      )
+    );
+    return alpha;
+  }
+
+  /** Coeficiente de absorción del aire m (1/m, en energía) = α_dB / (10·log10 e). */
+  function airEnergyAttenuationPerM(freqHz, tempC, rhPercent) {
+    return airAbsorptionDbPerM(freqHz, tempC, rhPercent) / (10 * Math.LOG10E);
+  }
+
+  /**
+   * RT60 por banda para una sala con superficies de α dependiente de la frecuencia.
+   *   surfaces: [{ areaM2, alphas: [6 valores] }]
+   *   Sabine:  T = 0.161 V / (Σ S·α + 4 m V)
+   *   Eyring:  T = 0.161 V / (−S ln(1 − ᾱ) + 4 m V)
+   * Devuelve una fila por banda, con las absorciones en sabins métricos (m²).
+   */
+  function rt60ByBand({ volumeM3, surfaces, tempC = 20, rhPercent = 50, includeAir = true, bandsHz = RT60_BANDS_HZ }) {
+    const totalArea = surfaces.reduce((a, s) => a + s.areaM2, 0);
+    if (!(volumeM3 > 0 && totalArea > 0)) return [];
+    return bandsHz.map((freq, i) => {
+      const surfaceSabins = surfaces.reduce((a, s) => a + s.areaM2 * s.alphas[i], 0);
+      const airSabins = includeAir ? 4 * airEnergyAttenuationPerM(freq, tempC, rhPercent) * volumeM3 : 0;
+      const alphaMean = surfaceSabins / totalArea;
+      const eyringSurface = -totalArea * Math.log(1 - Math.min(0.999, Math.max(1e-6, alphaMean)));
+      const aSabine = surfaceSabins + airSabins;
+      return {
+        freqHz: freq,
+        alphaMean,
+        surfaceSabins,
+        airSabins,
+        totalSabins: aSabine,
+        sabineSec: aSabine > 0 ? (0.161 * volumeM3) / aSabine : null,
+        eyringSec: (0.161 * volumeM3) / (eyringSurface + airSabins)
+      };
+    });
+  }
+
+  /**
+   * Absorción (sabins) que habría que AGREGAR (+) o QUITAR (−) para que el RT60 de Sabine llegue al objetivo.
+   */
+  function absorptionToReachTarget(volumeM3, targetSec, currentTotalSabins) {
+    if (!(volumeM3 > 0 && targetSec > 0)) return null;
+    return (0.161 * volumeM3) / targetSec - currentTotalSabins;
+  }
+
   return {
     RATIO_PRESETS,
     THIRD_OCT_CENTERS,
@@ -340,6 +430,12 @@
     modeShape,
     modalResponseDb,
     boundaryResponseDb,
-    linkwitzRiley4
+    linkwitzRiley4,
+    RT60_BANDS_HZ,
+    MATERIAL_BANDS,
+    airAbsorptionDbPerM,
+    airEnergyAttenuationPerM,
+    rt60ByBand,
+    absorptionToReachTarget
   };
 });

@@ -413,6 +413,23 @@
     .lang-btn:hover { opacity: 1; background: rgba(148,163,184,0.1); border-color: transparent; }
     .lang-btn.active { opacity: 1; background: rgba(56,189,248,0.18); box-shadow: 0 0 0 1px rgba(56,189,248,0.45); }
     .flag-svg { width: 20px; height: 14px; border-radius: 2px; display: block; }
+
+    /* RT60 por frecuencia */
+    .rtb-canvas { width: 100%; height: 250px; display: block; background: #0b1220; border: 1px solid var(--border); border-radius: 8px; }
+    .rtb-legend { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; margin: 0.5rem 0; font-size: 0.8rem; color: var(--muted); }
+    .rtb-legend .swatch { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 3px; margin-right: 0.35rem; vertical-align: -1px; }
+    .rtb-table-wrap { overflow-x: auto; }
+    .rtb-table, .rtb-alpha { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    .rtb-table th, .rtb-table td, .rtb-alpha th, .rtb-alpha td { padding: 0.3rem 0.45rem; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .rtb-table th:first-child, .rtb-table td:first-child, .rtb-alpha th:first-child, .rtb-alpha td:first-child { text-align: left; }
+    .rtb-table th, .rtb-alpha th { color: var(--muted); font-weight: 600; font-size: 0.76rem; }
+    .rtb-table tr.is-modal td { opacity: 0.6; }
+    .rtb-table td.ok { color: var(--ok); } .rtb-table td.add { color: var(--warn); } .rtb-table td.remove { color: var(--info); }
+    .rtb-details { margin-top: 0.7rem; }
+    .rtb-details summary { cursor: pointer; color: var(--accent); font-size: 0.86rem; }
+    .rtb-alpha input { width: 4.3rem; min-height: 1.9rem; padding: 0.15rem 0.3rem; text-align: right; font-size: 0.85rem; }
+    .rtb-alpha input.is-custom { border-color: var(--accent); }
+    .rtb-alpha-actions { margin-top: 0.5rem; }
 </style>
 </head>
 <body>
@@ -552,6 +569,32 @@
 <div class="kpi" data-i18n-attr="title:st.bonello_criterion_non_decreasing_m" title="Bonello criterion: non-decreasing modes per third-octave band and no coincident axial modes"><span data-i18n="st.bonello">Bonello</span><strong id="out-bonello">—</strong></div>
 </div>
 <p class="muted" data-i18n="st.enter_lx_ly_and_lz_2" id="out-ratio-note" style="margin:0.45rem 0 0;">Enter Lx, Ly and Lz to evaluate ratios and modal distribution.</p>
+</section>
+<section class="card block rt60-block" id="rt60-bands-block">
+<h2><span data-i18n="rtb.title">RT60 by frequency</span> <span class="h2-sub" data-i18n="rtb.sub">octave bands · Sabine &amp; Eyring · air absorption</span></h2>
+<canvas class="rtb-canvas" data-i18n-attr="aria-label:rtb.canvas_label" id="rt60BandsCanvas" role="img"></canvas>
+<div class="rtb-legend" id="rtb-legend">
+<span><i class="swatch" style="background:#38bdf8"></i><span data-i18n="rtb.legend_sabine">Sabine</span></span>
+<span><i class="swatch" style="background:#34d399"></i><span data-i18n="rtb.legend_eyring">Eyring</span></span>
+<span><i class="swatch" style="background:#facc15"></i><span id="rtb-legend-target"></span></span>
+<span><i class="swatch" style="background:rgba(148,163,184,0.45)"></i><span data-i18n="rtb.legend_modal">Modal region</span></span>
+</div>
+<div class="rtb-table-wrap"><table class="rtb-table">
+<thead><tr>
+<th data-i18n="rtb.th_band">Band</th><th data-i18n="rtb.th_alpha">Mean α</th><th data-i18n="rtb.th_sabine">Sabine (s)</th><th data-i18n="rtb.th_eyring">Eyring (s)</th><th data-i18n="rtb.th_delta">vs target</th><th data-i18n="rtb.th_abs">Absorption to adjust</th>
+</tr></thead>
+<tbody id="out-rtb-body"></tbody>
+</table></div>
+<p class="muted" id="out-rtb-note" style="margin:0.45rem 0 0;"></p>
+<details class="rtb-details">
+<summary data-i18n="rtb.edit_alpha">Absorption by band: edit with your datasheet values</summary>
+<div class="rtb-table-wrap"><table class="rtb-alpha">
+<thead><tr><th></th><th>125</th><th>250</th><th>500</th><th>1k</th><th>2k</th><th>4k</th></tr></thead>
+<tbody id="rtb-alpha-body"></tbody>
+</table></div>
+<div class="rtb-alpha-actions"><button id="btn-rtb-reset" type="button" data-i18n="rtb.reset">Reset to typical values</button></div>
+<p class="muted" data-i18n="rtb.alpha_hint" style="margin:0.4rem 0 0;">Typical published octave-band values, approximate. For a specific product, enter the α from the manufacturer's test report.</p>
+</details>
 </section>
 <section class="card block">
 <h2><span class="step">2</span><span data-i18n="st.monitors_listener_and_subwoofer">Monitors, listener and subwoofer</span> <span class="h2-sub" data-i18n="st.positions_for_sbir">positions for SBIR</span></h2>
@@ -718,6 +761,7 @@
 </div>
 <script src="../assets/i18n.js"></script>
   <script src="../assets/i18n-stations.js"></script>
+  <script src="../assets/i18n-room-rt60.js"></script>
   <script src="../js/waving-config.js"></script>
   <script src="../js/waving-bridge.js"></script>
   <script src="../js/waving-pro-gate.js"></script>

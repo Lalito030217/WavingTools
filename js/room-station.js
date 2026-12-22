@@ -1445,6 +1445,275 @@
     renderBothPlans(unit);
     renderCombinedCurve(g, evaluation.tempC, evaluation.modes, evaluation);
     renderSbirModal(g, evaluation.tempC);
+    renderRt60Bands(evaluation, summary, unit);
+  }
+
+
+  // ---------------------------------------------------------------------------------------
+  // RT60 por frecuencia (bandas de octava)
+  // ---------------------------------------------------------------------------------------
+  const RTB_TOL = 0.2; // tolerancia ±20 % alrededor del objetivo (constante documentada)
+  const RTB_GROUPS = [
+    { key: 'walls', label: 'rtb.walls', matEl: () => els.wallsMat },
+    { key: 'ceil', label: 'rtb.ceiling', matEl: () => els.ceilMat },
+    { key: 'floor', label: 'rtb.floor', matEl: () => els.floorMat }
+  ];
+  let rtbAlphaTableKey = '';
+  let rtbLast = null;
+
+  function rtbTypicalBands(matId) {
+    const W = window.WavingRoom;
+    const m = W && W.MATERIAL_BANDS && W.MATERIAL_BANDS[matId];
+    const base = getMaterialById(matId).alpha;
+    return m ? m.bands.slice() : Array(6).fill(base);
+  }
+
+  function rtbLoadOverride() {
+    try {
+      const room = (bridge.loadState().room) || {};
+      return room.alphaOverride && typeof room.alphaOverride === 'object' ? room.alphaOverride : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  /** α por banda de un grupo: la edición del usuario si corresponde al material elegido, o los valores típicos. */
+  function rtbBandsFor(groupKey, matId, override) {
+    const ov = override[groupKey];
+    if (ov && ov.mat === matId && Array.isArray(ov.a) && ov.a.length === 6 && ov.a.every((v) => Number.isFinite(v) && v >= 0 && v <= 1)) {
+      return ov.a.slice();
+    }
+    return rtbTypicalBands(matId);
+  }
+
+  function rtbFmt(v, d = 2) {
+    return Number.isFinite(v) ? decStr(v.toFixed(d)) : '—';
+  }
+
+  function renderRt60Bands(evaluation, summary, unit) {
+    const W = window.WavingRoom;
+    const canvas = document.getElementById('rt60BandsCanvas');
+    if (!W || !W.rt60ByBand || !canvas) return;
+
+    const tbody = document.getElementById('out-rtb-body');
+    const note = document.getElementById('out-rtb-note');
+    const legendTarget = document.getElementById('rtb-legend-target');
+    const targetSec = parseOptionalNumber(els.targetRt);
+    const tolPct = Math.round(RTB_TOL * 100);
+    if (legendTarget) legendTarget.textContent = tr('rtb.legend_target', { tol: tolPct });
+
+    rtbLast = null;
+    if (!summary.hasGeometry || !evaluation.rt60) {
+      if (tbody) tbody.innerHTML = '';
+      if (note) note.textContent = tr('rtb.note_enter');
+      rtbDrawChart(canvas, null);
+      rtbBuildAlphaTable(summary, true);
+      return;
+    }
+
+    const override = rtbLoadOverride();
+    const L = toMeters(parseOptionalNumber(els.length), unit);
+    const Wd = toMeters(parseOptionalNumber(els.width), unit);
+    const H = toMeters(parseOptionalNumber(els.height), unit);
+    const areas = { walls: 2 * (L + Wd) * H, ceil: L * Wd, floor: L * Wd };
+    const surfaces = RTB_GROUPS.map((g) => ({
+      areaM2: areas[g.key],
+      alphas: rtbBandsFor(g.key, g.matEl() ? g.matEl().value : 'drywall', override)
+    }));
+
+    const rows = W.rt60ByBand({ volumeM3: L * Wd * H, surfaces, tempC: evaluation.tempC, rhPercent: 50, includeAir: true });
+    const schroeder = evaluation.schroederHz || null;
+    const areaFactor = unit === 'ft' ? 1 / (METERS_PER_FOOT * METERS_PER_FOOT) : 1;
+    const areaUnit = unit === 'ft' ? 'ft²' : 'm²';
+    const bandLabel = (f) => (f >= 1000 ? `${f / 1000}k` : String(f));
+
+    rows.forEach((r) => {
+      r.modal = schroeder != null && r.freqHz < schroeder;
+      r.deltaSec = targetSec ? r.sabineSec - targetSec : null;
+      r.onTarget = targetSec ? Math.abs(r.sabineSec / targetSec - 1) <= RTB_TOL : false;
+      r.absToAdjust = targetSec ? W.absorptionToReachTarget(L * Wd * H, targetSec, r.totalSabins) : null;
+    });
+    rtbLast = { rows, targetSec, schroeder };
+
+    if (tbody) {
+      tbody.innerHTML = rows.map((r) => {
+        let deltaTxt = '—';
+        let absTxt = '—';
+        let cls = '';
+        if (targetSec) {
+          deltaTxt = `${r.deltaSec > 0 ? '+' : ''}${rtbFmt(r.deltaSec, 2)} s`;
+          if (r.onTarget) {
+            absTxt = tr('rtb.ok');
+            cls = 'ok';
+          } else if (r.absToAdjust > 0) {
+            absTxt = tr('rtb.add', { v: rtbFmt(r.absToAdjust * areaFactor, 1) });
+            cls = 'add';
+          } else {
+            absTxt = tr('rtb.remove', { v: rtbFmt(-r.absToAdjust * areaFactor, 1) });
+            cls = 'remove';
+          }
+        }
+        return `<tr class="${r.modal ? 'is-modal' : ''}"><td>${bandLabel(r.freqHz)} Hz</td><td>${rtbFmt(r.alphaMean, 2)}</td><td>${rtbFmt(r.sabineSec, 2)}</td><td>${rtbFmt(r.eyringSec, 2)}</td><td>${deltaTxt}</td><td class="${cls}">${absTxt}</td></tr>`;
+      }).join('');
+    }
+
+    if (note) {
+      const bits = [];
+      if (schroeder != null && rows.some((r) => r.modal)) bits.push(tr('rtb.note_modal', { f: Math.round(schroeder) }));
+      bits.push(tr('rtb.note_air', { t: decStr(String(Math.round(evaluation.tempC * 10) / 10)) }));
+      bits.push(tr('rtb.unit_note', { u: areaUnit }));
+      note.textContent = bits.join(' ');
+    }
+
+    rtbDrawChart(canvas, rtbLast);
+    rtbBuildAlphaTable(summary, false);
+  }
+
+  function rtbDrawChart(canvas, data) {
+    const prep = prepareHiDpiCanvas(canvas);
+    if (!prep) return;
+    const { ctx, w, h } = prep;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#0b1220';
+    ctx.fillRect(0, 0, w, h);
+
+    const padL = 44, padR = 14, padT = 14, padB = 30;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const fMin = 125 / Math.SQRT2, fMax = 4000 * Math.SQRT2;
+    const xOf = (f) => padL + (Math.log(f / fMin) / Math.log(fMax / fMin)) * plotW;
+
+    let yMax = 1;
+    if (data) {
+      const vals = data.rows.flatMap((r) => [r.sabineSec, r.eyringSec]);
+      if (data.targetSec) vals.push(data.targetSec * (1 + RTB_TOL));
+      yMax = Math.max(...vals) * 1.15;
+    }
+    const step = yMax > 4 ? 1 : yMax > 2 ? 0.5 : yMax > 1 ? 0.25 : 0.1;
+    yMax = Math.ceil(yMax / step) * step;
+    const yOf = (v) => padT + plotH - (v / yMax) * plotH;
+
+    // rejilla y ejes
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+    ctx.fillStyle = '#94a3b8';
+    ctx.lineWidth = 1;
+    ctx.textAlign = 'right';
+    for (let v = 0; v <= yMax + 1e-9; v += step) {
+      const y = Math.round(yOf(v)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      ctx.fillText(decStr(v.toFixed(step < 0.25 ? 2 : 1)), padL - 6, y + 4);
+    }
+    ctx.textAlign = 'center';
+    [125, 250, 500, 1000, 2000, 4000].forEach((f) => {
+      const x = Math.round(xOf(f)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+      ctx.fillText(f >= 1000 ? `${f / 1000}k` : String(f), x, h - padB + 15);
+    });
+    ctx.save();
+    ctx.translate(11, padT + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center';
+    ctx.fillText(tr('rtb.axis_y'), 0, 0);
+    ctx.restore();
+
+    if (!data) return;
+
+    // región modal (por debajo de Schroeder)
+    if (data.schroeder && data.schroeder > fMin) {
+      const xs = Math.min(xOf(Math.min(data.schroeder, fMax)), padL + plotW);
+      ctx.fillStyle = 'rgba(148,163,184,0.16)';
+      ctx.fillRect(padL, padT, xs - padL, plotH);
+      ctx.strokeStyle = 'rgba(148,163,184,0.7)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(xs, padT); ctx.lineTo(xs, padT + plotH); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // banda de tolerancia y línea del objetivo
+    if (data.targetSec) {
+      const yTop = yOf(data.targetSec * (1 + RTB_TOL)), yBot = yOf(data.targetSec * (1 - RTB_TOL));
+      ctx.fillStyle = 'rgba(250,204,21,0.14)';
+      ctx.fillRect(padL, yTop, plotW, yBot - yTop);
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(padL, yOf(data.targetSec)); ctx.lineTo(w - padR, yOf(data.targetSec)); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    const drawLine = (key, color) => {
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      data.rows.forEach((r, i) => {
+        const x = xOf(r.freqHz), y = yOf(r[key]);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      data.rows.forEach((r) => {
+        ctx.beginPath(); ctx.arc(xOf(r.freqHz), yOf(r[key]), 3.2, 0, Math.PI * 2); ctx.fill();
+      });
+    };
+    drawLine('eyringSec', '#34d399');
+    drawLine('sabineSec', '#38bdf8');
+  }
+
+  /** Tabla editable de α por banda (3 superficies × 6 bandas). Se reconstruye solo si cambian materiales, idioma o geometría. */
+  function rtbBuildAlphaTable(summary, empty) {
+    const body = document.getElementById('rtb-alpha-body');
+    if (!body) return;
+    const mats = RTB_GROUPS.map((g) => (g.matEl() ? g.matEl().value : '')).join('|');
+    const lang = I18N ? I18N.getLang() : 'en';
+    const override = rtbLoadOverride();
+    const key = `${mats}|${lang}|${JSON.stringify(override)}`;
+    if (key === rtbAlphaTableKey) return;
+    rtbAlphaTableKey = key;
+
+    body.innerHTML = RTB_GROUPS.map((g) => {
+      const matId = g.matEl() ? g.matEl().value : 'drywall';
+      const bands = rtbBandsFor(g.key, matId, override);
+      const custom = !!(override[g.key] && override[g.key].mat === matId);
+      const matName = tr('mat.' + matId);
+      return `<tr><td>${tr(g.label)} · <span class="muted">${matName}${custom ? ' · ' + tr('rtb.custom') : ''}</span></td>${bands.map((a, i) => `<td><input type="number" inputmode="decimal" min="0" max="1" step="0.01" class="${custom ? 'is-custom' : ''}" data-rtb-group="${g.key}" data-rtb-band="${i}" value="${a}"></td>`).join('')}</tr>`;
+    }).join('');
+  }
+
+  function bindRt60Bands() {
+    const body = document.getElementById('rtb-alpha-body');
+    if (body) {
+      body.addEventListener('change', (ev) => {
+        const input = ev.target.closest('input[data-rtb-group]');
+        if (!input) return;
+        const group = RTB_GROUPS.find((g) => g.key === input.getAttribute('data-rtb-group'));
+        if (!group) return;
+        const matId = group.matEl() ? group.matEl().value : 'drywall';
+        const override = rtbLoadOverride();
+        const next = rtbBandsFor(group.key, matId, override);
+        const band = Number(input.getAttribute('data-rtb-band'));
+        const val = Number(String(input.value).replace(',', '.'));
+        if (!Number.isFinite(val)) { input.value = next[band]; return; }
+        next[band] = Math.min(1, Math.max(0, val));
+        const updated = Object.assign({}, override, { [group.key]: { mat: matId, a: next } });
+        bridge.updateSection('room', { alphaOverride: updated });
+        evaluateCurrent();
+      });
+    }
+    const reset = document.getElementById('btn-rtb-reset');
+    if (reset) {
+      reset.addEventListener('click', () => {
+        bridge.updateSection('room', { alphaOverride: {} });
+        evaluateCurrent();
+      });
+    }
+    let t = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        const c = document.getElementById('rt60BandsCanvas');
+        if (c) rtbDrawChart(c, rtbLast);
+      }, 120);
+    });
   }
 
   function evaluateCurrent() {
@@ -1690,6 +1959,7 @@ document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
     populateMaterialSelect(els.floorMat, 'wood');
     hydrateFromBridge();
     bindEvents();
+    bindRt60Bands();
     evaluateCurrent();
 
     // Al cambiar de idioma: reescribir las listas generadas por JS y volver a calcular los textos
