@@ -158,6 +158,20 @@
     .lang-btn:hover { opacity: 1; background: rgba(148,163,184,0.1); border-color: transparent; }
     .lang-btn.active { opacity: 1; background: rgba(56,189,248,0.18); box-shadow: 0 0 0 1px rgba(56,189,248,0.45); }
     .flag-svg { width: 20px; height: 14px; border-radius: 2px; display: block; }
+
+    /* Gráficos y tablas nuevos */
+    .card h2 .h2-sub { display: block; margin-top: 0.15rem; font-size: 0.8rem; font-weight: 400; color: var(--muted); }
+    .tw-canvas { width: 100%; height: 230px; display: block; background: #0b1220; border: 1px solid var(--border); border-radius: 8px; }
+    .tw-legend { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; margin: 0.5rem 0; font-size: 0.8rem; color: var(--muted); }
+    .tw-legend .swatch { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 3px; margin-right: 0.35rem; vertical-align: -1px; }
+    .tw-table-wrap { overflow-x: auto; }
+    .tw-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .tw-table th, .tw-table td { padding: 0.3rem 0.5rem; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .tw-table th:first-child, .tw-table td:first-child { text-align: left; }
+    .tw-table th { color: var(--muted); font-weight: 600; font-size: 0.76rem; }
+    .tw-table tr.is-selected td { background: rgba(56, 189, 248, 0.12); color: var(--text); }
+    label.chk { display: flex; align-items: center; gap: 0.5rem; align-self: end; min-height: 2.35rem; }
+    label.chk input { width: auto; min-height: 0; }
 </style>
 </head>
 <body>
@@ -275,6 +289,10 @@
 <label><span data-i18n="st.mic_spacing_d2">Mic spacing d2 (</span><span class="unit-label">m</span>)
             <input data-i18n-attr="placeholder:st.eg_090" id="inp-d2-mic" min="0.01" placeholder="E.g. 0.90" step="0.01" type="number"/>
 </label>
+<label><span data-i18n="tw2.level_diff">Level of 2nd path (dB)</span>
+            <input data-i18n-attr="placeholder:tw2.level_ph" id="inp-level-diff" placeholder="E.g. -6" step="0.5" type="number"/>
+</label>
+<label class="chk"><input id="chk-invert" type="checkbox"/> <span data-i18n="tw2.invert">Invert polarity of the 2nd path</span></label>
 </div>
 </div>
 </section>
@@ -304,6 +322,33 @@
 </div>
 </div>
 </section>
+<section class="grid">
+<div class="card">
+<h2><span data-i18n="tw2.comb_title">Comb filter: two paths</span> <span class="h2-sub" data-i18n="tw2.comb_sub">20 Hz – 20 kHz · uses Δd, extra delay, level and polarity</span></h2>
+<canvas class="tw-canvas" data-i18n-attr="aria-label:tw2.comb_label" id="combCanvas" role="img"></canvas>
+<div class="tw-legend"><span><i class="swatch" style="background:#38bdf8"></i><span data-i18n="tw2.leg_resp">Summed response</span></span><span><i class="swatch" style="background:#f87171"></i><span data-i18n="tw2.leg_null">Cancellations</span></span></div>
+<p class="muted" id="out-comb-note"></p>
+</div>
+<div class="card">
+<h2><span data-i18n="tw2.mic_title">3:1 rule: leakage and comb filter</span> <span class="h2-sub" data-i18n="tw2.mic_sub">what leaks into mic 2 and how it combs the sum</span></h2>
+<canvas class="tw-canvas" data-i18n-attr="aria-label:tw2.mic_label" id="micCombCanvas" role="img"></canvas>
+<div class="tw-legend"><span><i class="swatch" style="background:#38bdf8"></i><span data-i18n="tw2.leg_resp">Summed response</span></span><span><i class="swatch" style="background:#f87171"></i><span data-i18n="tw2.leg_null">Cancellations</span></span></div>
+<p class="muted" id="out-mic-comb-note"></p>
+<p class="muted" data-i18n="tw2.mic_assump" style="font-size:0.78rem;">Assumes mic 2 sits to the side (path √(d1²+d2²)), free field and equal mic sensitivity.</p>
+</div>
+</section>
+<section class="grid">
+<div class="card">
+<h2><span data-i18n="tw2.table_title">All subdivisions</span> <span class="h2-sub" data-i18n="tw2.table_sub">for the BPM above</span></h2>
+<div class="tw-table-wrap"><table class="tw-table"><thead><tr><th data-i18n="tw2.th_note">Note</th><th data-i18n="tw2.th_ms">Delay (ms)</th><th data-i18n="tw2.th_hz">Freq (Hz)</th><th data-i18n="tw2.th_spl">Samples</th></tr></thead><tbody id="out-tempo-table"></tbody></table></div>
+<p class="muted" id="out-table-note" style="margin:0.45rem 0 0;"></p>
+</div>
+<div class="card">
+<h2><span data-i18n="tw2.lat_title">Buffer latency</span> <span class="h2-sub" data-i18n="tw2.lat_sub">one-way, at the sample rate above</span></h2>
+<div class="tw-table-wrap"><table class="tw-table"><thead><tr><th data-i18n="tw2.th_buf">Buffer (samples)</th><th data-i18n="tw2.th_lat">Latency (ms)</th></tr></thead><tbody id="out-latency-table"></tbody></table></div>
+<p class="muted" id="out-latency-note" style="margin:0.45rem 0 0;"></p>
+</div>
+</section>
 <section class="card" data-pro-lock="blur">
 <h2 data-i18n="st.technical_alerts">Technical alerts</h2>
 <div class="alerts-list" id="out-alerts">
@@ -313,11 +358,13 @@
 </main>
 <script src="../assets/i18n.js"></script>
   <script src="../assets/i18n-stations.js"></script>
+  <script src="../assets/i18n-timewave.js"></script>
   <script src="../js/waving-config.js"></script>
   <script src="../js/waving-bridge.js"></script>
   <script src="../js/waving-pro-gate.js"></script>
   <script src="../js/preview-mode.js"></script>
 <script src="../js/core/acoustics-core.js"></script>
+<script src="../js/core/time-wave-math.js"></script>
 <script src="../js/time-wave-station-engine.js"></script>
 <script src="../js/time-wave-station.js"></script>
 </body>
