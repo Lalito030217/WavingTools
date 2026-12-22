@@ -21,8 +21,7 @@
       "gate.buy_hint": "After paying, your license key arrives by email. Paste it below to unlock.",
       "gate.key_label": "License key",
       "gate.key_ph": "Paste your license key",
-      "gate.cancel": "Keep using the calculators",
-      "gate.cancel_locked": "Back to the calculators",
+      "gate.cancel": "Not now",
       "gate.submit": "Activate Pro",
       "gate.checking": "Checking your key…",
       "gate.ok": "Pro unlocked. Thank you!",
@@ -34,7 +33,6 @@
       "gate.err_network": "Could not verify the key right now. Check your connection and try again.",
       "gate.err_config": "Payments are not configured yet. Please try again later.",
       "gate.default_reason": "This feature is part of WavingTools Pro (one-time payment).",
-      "gate.locked_reason": "This Station is part of WavingTools Pro. Unlock it with a one-time payment.",
       "gate.expired_notice": "Your Pro license is no longer active.",
     },
     es: {
@@ -47,8 +45,7 @@
       "gate.buy_hint": "Después de pagar, la clave de licencia llega por email. Pegala abajo para desbloquear.",
       "gate.key_label": "Clave de licencia",
       "gate.key_ph": "Pegá tu clave de licencia",
-      "gate.cancel": "Seguir en calculadoras",
-      "gate.cancel_locked": "Volver a las calculadoras",
+      "gate.cancel": "Ahora no",
       "gate.submit": "Activar Pro",
       "gate.checking": "Verificando tu clave…",
       "gate.ok": "¡Pro desbloqueado! Gracias.",
@@ -60,7 +57,6 @@
       "gate.err_network": "No se pudo verificar la clave ahora. Revisá tu conexión y probá de nuevo.",
       "gate.err_config": "El cobro todavía no está configurado. Probá de nuevo más tarde.",
       "gate.default_reason": "Esta función es parte de WavingTools Pro (pago único).",
-      "gate.locked_reason": "Esta Estación es parte de WavingTools Pro. Desbloqueala con un pago único.",
       "gate.expired_notice": "Tu licencia Pro ya no está activa.",
     },
     pt: {
@@ -73,8 +69,7 @@
       "gate.buy_hint": "Depois de pagar, a chave de licença chega por e-mail. Cole-a abaixo para liberar.",
       "gate.key_label": "Chave de licença",
       "gate.key_ph": "Cole sua chave de licença",
-      "gate.cancel": "Continuar nas calculadoras",
-      "gate.cancel_locked": "Voltar às calculadoras",
+      "gate.cancel": "Agora não",
       "gate.submit": "Ativar Pro",
       "gate.checking": "Verificando sua chave…",
       "gate.ok": "Pro liberado! Obrigado.",
@@ -86,7 +81,6 @@
       "gate.err_network": "Não foi possível verificar a chave agora. Verifique sua conexão e tente novamente.",
       "gate.err_config": "O pagamento ainda não está configurado. Tente novamente mais tarde.",
       "gate.default_reason": "Este recurso faz parte do WavingTools Pro (pagamento único).",
-      "gate.locked_reason": "Esta Estação faz parte do WavingTools Pro. Libere-a com um pagamento único.",
       "gate.expired_notice": "Sua licença Pro não está mais ativa.",
     },
     it: {
@@ -99,8 +93,7 @@
       "gate.buy_hint": "Dopo il pagamento, la chiave di licenza arriva via email. Incollala qui sotto per sbloccare.",
       "gate.key_label": "Chiave di licenza",
       "gate.key_ph": "Incolla la tua chiave di licenza",
-      "gate.cancel": "Continua con i calcolatori",
-      "gate.cancel_locked": "Torna ai calcolatori",
+      "gate.cancel": "Non ora",
       "gate.submit": "Attiva Pro",
       "gate.checking": "Verifica della chiave in corso…",
       "gate.ok": "Pro sbloccato! Grazie.",
@@ -112,7 +105,6 @@
       "gate.err_network": "Impossibile verificare la chiave ora. Controlla la connessione e riprova.",
       "gate.err_config": "I pagamenti non sono ancora configurati. Riprova più tardi.",
       "gate.default_reason": "Questa funzione fa parte di WavingTools Pro (pagamento unico).",
-      "gate.locked_reason": "Questa Stazione fa parte di WavingTools Pro. Sbloccala con un pagamento unico.",
       "gate.expired_notice": "La tua licenza Pro non è più attiva.",
     },
     ja: {
@@ -125,8 +117,7 @@
       "gate.buy_hint": "お支払い後、ライセンスキーがメールで届きます。下に貼り付けてロックを解除してください。",
       "gate.key_label": "ライセンスキー",
       "gate.key_ph": "ライセンスキーを貼り付け",
-      "gate.cancel": "計算ツールに戻る",
-      "gate.cancel_locked": "計算ツールに戻る",
+      "gate.cancel": "あとで",
       "gate.submit": "Proを有効にする",
       "gate.checking": "キーを確認しています…",
       "gate.ok": "Proが有効になりました。ありがとうございます！",
@@ -138,7 +129,6 @@
       "gate.err_network": "現在キーを確認できません。接続を確認してもう一度お試しください。",
       "gate.err_config": "決済はまだ設定されていません。後でもう一度お試しください。",
       "gate.default_reason": "この機能は WavingTools Pro (買い切りプラン) に含まれます。",
-      "gate.locked_reason": "このステーションは WavingTools Pro に含まれます。1回のお支払いでロックを解除できます。",
       "gate.expired_notice": "Proライセンスは無効になっています。",
     },
   };
@@ -317,8 +307,6 @@
       #wt-pro-modal-card .wt-pro-hint { margin: 0.35rem 0 0.9rem; font-size: 0.82rem; color: #94a3b8; }
       #wt-pro-modal-card .wt-pro-msg { min-height: 1.2rem; margin: 0.4rem 0 0; font-size: 0.85rem; color: #fca5a5; }
       #wt-pro-modal-card .wt-pro-msg.is-ok { color: #86efac; }
-      html.wt-locked body { visibility: hidden; }
-      html.wt-locked #wt-pro-modal-backdrop { visibility: visible; }
 `;
     document.head.appendChild(style);
 
@@ -355,16 +343,10 @@
     document.body.appendChild(backdrop);
 
     backdrop.addEventListener('click', (ev) => {
-      if (ev.target === backdrop && !(currentContext && currentContext.locked)) closePaywallModal();
+      if (ev.target === backdrop) closePaywallModal();
     });
 
-    document.getElementById('wt-pro-cancel')?.addEventListener('click', () => {
-      if (currentContext && currentContext.locked) {
-        window.location.href = currentContext.backUrl || '../index.html';
-      } else {
-        closePaywallModal();
-      }
-    });
+    document.getElementById('wt-pro-cancel')?.addEventListener('click', closePaywallModal);
 
     document.getElementById('wt-pro-checkout-form')?.addEventListener('submit', onSubmitKey);
   }
@@ -392,12 +374,8 @@
       grantProAccess(key);
       setMessage(gt('gate.ok'), true);
       const pendingFn = currentContext?.onUnlocked;
-      const wasLocked = Boolean(currentContext?.locked);
       setTimeout(() => {
         closePaywallModal();
-        if (wasLocked) {
-          document.documentElement.classList.remove('wt-locked');
-        }
         if (typeof pendingFn === 'function') pendingFn();
         window.dispatchEvent(new CustomEvent('waving:license-granted'));
       }, 600);
@@ -409,9 +387,9 @@
     setMessage(gt('gate.err_' + (known.includes(result.reason) ? result.reason : 'invalid')));
   }
 
-  function openPaywallModal({ reason = '', onUnlocked = null, locked = false, backUrl = '' } = {}) {
+  function openPaywallModal({ reason = '', onUnlocked = null } = {}) {
     ensureModalDom();
-    currentContext = { onUnlocked, locked, backUrl };
+    currentContext = { onUnlocked };
 
     const reasonEl = document.getElementById('wt-pro-modal-reason');
     if (reasonEl) {
@@ -420,15 +398,9 @@
         reasonEl.removeAttribute('data-i18n');
         reasonEl.textContent = reason;
       } else {
-        reasonEl.setAttribute('data-i18n', locked ? 'gate.locked_reason' : 'gate.reason');
-        reasonEl.textContent = gt(locked ? 'gate.locked_reason' : 'gate.reason');
+        reasonEl.setAttribute('data-i18n', 'gate.reason');
+        reasonEl.textContent = gt('gate.reason');
       }
-    }
-    const cancel = document.getElementById('wt-pro-cancel');
-    if (cancel) {
-      const k = locked ? 'gate.cancel_locked' : 'gate.cancel';
-      cancel.setAttribute('data-i18n', k);
-      cancel.textContent = gt(k);
     }
     setMessage('');
     if (I18N && I18N.apply) I18N.apply();
@@ -458,26 +430,6 @@
     return false;
   }
 
-  /**
-   * Candado de página completa para las Estaciones: sin Pro, el contenido queda oculto
-   * y solo se ve el aviso (que no se puede cerrar). Con Pro, revalida en segundo plano.
-   */
-  function lockPageUnlessPro({ backUrl = '../index.html', reason = '' } = {}) {
-    if (hasProAccess()) {
-      document.documentElement.classList.remove('wt-locked');
-      revalidateIfStale();
-      return true;
-    }
-    ensureModalDom();
-    document.documentElement.classList.add('wt-locked');
-    openPaywallModal({ locked: true, backUrl, reason });
-    return false;
-  }
-
-  // Si una revalidación detecta una licencia revocada, se vuelve a bloquear la página abierta
-  window.addEventListener('waving:license-revoked', () => {
-    if (document.documentElement.hasAttribute('data-wt-station')) lockPageUnlessPro({ reason: gt('gate.expired_notice') });
-  });
   window.addEventListener('waving:langchange', () => {
     const buy = document.getElementById('wt-pro-buy');
     if (buy) buy.textContent = gt('gate.buy');
@@ -491,7 +443,6 @@
     revalidateIfStale,
     openPaywallModal,
     closePaywallModal,
-    guardProFeature,
-    lockPageUnlessPro
+    guardProFeature
   };
 })(window, document);

@@ -5,48 +5,38 @@
   const I18N_NUDGE = {
     en: {
       badgePro: 'WavingTools Pro active:',
-      badgeFree: 'Pro Hook (One-Time):',
+      badgeFree: 'Go further:',
       btnPro: 'Open in Station',
-      btnFree: 'View Station / One-Time',
+      btnFree: 'Open in Station (free preview)',
       fallbackHook: 'Take this calculation to its connected Station and add it to the Global Report.',
-      reasonSuffix: 'Included in the WavingTools Pro one-time pass.',
-      paywallSuffix: 'Unlock WavingTools Pro with a one-time payment to access the Station and Global Report.'
     },
     es: {
       badgePro: 'WavingTools Pro activo:',
-      badgeFree: 'Gancho Pro (tarifa única):',
+      badgeFree: 'Llevalo más lejos:',
       btnPro: 'Abrir en Estación',
-      btnFree: 'Ver Estación / Tarifa única',
+      btnFree: 'Abrir en Estación (preview gratis)',
       fallbackHook: 'Llevá este cálculo a su Estación conectada y sumalo al Informe Global.',
-      reasonSuffix: 'Incluido en la tarifa única de WavingTools Pro.',
-      paywallSuffix: 'Activá WavingTools Pro con tarifa única para entrar a la Estación y al Informe Global.'
     },
     pt: {
       badgePro: 'WavingTools Pro ativo:',
-      badgeFree: 'Recurso Pro (pagamento único):',
+      badgeFree: 'Vá além:',
       btnPro: 'Abrir na Estação',
-      btnFree: 'Ver Estação / Pagamento único',
+      btnFree: 'Abrir na Estação (preview grátis)',
       fallbackHook: 'Leve este cálculo para a Estação conectada e inclua no Relatório Global.',
-      reasonSuffix: 'Incluído no pagamento único do WavingTools Pro.',
-      paywallSuffix: 'Ative o WavingTools Pro com pagamento único para acessar a Estação e o Relatório Global.'
     },
     it: {
       badgePro: 'WavingTools Pro attivo:',
-      badgeFree: 'Funzione Pro (pagamento unico):',
+      badgeFree: 'Vai oltre:',
       btnPro: 'Apri nella Stazione',
-      btnFree: 'Vedi Stazione / Pagamento unico',
+      btnFree: 'Apri nella Stazione (anteprima gratuita)',
       fallbackHook: 'Porta questo calcolo nella Stazione collegata e aggiungilo al Report Globale.',
-      reasonSuffix: 'Incluso nel pagamento unico di WavingTools Pro.',
-      paywallSuffix: 'Sblocca WavingTools Pro con pagamento unico per accedere a Stazione e Report Globale.'
     },
     ja: {
       badgePro: 'WavingTools Pro 有効:',
-      badgeFree: 'Pro案内（買い切り）:',
+      badgeFree: 'さらに詳しく:',
       btnPro: 'ステーションで開く',
-      btnFree: 'ステーション / 買い切りを見る',
+      btnFree: 'ステーションで開く（無料プレビュー）',
       fallbackHook: 'この計算結果を連携ステーションへ送り、総合レポートに追加します。',
-      reasonSuffix: 'WavingTools Pro 買い切りプランに含まれます。',
-      paywallSuffix: '買い切りプランでWavingTools Proを解除すると、ステーションと総合レポートを利用できます。'
     }
   };
 
@@ -98,24 +88,8 @@
         }
       }
 
-      if (typeof gate.guardProFeature === 'function') {
-        gate.guardProFeature({
-          reason: `${hookText} ${copy.reasonSuffix}`,
-          onAllowed: () => {
-            window.location.href = stationUrl;
-          },
-          onBlocked: () => {
-            if (typeof gate.openPaywallModal === 'function') {
-              gate.openPaywallModal({
-                reason: `${hookText} ${copy.paywallSuffix}`,
-                onUnlocked: () => {
-                  window.location.href = stationUrl;
-                }
-              });
-            }
-          }
-        });
-      }
+      // Sin Pro, la Estación abre en modo preview (lo avanzado queda bloqueado dentro de la propia Estación)
+      window.location.href = stationUrl;
     });
   }
 
