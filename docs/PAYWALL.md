@@ -32,3 +32,12 @@ Después de cambiar variables hay que volver a desplegar (Redeploy).
 - `checkoutUrl`: link de checkout de Polar (`https://buy.polar.sh/...`). Vacío = no se muestra el botón de compra.
 - `priceLabel`: texto del precio en botones y avisos (hoy `USD 15`).
 - `revalidateAfterHours`: cada cuánto se revalida la clave.
+
+## Modo preview (sin licencia)
+Las Estaciones abren para todos con lo básico; lo avanzado se ve borroso con un candado y un botón de compra.
+- Se marca en el HTML: `data-pro-lock="blur"` (bloque borroso) o `data-pro-lock="action"` (botón/chip que abre el aviso).
+- `js/preview-mode.js` aplica/quita los candados según la licencia y muestra una barra de aviso arriba.
+- **Datos de ejemplo:** en la primera visita (o siempre con `?demo=1`) cada estación carga un ejemplo.
+  Enlace para anuncios: `https://TU-DOMINIO/stations/room.html?demo=1`. Los datos propios del usuario no se pisan.
+- `stations/index.html` es la página central de Estaciones (a donde lleva el banner Pro del home).
+- Igual que el candado de licencia, es del lado del cliente: disuade, no es un DRM.

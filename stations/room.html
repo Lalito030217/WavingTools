@@ -1,9 +1,7 @@
 <!DOCTYPE html>
 
-<html lang="en" data-wt-station>
+<html lang="en" data-wt-station="room">
 <head>
-<style>html.wt-locked body{visibility:hidden}html.wt-locked #wt-pro-modal-backdrop{visibility:visible}</style>
-<script>document.documentElement.classList.add("wt-locked")</script>
 
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
@@ -481,8 +479,8 @@
 <div class="chip" data-state="idle" id="sum-rt60"><span class="chip-lbl" data-i18n="st.rt60">RT60</span><strong id="sum-rt60-val">—</strong></div>
 <div class="chip" data-state="idle" id="sum-schroeder"><span class="chip-lbl" data-i18n="st.schroeder_f">Schroeder f</span><strong id="sum-schroeder-val">—</strong></div>
 <div class="chip" data-state="idle" id="sum-itu"><span class="chip-lbl" data-i18n="st.ratios">Ratios</span><strong id="sum-itu-val">—</strong></div>
-<div class="chip" data-state="idle" id="sum-sbir"><span class="chip-lbl" data-i18n="st.1st_sbir_cancellation">1st SBIR cancellation</span><strong id="sum-sbir-val">—</strong></div>
-<div class="chip" data-state="idle" id="sum-alerts"><span class="chip-lbl" data-i18n="st.alerts">Alerts</span><strong id="sum-alerts-val">—</strong></div>
+<div class="chip" data-state="idle" id="sum-sbir" data-pro-lock="action"><span class="chip-lbl" data-i18n="st.1st_sbir_cancellation">1st SBIR cancellation</span><strong id="sum-sbir-val">—</strong></div>
+<div class="chip" data-state="idle" id="sum-alerts" data-pro-lock="action"><span class="chip-lbl" data-i18n="st.alerts">Alerts</span><strong id="sum-alerts-val">—</strong></div>
 </div>
 <div class="workbench">
 <div class="wb-inputs">
@@ -599,7 +597,7 @@
 <span><i class="swatch" style="background:#a855f7"></i><span data-i18n="st.desk_console">Desk / console</span></span>
 </div>
 </section>
-<section class="block curve-block">
+<section class="block curve-block" data-pro-lock="blur">
 <div class="topbar" style="margin-bottom:0.4rem;">
 <h2 data-i18n="st.low_frequency_room_response_20500" style="margin:0;font-size:1.02rem;">Low-frequency room response (20–500 Hz)</h2>
 <div class="controls-inline">
@@ -619,7 +617,7 @@
 </section>
 </div>
 </div>
-<section class="card block results-block">
+<section class="card block results-block" data-pro-lock="blur">
 <h2><span class="step">3</span><span data-i18n="st.placement_results">Placement results</span> <span class="h2-sub" data-i18n="st.sbir_lbir_and_geometry">SBIR, LBIR and geometry</span></h2>
 <div class="plan-metrics" id="out-plan-metrics">
 <div class="plan-metric-box"><span class="muted" data-i18n="st.monitor_symmetry_l_r">Monitor symmetry (L/R)</span><strong>—</strong></div>
@@ -645,11 +643,11 @@
 <span data-i18n="st.room_modes_up_to_300">Room modes (up to 300 Hz)</span>
 <span class="badge" id="badge-modes">0</span>
 </button>
-<button class="popup-trigger" data-modal-open="modal-alerts" type="button">
+<button class="popup-trigger" data-modal-open="modal-alerts" data-pro-lock="action" type="button">
 <span data-i18n="st.technical_alerts">Technical alerts</span>
 <span class="badge" id="badge-alerts">0</span>
 </button>
-<button class="popup-trigger" data-modal-open="modal-sbir" type="button">
+<button class="popup-trigger" data-modal-open="modal-sbir" data-pro-lock="action" type="button">
 <span data-i18n="st.sbir_lbir">SBIR / LBIR</span>
 </button>
 </section>
@@ -723,7 +721,7 @@
   <script src="../js/waving-config.js"></script>
   <script src="../js/waving-bridge.js"></script>
   <script src="../js/waving-pro-gate.js"></script>
-  <script src="../js/station-guard.js"></script>
+  <script src="../js/preview-mode.js"></script>
 <script src="../js/core/acoustics-core.js"></script>
 <script src="../js/core/room-acoustics.js"></script>
 <script src="../js/room-station-engine.js"></script>
