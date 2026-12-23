@@ -74,9 +74,15 @@
       </div>
     </header>
 
-    <section class="hero">
+    <section class="hero wt-wave">
       <h1 data-i18n="home.heroTitle">Acoustic Engineering & Studio Calculators</h1>
       <p data-i18n="home.heroSub">Fast, client-side tools to analyze room acoustics, monitor placement, tempo timing, cabling, and wave physics—in metric or imperial units.</p>
+      <div class="chip-row" aria-hidden="true">
+        <span class="data-chip">FREQ: 20 Hz – 20 kHz</span>
+        <span class="data-chip">MODAL DIST: 3D</span>
+        <span class="data-chip">RT60 · SBIR · LBIR</span>
+        <span class="data-chip">λ = c / f</span>
+      </div>
     </section>
 
     <main class="tools-grid">
@@ -89,6 +95,7 @@
                 <path d="M3 12c4-6 8 6 12 0s4-3 6 0"/>
               </svg>
             </span>
+            <span class="tool-tag" aria-hidden="true">MODAL · 3D</span>
             
           </div>
           <h2 data-i18n="home.t1.title">Room Mode & Standing Wave</h2>
@@ -105,6 +112,7 @@
                 <path d="M4 19V5M4 19h16M7 7c2 7 6 10 12 11"/>
               </svg>
             </span>
+            <span class="tool-tag" aria-hidden="true">SABINE · EYRING</span>
            
           </div>
           <h2 data-i18n="home.t2.title">RT60 Reverberation Time</h2>
@@ -122,6 +130,7 @@
                 <path d="M14 9a4 4 0 0 1 0 6M17 6a8 8 0 0 1 0 12"/>
               </svg>
             </span>
+            <span class="tool-tag" aria-hidden="true">SBIR · LBIR</span>
             
           </div>
           <h2 data-i18n="home.t3.title">SBIR & Monitor Placement</h2>
@@ -139,6 +148,7 @@
                 <path d="M12 9v4l2.5 2.5M9 2h6"/>
               </svg>
             </span>
+            <span class="tool-tag" aria-hidden="true">MS · HZ</span>
             
           </div>
           <h2 data-i18n="home.t4.title">BPM to ms & Hz</h2>
@@ -157,6 +167,7 @@
                 <circle cx="20" cy="17" r="2"/>
               </svg>
             </span>
+            <span class="tool-tag" aria-hidden="true">AWG · mm²</span>
             
           </div>
           <h2 data-i18n="home.t5.title"> Speaker Cable Gauge (AWG & mm²)</h2>
@@ -173,6 +184,7 @@
                 <path d="M2 12c2.5-6 5-6 7.5 0s5 6 7.5 0 5-6 5 0"/>
               </svg>
             </span>
+            <span class="tool-tag" aria-hidden="true">λ = c / f</span>
             
           </div>
           <h2 data-i18n="home.t6.title">Wavelength, Frequency & Phase Station</h2>
@@ -186,32 +198,31 @@
  
 
     <!-- Contenedor a ancho completo: dos rectángulos apilados (Pro arriba, Ad abajo) -->
-    <div id="wt-pro-ad-stack"
-         style="width: 100%; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 1rem; margin: 1.5rem 0 1rem;">
+    <div id="wt-pro-ad-stack" class="pro-ad-stack">
 
       <!-- 1. Rectángulo superior: WavingTools Pro -->
       <section id="wt-pro-banner"
                data-i18n-section="pro-banner"
-               style="width: 100%; box-sizing: border-box; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 1.15rem 1.35rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
-        <div style="flex: 1 1 420px; min-width: 0;">
+               class="pro-banner">
+        <div class="pro-banner-text">
           <div id="wt-pro-kicker"
-               style="font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; color: #38bdf8; font-weight: 700;">
+               class="pro-kicker">
             WavingTools Pro · One-Time Payment
           </div>
           <h2 id="wt-pro-title"
-              style="margin: 0.25rem 0 0.35rem; font-size: 1.15rem; color: #f8fafc;">
+              class="pro-title">
             3 Connected Stations + Printable Global Report
           </h2>
           <p id="wt-pro-desc"
-             style="margin: 0; font-size: 0.9rem; color: #94a3b8;">
+             class="pro-desc">
             Use all individual calculators for free. With a one-time payment, unlock the Stations
             (Room Acoustics, Time/Wave/Phase, and Signal Chain), technical alerts, and the Global Report.
           </p>
         </div>
-        <div style="flex: 0 0 auto;">
+        <div class="pro-banner-cta">
           <button id="btn-home-pro-cta"
                   type="button"
-                  style="background: #38bdf8; color: #082f49; border: none; border-radius: 6px; padding: 0.65rem 1.05rem; font-weight: 600; cursor: pointer; white-space: nowrap;">
+                  class="pro-cta">
             Unlock Pro (One-Time)
           </button>
         </div>
@@ -220,9 +231,9 @@
       <!-- 2. Rectángulo inferior: Bloque de anuncios -->
       <aside id="wt-ad-slot-home"
              aria-label="Advertisement"
-             style="width: 100%; box-sizing: border-box; padding: 0.9rem 1.25rem; background: #0f172a; border: 1px dashed #334155; border-radius: 8px; text-align: center;">
+             class="ad-slot">
         <div id="wt-ad-label"
-             style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; margin-bottom: 0.45rem;">
+             class="ad-label">
           Advertisement
         </div>
         <ins class="adsbygoogle"
