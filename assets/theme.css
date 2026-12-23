@@ -1,0 +1,140 @@
+/* ==========================================================================================
+   WavingTools — tema "Modular & Audio Hardware"
+   Se carga al final del <head> de cada página y re-tematiza por variables y por clases comunes,
+   sin tocar la lógica. Fuentes autoalojadas (sin pedidos a terceros).
+   ========================================================================================== */
+
+/* ---------- Tipografías (subconjunto latino; α, Ω, ≈ y japonés caen a la fuente del sistema) ---------- */
+@font-face { font-family: "Rajdhani"; font-weight: 600; font-style: normal; font-display: swap; src: url("./fonts/rajdhani-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Rajdhani"; font-weight: 700; font-style: normal; font-display: swap; src: url("./fonts/rajdhani-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Geist"; font-weight: 400; font-style: normal; font-display: swap; src: url("./fonts/geist-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Geist"; font-weight: 500; font-style: normal; font-display: swap; src: url("./fonts/geist-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Geist"; font-weight: 600; font-style: normal; font-display: swap; src: url("./fonts/geist-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Geist"; font-weight: 700; font-style: normal; font-display: swap; src: url("./fonts/geist-sans-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-style: normal; font-display: swap; src: url("./fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500; font-style: normal; font-display: swap; src: url("./fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 700; font-style: normal; font-display: swap; src: url("./fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2"); }
+
+/* ---------- Tokens ---------- */
+:root {
+  --wt-font-display: "Rajdhani", "Geist", system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --wt-font-body: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Sans", "Yu Gothic", sans-serif;
+  --wt-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Hiragino Sans", monospace;
+
+  --wt-violet-500: #8b5cf6;
+  --wt-violet-400: #a78bfa;
+  --wt-violet-300: #c4b5fd;
+  --wt-cyan: #22d3ee;
+  --wt-radius: 16px;
+  --wt-radius-sm: 10px;
+  --wt-glow: 0 0 0 1px rgba(167, 139, 250, 0.22), 0 0 24px rgba(139, 92, 246, 0.18);
+
+  /* Variables que ya usan todas las páginas */
+  --bg: #0a0714;
+  --panel: #130f24;
+  --panel-2: #0f0b1d;
+  --border: rgba(167, 139, 250, 0.18);
+  --text: #f4f1ff;
+  --muted: #a9a3c4;
+  --accent: #a78bfa;
+  --accent-2: #22d3ee;
+}
+
+/* ---------- Base ---------- */
+html { background: var(--bg); }
+
+body {
+  font-family: var(--wt-font-body);
+  color: var(--text);
+  background:
+    radial-gradient(ellipse 70% 45% at 15% -8%, rgba(124, 58, 237, 0.34), transparent 62%),
+    radial-gradient(ellipse 55% 40% at 95% 0%, rgba(34, 211, 238, 0.10), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+h1, h2, h3, .brand, .brand-name {
+  font-family: var(--wt-font-display);
+  letter-spacing: 0.015em;
+}
+h1 { font-weight: 700; line-height: 1.08; }
+h2 { font-weight: 700; }
+h3 { font-weight: 600; }
+.hero h1, .container > h1 { font-size: clamp(1.9rem, 4.2vw, 2.9rem); }
+
+/* ---------- Módulos (tarjetas tipo rack) ---------- */
+.card, .section-card, .block, .meta-card, .compare-card, .kpi, .stat, .stat-card, .station-card, .tool-card, .trt-block, .cta-box {
+  border-color: var(--border);
+  border-radius: var(--wt-radius);
+}
+.card, .section-card, .block, .meta-card, .station-card, .tool-card {
+  background:
+    linear-gradient(180deg, rgba(167, 139, 250, 0.06), rgba(167, 139, 250, 0) 42%),
+    var(--panel);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 30px rgba(3, 0, 12, 0.35);
+}
+.kpi, .stat, .stat-card, .compare-card {
+  background: linear-gradient(180deg, rgba(167, 139, 250, 0.07), rgba(167, 139, 250, 0.02)), var(--panel-2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* ---------- Datos: monoespaciada, cifras tabulares ---------- */
+.kpi strong, .stat .v, .stat-value, .compare-card .val, .copy-val, input[type="number"], .out-num, code, kbd, .mono,
+.summary-bar strong, .summary-bar .v, .chip strong {
+  font-family: var(--wt-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.kpi strong, .stat .v, .compare-card .val { letter-spacing: -0.01em; }
+
+/* ---------- Chips y botones ---------- */
+button, .btn, .tool-chip, .tap-btn, .cta-btn { font-family: var(--wt-font-body); }
+.tool-chip, .cta-btn, .brand-badge, .use-tag {
+  font-family: var(--wt-font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* Chips de datos (barra de resumen): etiqueta chica en mayúsculas, valor tal cual (las unidades no se alteran) */
+.chip { font-family: var(--wt-font-mono); }
+.chip .chip-lbl { font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.chip strong { text-transform: none; letter-spacing: -0.01em; }
+.tool-chip.active, .lang-btn.active, .unit-toggle button.active {
+  box-shadow: var(--wt-glow);
+}
+:focus-visible { outline: 2px solid var(--wt-violet-400); outline-offset: 2px; }
+
+/* ---------- Formularios ---------- */
+input, select, textarea {
+  font-family: var(--wt-font-body);
+  border-radius: var(--wt-radius-sm);
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--wt-violet-400);
+  box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.22);
+  outline: none;
+}
+
+/* ---------- Tablas ---------- */
+table th { font-family: var(--wt-font-mono); font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; }
+table td { font-variant-numeric: tabular-nums; }
+
+/* ---------- Utilidad: onda decorativa para encabezados (etapa 2) ---------- */
+.wt-wave {
+  position: relative;
+  isolation: isolate;
+}
+.wt-wave::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.55;
+  pointer-events: none;
+  background: url("./img/wave.svg") right center / min(520px, 70%) auto no-repeat;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 45%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; }
+}
