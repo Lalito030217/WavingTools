@@ -71,11 +71,23 @@
     `;
   }
 
+  function renderTwExtrasHtml(res) {
+    const f = (v, d = 1) => (Number.isFinite(v) ? Number(v).toFixed(d) : '—');
+    const kpis = [];
+    if (res.sub) {
+      kpis.push(`<div class="kpi">${tr('tw2.rep_sub')} <strong>${tr('tw2.rep_sub_val', { db: f(res.sub.sumAtFcDb), fc: res.sub.fcHz })}</strong></div>`);
+    }
+    if (res.pa) {
+      kpis.push(`<div class="kpi">${tr('tw2.rep_pa')} <strong>${tr('tw2.rep_pa_val', { a: f(res.pa.alignedMs), h: f(res.pa.withHaasMs) })}</strong></div>`);
+    }
+    return kpis.length ? `<div class="kpi-row">${kpis.join('')}</div>` : '';
+  }
+
   function renderTimeWaveBlock(state) {
     const engine = window.TimeWaveStationEngine;
     const tw = state.timeWave || {};
     const hasTwData =
-      tw.bpm || tw.freqHz || tw.deltaDist || tw.d1SourceMic || tw.d2MicSpacing;
+      tw.bpm || tw.freqHz || tw.deltaDist || tw.d1SourceMic || tw.d2MicSpacing || tw.subFc || tw.paDistance;
 
     if (!engine || !hasTwData) {
       els.twBody.innerHTML = `<div class="muted">${tr('rep.no_tw')}</div>`;
@@ -97,6 +109,7 @@
         <div class="kpi">${tr('rep.wavelength')} <strong>${lambdaStr}</strong></div>
         <div class="kpi">${tr('rep.phase')} <strong>${phaseStr}</strong></div>
       </div>
+      ${renderTwExtrasHtml(res)}
       ${renderAlertsHtml(res.alerts)}
     `;
   }
