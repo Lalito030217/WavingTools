@@ -408,6 +408,46 @@
     });
   }
 
+
+  /**
+   * Aplica un tratamiento acústico a las superficies de la sala.
+   *   surfaces:   [{ key: 'walls'|'ceil'|'floor', areaM2, alphas:[6] }]
+   *   treatments: [{ group: 'walls'|'ceil'|'floor'|'free', mat, areaM2 }]
+   * En walls/ceil/floor el tratamiento REEMPLAZA el material de esa superficie en el área indicada
+   * (se limita al área que queda sin tratar). 'free' = paneles, nubes o trampas exentas: suman superficie
+   * absorbente nueva (α del material) sin quitar nada.
+   * Devuelve { surfaces, applied:[{index, group, mat, requestedM2, appliedM2}] }.
+   */
+  function applyTreatments(surfaces, treatments, materialBands = MATERIAL_BANDS) {
+    const base = surfaces.map((s) => Object.assign({}, s));
+    const remain = {};
+    base.forEach((s) => { remain[s.key] = s.areaM2; });
+    const extra = [];
+    const applied = [];
+    (treatments || []).forEach((t, index) => {
+      const m = materialBands[t && t.mat];
+      const req = Number(t && t.areaM2);
+      if (!m || !(req > 0)) return;
+      if (t.group === 'free') {
+        extra.push({ key: 'free', areaM2: req, alphas: m.bands.slice() });
+        applied.push({ index, group: 'free', mat: t.mat, requestedM2: req, appliedM2: req });
+        return;
+      }
+      const surf = base.find((s) => s.key === t.group);
+      if (!surf) return;
+      const take = Math.min(req, remain[t.group]);
+      if (!(take > 0)) {
+        applied.push({ index, group: t.group, mat: t.mat, requestedM2: req, appliedM2: 0 });
+        return;
+      }
+      remain[t.group] -= take;
+      surf.areaM2 -= take;
+      extra.push({ key: t.group + '-treated', areaM2: take, alphas: m.bands.slice() });
+      applied.push({ index, group: t.group, mat: t.mat, requestedM2: req, appliedM2: take });
+    });
+    return { surfaces: base.concat(extra).filter((s) => s.areaM2 > 1e-9), applied };
+  }
+
   /**
    * Absorción (sabins) que habría que AGREGAR (+) o QUITAR (−) para que el RT60 de Sabine llegue al objetivo.
    */
@@ -505,6 +545,7 @@
   }
 
   return {
+    applyTreatments,
     sbirZone,
     nullBand,
     sbirDistanceBand,
