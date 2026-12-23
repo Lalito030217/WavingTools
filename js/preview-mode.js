@@ -85,7 +85,7 @@
     },
     signalChain: {
       section: 'signalChain',
-      data: { cableLength: 10, gaugeAwg: 14, material: 'OFC', loadOhm: 4, ampDf: 200, powerWatts: 100 },
+      data: { cableLength: 15, gaugeAwg: 14, material: 'OFC', loadOhm: 8, ampDf: 200, powerWatts: 400, speakerCount: 4, wiring: 'parallel', ampMinOhm: 4, speakerRatingW: 150 },
       emptyIf: (s) => !s.cableLength && !s.gaugeAwg && !s.powerWatts
     }
   };

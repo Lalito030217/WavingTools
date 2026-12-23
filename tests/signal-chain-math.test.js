@@ -91,3 +91,80 @@ test('comparador: más grueso = menos resistencia, menos pérdida, más DF; "pas
   assert.equal(C.compareGauges({ lengthM: 20, powerW: null })[0].heatW, null);
   assert.deepEqual(C.compareGauges({ lengthM: 0 }), []);
 });
+
+test('cargas: paralelo, serie y serie-paralelo', () => {
+  near(C.combineLoads({ zEach: 8, count: 2, wiring: 'parallel' }).totalOhm, 4, 1e-12);
+  near(C.combineLoads({ zEach: 8, count: 4, wiring: 'parallel' }).totalOhm, 2, 1e-12);
+  near(C.combineLoads({ zEach: 8, count: 2, wiring: 'series' }).totalOhm, 16, 1e-12);
+  near(C.combineLoads({ zEach: 8, count: 4, wiring: 'seriesParallel' }).totalOhm, 8, 1e-12);
+  near(C.combineLoads({ zEach: 4, count: 6, wiring: 'seriesParallel' }).totalOhm, 6, 1e-12);
+  assert.equal(C.combineLoads({ zEach: 8, count: 1, wiring: 'series' }).totalOhm, 8);
+  assert.equal(C.combineLoads({ zEach: 0, count: 2 }), null);
+});
+
+test('serie-paralelo con cantidad impar o < 4 cae a paralelo y lo avisa', () => {
+  const r = C.combineLoads({ zEach: 8, count: 3, wiring: 'seriesParallel' });
+  assert.equal(r.fallback, true);
+  assert.equal(r.wiring, 'parallel');
+  near(r.totalOhm, 8 / 3, 1e-12);
+  assert.equal(C.combineLoads({ zEach: 8, count: 2, wiring: 'parallel' }).fallback, false);
+});
+
+test('reparto de potencia: cada parlante recibe 1/N', () => {
+  near(C.combineLoads({ zEach: 8, count: 4, wiring: 'parallel' }).powerShare, 0.25, 1e-12);
+});
+
+test('modelo de parlante: pico en fs ≈ Re(1+Qms/Qes), baja y sube con Le', () => {
+  const m = C.defaultSpeakerModel(8);
+  const zfs = C.speakerImpedance(m.fs, m);
+  near(zfs.re, m.re * (1 + m.qms / m.qes), 1e-6);
+  near(zfs.im, 2 * Math.PI * m.fs * m.leH, 1e-6);
+  const z20k = C.speakerImpedance(20000, m);
+  assert.ok(Math.hypot(z20k.re, z20k.im) > m.re * 1.5, 'a 20 kHz domina la inductancia');
+});
+
+test('respuesta: sin cable (R=0, L=0) y DF enorme es plana', () => {
+  const r = C.responseThroughCable({ resistanceOhm: 0, lengthM: 10, inductanceUhPerM: 0, ampDf: 1e9, zNominal: 8 });
+  assert.ok(r.maxDb < 1e-6 && r.minDb > -1e-6);
+});
+
+test('respuesta: a baja frecuencia coincide con el divisor resistivo y con la fórmula de pérdida', () => {
+  const R = 0.3;
+  const r = C.responseThroughCable({ resistanceOhm: R, lengthM: 20, inductanceUhPerM: 0, ampDf: 1e9, zNominal: 8, points: 400 });
+  // sin inductancia ni resonancia (muy por encima de fs, por debajo de Le): |Zspk|≈Re
+  const re = r.model.re;
+  const i = r.freqs.findIndex((f) => f > 400);
+  const z = r.zAbs[i];
+  near(r.db[i], 20 * Math.log10(z / Math.hypot(z + R, 0)) , 0.2, 'divisor');
+  assert.ok(r.atFsDb > -0.5 && r.atFsDb < 0, 'en la resonancia (Z alta) la pérdida es mínima');
+  assert.ok(r.at1kDb < r.atFsDb, 'donde la impedancia es baja se pierde más');
+  assert.ok(re > 0);
+});
+
+test('respuesta: la inductancia del cable resta en agudos (con Le baja) y más largo = más caída', () => {
+  const base = { resistanceOhm: 0.2, inductanceUhPerM: 0.7, ampDf: 200, zNominal: 8, model: { leH: 5e-6 } };
+  const a = C.responseThroughCable({ ...base, lengthM: 10 });
+  const b = C.responseThroughCable({ ...base, lengthM: 60 });
+  assert.ok(a.cableAt20kDb < a.cableAt1kDb, 'a 20 kHz el cable pierde más que a 1 kHz');
+  assert.ok(b.cableAt20kDb < a.cableAt20kDb);
+  const c = C.responseThroughCable({ ...base, lengthM: 60, inductanceUhPerM: 0 });
+  assert.ok(c.cableAt20kDb > b.cableAt20kDb);
+  assert.ok(b.cableSpreadDb >= a.cableSpreadDb);
+});
+
+test('respuesta: el aporte del cable es nulo sin cable', () => {
+  const r = C.responseThroughCable({ resistanceOhm: 0, lengthM: 5, inductanceUhPerM: 0, ampDf: 200, zNominal: 8 });
+  assert.ok(Math.abs(r.cableSpreadDb) < 1e-9);
+});
+
+test('respuesta: carga de grupo escala la impedancia (2 parlantes en paralelo → Z menor → más pérdida)', () => {
+  const base = { resistanceOhm: 0.25, lengthM: 20, inductanceUhPerM: 0, ampDf: 200, zNominal: 8 };
+  const one = C.responseThroughCable({ ...base, totalOhm: 8 });
+  const two = C.responseThroughCable({ ...base, totalOhm: 4 });
+  assert.ok(two.at1kDb < one.at1kDb);
+  near(two.zMinOhm / one.zMinOhm, 0.5, 1e-9);
+});
+
+test('respuesta: devuelve null con datos inválidos', () => {
+  assert.equal(C.responseThroughCable({ resistanceOhm: 0.1, lengthM: 0 }), null);
+});

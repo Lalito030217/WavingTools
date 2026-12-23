@@ -135,6 +135,10 @@
         <div class="kpi">${tr('rep.loss')} <strong>${lossStr}</strong></div>
         <div class="kpi">${tr('rep.df')} <strong>${dfStr}</strong></div>
       </div>
+      <div class="kpi-row">
+        <div class="kpi">${tr('sc2.w_total')} <strong>${Number(res.loadOhm.toFixed(2))} Ω (${res.load.count} × ${res.load.zEach} Ω)</strong></div>
+        ${res.response ? `<div class="kpi">${tr('sc2.r_k_spread')} <strong>${Number(res.response.cableSpreadDb.toFixed(2))} dB</strong></div>` : ''}
+      </div>
       ${renderAlertsHtml(res.alerts)}
     `;
   }
