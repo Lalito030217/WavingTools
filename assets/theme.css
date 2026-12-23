@@ -138,3 +138,240 @@ table td { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; }
 }
+
+/* ==========================================================================================
+   Etapa 2 — home, hub y estaciones
+   ========================================================================================== */
+
+/* ---------- Marca ---------- */
+.brand, .wt-brandbar {
+  text-decoration: none;
+  font-family: var(--wt-font-display);
+  font-weight: 700;
+  font-size: 1.2rem;
+  letter-spacing: 0.1em;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+}
+.brand-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #7c3aed 0%, #8b5cf6 45%, #22d3ee 140%);
+  border: 0;
+  box-shadow: 0 0 0 1px rgba(196, 181, 253, 0.35), 0 4px 14px rgba(124, 58, 237, 0.45);
+}
+.brand-icon svg { stroke: #fff; width: 18px; height: 18px; }
+.wt-brandbar { margin: 0 0 0.9rem; }
+.wt-brandbar:hover .brand-icon { box-shadow: var(--wt-glow); }
+
+/* ---------- Chips de datos (decorativos) ---------- */
+.chip-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.1rem; }
+.data-chip {
+  font-family: var(--wt-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: var(--wt-violet-300);
+  background: rgba(139, 92, 246, 0.12);
+  border: 1px solid rgba(167, 139, 250, 0.32);
+  border-radius: 8px;
+  padding: 0.28rem 0.6rem;
+  white-space: nowrap;
+}
+.data-chip:first-child::before {
+  content: "";
+  display: inline-block;
+  width: 6px; height: 6px;
+  margin-right: 0.45rem;
+  border-radius: 50%;
+  background: var(--wt-cyan);
+  box-shadow: 0 0 8px var(--wt-cyan);
+  vertical-align: 1px;
+}
+
+/* ---------- Hero con onda ---------- */
+.hero.wt-wave {
+  padding: 30px 32px 28px;
+  margin-top: 22px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background:
+    linear-gradient(135deg, rgba(124, 58, 237, 0.16), rgba(15, 11, 29, 0) 55%),
+    var(--panel-2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+.hero.wt-wave p { max-width: 620px; }
+@media (max-width: 700px) {
+  .hero.wt-wave { padding: 22px 18px; }
+  .wt-wave::before { background-size: 90% auto; opacity: 0.3; }
+}
+
+/* ---------- Tarjetas de herramientas ---------- */
+.tool-card {
+  background:
+    linear-gradient(180deg, rgba(167, 139, 250, 0.07), rgba(167, 139, 250, 0) 45%),
+    var(--panel);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  border-radius: 18px;
+}
+.tool-card:hover {
+  border-color: rgba(167, 139, 250, 0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 14px 34px rgba(3, 0, 12, 0.55), 0 0 28px rgba(139, 92, 246, 0.22);
+}
+.tool-icon {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.35), rgba(34, 211, 238, 0.16));
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  color: var(--wt-violet-300);
+  border-radius: 12px;
+}
+.tool-tag, .hub-status {
+  font-family: var(--wt-font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: transparent;
+  color: var(--wt-violet-300);
+  border: 1px solid rgba(167, 139, 250, 0.3);
+  border-radius: 7px;
+  padding: 0.18rem 0.5rem;
+}
+.hub-status.is-pro { border-color: rgba(52, 211, 153, 0.6); color: #86efac; }
+.tool-card h2 { font-size: 1.28rem; line-height: 1.15; margin-bottom: 0.45rem; }
+.hub-open, .card-link { color: var(--wt-violet-300); font-family: var(--wt-font-mono); font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* ---------- Botones principales ---------- */
+.pro-cta, .hub-cta button, button.primary, .btn.primary {
+  background: linear-gradient(135deg, #7c3aed, #8b5cf6);
+  color: #fff;
+  border: 1px solid rgba(196, 181, 253, 0.4);
+  border-radius: 10px;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(124, 58, 237, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+.pro-cta:hover, .hub-cta button:hover, button.primary:hover { filter: brightness(1.1); box-shadow: 0 8px 24px rgba(139, 92, 246, 0.5); }
+.pro-cta, .hub-cta button { padding: 0.7rem 1.25rem; cursor: pointer; }
+.pro-cta { white-space: nowrap; }
+
+/* ---------- Banner Pro y anuncio del home ---------- */
+.pro-ad-stack { width: 100%; display: flex; flex-direction: column; gap: 1rem; margin: 1.5rem 0 1rem; }
+.pro-banner {
+  width: 100%;
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;
+  padding: 1.3rem 1.5rem;
+  border-radius: 18px;
+  border: 1px solid rgba(167, 139, 250, 0.4);
+  background:
+    radial-gradient(ellipse 60% 120% at 0% 0%, rgba(124, 58, 237, 0.28), transparent 70%),
+    var(--panel);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 30px rgba(139, 92, 246, 0.12);
+}
+.pro-banner-text { flex: 1 1 420px; min-width: 0; }
+.pro-banner-cta { flex: 0 0 auto; }
+.pro-kicker { font-family: var(--wt-font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--wt-cyan); font-weight: 500; }
+.pro-title { margin: 0.3rem 0 0.35rem; font-size: 1.45rem; color: var(--text); }
+.pro-desc { margin: 0; font-size: 0.92rem; color: var(--muted); }
+.ad-slot { width: 100%; padding: 0.9rem 1.25rem; background: var(--panel-2); border: 1px dashed var(--border); border-radius: 14px; text-align: center; }
+.ad-label { font-family: var(--wt-font-mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: #7d77a0; margin-bottom: 0.45rem; }
+
+/* ---------- Pie ---------- */
+body > footer, .wrap + footer {
+  max-width: 1040px;
+  margin: 1.5rem auto 0;
+  padding: 20px 20px 36px;
+}
+
+/* ---------- Estaciones ---------- */
+.container > .topbar, .container > header.topbar {
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background:
+    linear-gradient(135deg, rgba(124, 58, 237, 0.14), rgba(15, 11, 29, 0) 55%),
+    var(--panel-2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  position: relative;
+  overflow: hidden;
+}
+.container > .topbar h1 { font-size: 1.75rem; line-height: 1.05; }
+.container > .topbar > div:first-child { position: relative; z-index: 1; }
+.container > .topbar .chip-row { margin-top: 0.6rem; }
+.container > .topbar::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: url("./img/wave.svg") 38% center / 360px auto no-repeat;
+  opacity: 0.35;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 30%, transparent 60%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%, transparent 60%);
+}
+@media (max-width: 800px) { .container > .topbar::after { display: none; } }
+
+.container > .topbar > * { position: relative; z-index: 1; }
+.wt-brandbar:hover { text-decoration: none; }
+
+/* ==========================================================================================
+   Ajuste de diseño (mockup Modular & Audio Hardware)
+   ========================================================================================== */
+.brand-icon { background: none; border: 0; box-shadow: none; width: 30px; height: 30px; }
+.brand-icon svg { width: 28px; height: 28px; stroke: none; }
+.wt-brandbar:hover .brand-icon { box-shadow: none; filter: drop-shadow(0 0 8px rgba(167, 139, 250, 0.7)); }
+
+/* Título con degradé violeta → rosa */
+.hero h1, .container > .topbar h1 {
+  background: linear-gradient(90deg, #c4b5fd 0%, #a78bfa 40%, #f0abfc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+.hero.wt-wave { background: linear-gradient(135deg, rgba(124, 58, 237, 0.12), rgba(10, 7, 20, 0) 60%), #0d0a1a; }
+.hero p { color: #d6d1ee; }
+
+/* Tarjetas: color propio por calculadora, onda arriba a la derecha, chip de datos abajo */
+.tool-card { --tc: #a78bfa; position: relative; background: #110d20; border-color: rgba(167, 139, 250, 0.16); }
+.tool-card.tc-1 { --tc: #a78bfa; } .tool-card.tc-2 { --tc: #22d3ee; } .tool-card.tc-3 { --tc: #fb923c; }
+.tool-card.tc-4 { --tc: #f472b6; } .tool-card.tc-5 { --tc: #fbbf24; } .tool-card.tc-6 { --tc: #34d399; }
+.tool-card[class*="tc-"] .tool-icon {
+  color: var(--tc);
+  background: color-mix(in srgb, var(--tc) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tc) 55%, transparent);
+  border-radius: 10px;
+}
+.tool-card[class*="tc-"]::before {
+  content: "";
+  position: absolute; top: 14px; right: 16px;
+  width: 46%; height: 52px;
+  background: no-repeat right center / contain;
+  opacity: 0.9;
+  pointer-events: none;
+}
+.tool-card.tc-1::before { background-image: url("./img/card-wave-1.svg"); }
+.tool-card.tc-2::before { background-image: url("./img/card-wave-2.svg"); }
+.tool-card.tc-3::before { background-image: url("./img/card-wave-3.svg"); }
+.tool-card.tc-4::before { background-image: url("./img/card-wave-4.svg"); }
+.tool-card.tc-5::before { background-image: url("./img/card-wave-5.svg"); }
+.tool-card.tc-6::before { background-image: url("./img/card-wave-6.svg"); }
+.tool-card[class*="tc-"]:hover { border-color: color-mix(in srgb, var(--tc) 65%, transparent); box-shadow: 0 14px 34px rgba(3, 0, 12, 0.55), 0 0 26px color-mix(in srgb, var(--tc) 25%, transparent); }
+.card-chip {
+  align-self: flex-start;
+  font-family: var(--wt-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+  color: #cfc9ea;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(167, 139, 250, 0.28);
+  border-radius: 6px;
+  padding: 0.32rem 0.6rem;
+  margin-top: 0.2rem;
+}
+.tool-card[class*="tc-"] { gap: 14px; }
+.tool-card h2 { font-family: var(--wt-font-body); font-weight: 600; font-size: 1.08rem; color: #fff; }
+.tool-card p { color: #bdb7d9; }
+@media (max-width: 700px) { .tool-card[class*="tc-"]::before { width: 40%; } }
+.hero.wt-wave::before { background-position: right bottom 8px; opacity: 0.45; }

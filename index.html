@@ -13,11 +13,7 @@
   <div class="wrap">
     <header class="topbar">
       <a class="brand" href="./index.html">
-        <span class="brand-icon" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round">
-            <path d="M2 12h3l2-6 4 12 4-9 2 3h5"/>
-          </svg>
-        </span>
+        <span class="brand-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><defs><linearGradient id="wtg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs><g fill="url(#wtg)"><rect x="2" y="11" width="3" height="6" rx="1.5"/><rect x="7" y="6" width="3" height="16" rx="1.5"/><rect x="12" y="2" width="3" height="24" rx="1.5"/><rect x="17" y="7" width="3" height="14" rx="1.5"/><rect x="22" y="10" width="3" height="8" rx="1.5"/></g></svg></span>
         <span>WAVINGTOOLS</span>
         
       </a>
@@ -74,13 +70,19 @@
       </div>
     </header>
 
-    <section class="hero">
+    <section class="hero wt-wave">
       <h1 data-i18n="home.heroTitle">Acoustic Engineering & Studio Calculators</h1>
       <p data-i18n="home.heroSub">Fast, client-side tools to analyze room acoustics, monitor placement, tempo timing, cabling, and wave physics—in metric or imperial units.</p>
+      <div class="chip-row" aria-hidden="true">
+        <span class="data-chip">FREQ: 20 Hz – 20 kHz</span>
+        <span class="data-chip">MODAL DIST: 3D</span>
+        <span class="data-chip">RT60 · SBIR · LBIR</span>
+        <span class="data-chip">λ = c / f</span>
+      </div>
     </section>
 
     <main class="tools-grid">
-      <a class="tool-card" href="./room-modes/index.html">
+      <a class="tool-card tc-1" href="./room-modes/index.html">
         <div>
           <div class="tool-head">
             <span class="tool-icon" aria-hidden="true">
@@ -95,9 +97,10 @@
           <p data-i18n="home.t1.desc">Axial room modes, low-frequency pressure nodes, and suggested listening position from length, width, and height.</p>
         </div>
         
+        <div class="card-chip" aria-hidden="true">FREQ: 125 Hz | MODAL DIST: 3D</div>
       </a>
 
-      <a class="tool-card" href="./rt60/index.html">
+      <a class="tool-card tc-2" href="./rt60/index.html">
         <div>
           <div class="tool-head">
             <span class="tool-icon" aria-hidden="true">
@@ -111,9 +114,10 @@
           <p data-i18n="home.t2.desc">Estimate reverberation decay time (Sabine) by combining wall, floor, ceiling materials, and acoustic panels.</p>
         </div>
         
+        <div class="card-chip" aria-hidden="true">BANDS: 125–4k Hz | SABINE · EYRING</div>
       </a>
 
-      <a class="tool-card" href="./sbir/index.html">
+      <a class="tool-card tc-3" href="./sbir/index.html">
         <div>
           <div class="tool-head">
             <span class="tool-icon" aria-hidden="true">
@@ -128,9 +132,10 @@
           <p data-i18n="home.t3.desc">Calculate boundary interference cancellations and peaks based on monitor or subwoofer distance to walls. Includes 3D simulation of 6 boundaries, rear-wall LBIR, interactive 2D floor plan, and a crossover with a subwoofer.</p>
         </div>
         
+        <div class="card-chip" aria-hidden="true">BOUNDARIES: 6 | LBIR: ON</div>
       </a>
 
-      <a class="tool-card" href="./bpm-ms-hz/index.html">
+      <a class="tool-card tc-4" href="./bpm-ms-hz/index.html">
         <div>
           <div class="tool-head">
             <span class="tool-icon" aria-hidden="true">
@@ -145,9 +150,10 @@
           <p data-i18n="home.t4.desc">Convert project tempo into milliseconds and hertz for delays, reverb pre-delay, LFOs, and sidechain timing. Tap tempo, 3/4 and 6/8 time signatures, visual/audible pulse, and one-click copying.</p>
         </div>
         
+        <div class="card-chip" aria-hidden="true">BPM: 120 | 1/8 = 250 ms</div>
       </a>
 
-      <a class="tool-card" href="./cable-gauge/index.html">
+      <a class="tool-card tc-5" href="./cable-gauge/index.html">
         <div>
           <div class="tool-head">
             <span class="tool-icon" aria-hidden="true">
@@ -163,9 +169,10 @@
           <p data-i18n="home.t5.desc">Determine recommended wire gauge and signal/power loss based on cable run length, RMS power, and impedance. Effective damping factor, OFC copper vs. CCA, and parallel loads (2 Ω / 4 Ω / 8 Ω)</p>
         </div>
        
+        <div class="card-chip" aria-hidden="true">AWG | DAMPING: 50</div>
       </a>
 
-      <a class="tool-card" href="./wavelength/index.html">
+      <a class="tool-card tc-6" href="./wavelength/index.html">
         <div>
           <div class="tool-head">
             <span class="tool-icon" aria-hidden="true">
@@ -179,6 +186,7 @@
           <p data-i18n="home.t6.desc">bidirectional conversion, musical note + cents, phase offset in degrees, 3:1 rule, and samples for DAW (44.1 / 48 / 96 kHz).</p>
         </div>
         
+        <div class="card-chip" aria-hidden="true">λ = c / f | RULE: 3:1</div>
       </a>
      
     </main>
@@ -186,32 +194,31 @@
  
 
     <!-- Contenedor a ancho completo: dos rectángulos apilados (Pro arriba, Ad abajo) -->
-    <div id="wt-pro-ad-stack"
-         style="width: 100%; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 1rem; margin: 1.5rem 0 1rem;">
+    <div id="wt-pro-ad-stack" class="pro-ad-stack">
 
       <!-- 1. Rectángulo superior: WavingTools Pro -->
       <section id="wt-pro-banner"
                data-i18n-section="pro-banner"
-               style="width: 100%; box-sizing: border-box; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 1.15rem 1.35rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
-        <div style="flex: 1 1 420px; min-width: 0;">
+               class="pro-banner">
+        <div class="pro-banner-text">
           <div id="wt-pro-kicker"
-               style="font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; color: #38bdf8; font-weight: 700;">
+               class="pro-kicker">
             WavingTools Pro · One-Time Payment
           </div>
           <h2 id="wt-pro-title"
-              style="margin: 0.25rem 0 0.35rem; font-size: 1.15rem; color: #f8fafc;">
+              class="pro-title">
             3 Connected Stations + Printable Global Report
           </h2>
           <p id="wt-pro-desc"
-             style="margin: 0; font-size: 0.9rem; color: #94a3b8;">
+             class="pro-desc">
             Use all individual calculators for free. With a one-time payment, unlock the Stations
             (Room Acoustics, Time/Wave/Phase, and Signal Chain), technical alerts, and the Global Report.
           </p>
         </div>
-        <div style="flex: 0 0 auto;">
+        <div class="pro-banner-cta">
           <button id="btn-home-pro-cta"
                   type="button"
-                  style="background: #38bdf8; color: #082f49; border: none; border-radius: 6px; padding: 0.65rem 1.05rem; font-weight: 600; cursor: pointer; white-space: nowrap;">
+                  class="pro-cta">
             Unlock Pro (One-Time)
           </button>
         </div>
@@ -220,9 +227,9 @@
       <!-- 2. Rectángulo inferior: Bloque de anuncios -->
       <aside id="wt-ad-slot-home"
              aria-label="Advertisement"
-             style="width: 100%; box-sizing: border-box; padding: 0.9rem 1.25rem; background: #0f172a; border: 1px dashed #334155; border-radius: 8px; text-align: center;">
+             class="ad-slot">
         <div id="wt-ad-label"
-             style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; margin-bottom: 0.45rem;">
+             class="ad-label">
           Advertisement
         </div>
         <ins class="adsbygoogle"
