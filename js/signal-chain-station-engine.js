@@ -143,7 +143,14 @@
     }
 
     const material = sc.material === 'CCA' ? 'CCA' : 'OFC';
-    const loadOhm = Number.isFinite(Number(sc.loadOhm)) && Number(sc.loadOhm) > 0 ? Number(sc.loadOhm) : 8;
+    // sc.loadOhm = impedancia de CADA parlante; la carga total sale del cableado (serie / paralelo)
+    const zEach = Number.isFinite(Number(sc.loadOhm)) && Number(sc.loadOhm) > 0 ? Number(sc.loadOhm) : 8;
+    const count = Math.max(1, Math.min(16, Math.floor(Number(sc.speakerCount) || 1)));
+    const CABLE = window.WavingCable;
+    const load = CABLE
+      ? CABLE.combineLoads({ zEach, count, wiring: sc.wiring })
+      : { totalOhm: zEach, count: 1, zEach, wiring: 'parallel', fallback: false, powerShare: 1 };
+    const loadOhm = load.totalOhm;
     const ampDf = Number.isFinite(Number(sc.ampDf)) && Number(sc.ampDf) > 0 ? Number(sc.ampDf) : 200;
 
     const cable = computeCableResistanceOhm(lengthM, areaMm2, material, tempC);
@@ -157,6 +164,71 @@
       : null;
 
     const alerts = [];
+    const posNum = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null);
+    const ampMinOhm = posNum(sc.ampMinOhm);
+    const ratingW = posNum(sc.speakerRatingW);
+    const powerW = posNum(sc.powerWatts);
+    const perSpeakerW = powerW ? powerW * load.powerShare : null;
+    const fmt1 = (v) => Number(v.toFixed(1));
+
+    // Respuesta en frecuencia a través del cable (modelo simple, aproximado)
+    let response = null;
+    if (CABLE && cable && lengthM) {
+      const model = {};
+      if (posNum(sc.spkRe)) model.re = posNum(sc.spkRe);
+      if (posNum(sc.spkLeMh)) model.leH = posNum(sc.spkLeMh) * 1e-3;
+      if (posNum(sc.spkFs)) model.fs = posNum(sc.spkFs);
+      response = CABLE.responseThroughCable({
+        resistanceOhm: cable.resistanceOhm,
+        lengthM,
+        inductanceUhPerM: Number.isFinite(Number(sc.cableInductanceUhPerM)) && Number(sc.cableInductanceUhPerM) >= 0 && sc.cableInductanceUhPerM !== null && sc.cableInductanceUhPerM !== ''
+          ? Number(sc.cableInductanceUhPerM) : 0.7,
+        ampDf,
+        zNominal: zEach,
+        totalOhm: loadOhm,
+        model
+      });
+    }
+
+    // Alerta E: la carga total cae por debajo de la impedancia mínima del ampli
+    if (ampMinOhm && loadOhm < ampMinOhm - 1e-9) {
+      alerts.push({
+        id: 'amp-min-impedance',
+        severity: 'warning',
+        title: tr('sc2.alert.minz.title', { z: fmt1(loadOhm), min: ampMinOhm }),
+        detail: tr('sc2.alert.minz.detail', { n: load.count, each: zEach })
+      });
+    }
+
+    // Alerta F: potencia por parlante mayor a su capacidad
+    if (perSpeakerW && ratingW && perSpeakerW > ratingW + 1e-9) {
+      alerts.push({
+        id: 'speaker-power-over-rating',
+        severity: 'warning',
+        title: tr('sc2.alert.power.title', { p: fmt1(perSpeakerW), rating: ratingW }),
+        detail: tr('sc2.alert.power.detail', { n: load.count })
+      });
+    }
+
+    // Alerta G: serie-paralelo pedido pero no aplicable
+    if (load.fallback) {
+      alerts.push({
+        id: 'wiring-fallback',
+        severity: 'info',
+        title: tr('sc2.alert.fallback.title', { n: load.count }),
+        detail: tr('sc2.alert.fallback.detail')
+      });
+    }
+
+    // Alerta H: el cable colorea la respuesta (diferencia pico a pico del aporte del cable)
+    if (response && response.cableSpreadDb > 0.5) {
+      alerts.push({
+        id: 'cable-response-coloration',
+        severity: response.cableSpreadDb > 1 ? 'warning' : 'info',
+        title: tr('sc2.alert.color.title', { db: Number(response.cableSpreadDb.toFixed(2)) }),
+        detail: tr('sc2.alert.color.detail')
+      });
+    }
 
     // Alerta A: Pérdida de nivel mayor a 0.5 dB
     if (metrics && Math.abs(metrics.lossDb) > 0.5) {
@@ -193,7 +265,7 @@
       alerts.push({
         id: 'low-impedance-load',
         severity: 'info',
-        title: tr('sc.alert.low_z.title', { z: loadOhm }),
+        title: tr('sc.alert.low_z.title', { z: Number(loadOhm.toFixed(2)) }),
         detail: tr('sc.alert.low_z.detail')
       });
     }
@@ -203,7 +275,12 @@
       tempC,
       cable,
       metrics,
-      alerts
+      alerts,
+      loadOhm,
+      load,
+      perSpeakerW,
+      lengthM,
+      response
     };
   }
 

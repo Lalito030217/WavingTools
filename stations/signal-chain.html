@@ -168,6 +168,11 @@
     .sc-table th { color: var(--muted); font-weight: 600; font-size: 0.76rem; }
     .sc-table tr.is-yours td { background: rgba(56, 189, 248, 0.12); font-weight: 600; }
     .sc-table td.ok { color: #34d399; } .sc-table td.over { color: #f59e0b; }
+    .sc-canvas { width: 100%; height: 250px; display: block; background: #0b1220; border: 1px solid var(--border); border-radius: 8px; margin-top: 0.6rem; }
+    .sc-legend { display: flex; gap: 1rem; font-size: 0.8rem; color: var(--muted); margin: 0.35rem 0 0.5rem; flex-wrap: wrap; }
+    .sc-legend .sw { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 0.35rem; }
+    .sc-legend .sw-cable { border-color: #38bdf8; } .sc-legend .sw-amp { border-color: #94a3b8; border-top-style: dashed; }
+    #out-load-total.below-min { color: #f59e0b; }
 </style>
 </head>
 <body>
@@ -274,6 +279,32 @@
 </div>
 </div>
 </section>
+<section class="card" id="wiring-card">
+<h2><span data-i18n="sc2.w_title">3. Speaker wiring</span> <span class="h2-sub" data-i18n="sc2.w_sub">how many speakers share the channel</span></h2>
+<div class="fields">
+<label><span data-i18n="sc2.w_count">Speakers per channel</span>
+<input id="inp-spk-count" max="16" min="1" step="1" type="number" value="1"/>
+</label>
+<label><span data-i18n="sc2.w_mode">Wiring</span>
+<select id="sel-wiring">
+<option data-i18n="sc2.w_parallel" selected="" value="parallel">Parallel</option>
+<option data-i18n="sc2.w_series" value="series">Series</option>
+<option data-i18n="sc2.w_sp" value="seriesParallel">Series-parallel (2 strings)</option>
+</select>
+</label>
+<label><span data-i18n="sc2.w_ampmin">Amp minimum load (Ω)</span>
+<input data-i18n-attr="placeholder:sc2.w_ph" id="inp-amp-min" min="0.5" placeholder="Optional" step="0.5" type="number"/>
+</label>
+<label><span data-i18n="sc2.w_rating">Speaker rating (W RMS each)</span>
+<input data-i18n-attr="placeholder:sc2.w_ph" id="inp-spk-rating" min="1" placeholder="Optional" step="10" type="number"/>
+</label>
+</div>
+<div class="kpi-row">
+<div class="kpi"><span data-i18n="sc2.w_total">Total load:</span> <strong id="out-load-total">—</strong></div>
+<div class="kpi"><span data-i18n="sc2.w_each">Power per speaker:</span> <strong id="out-power-each">—</strong></div>
+</div>
+<p class="muted" id="out-wiring-note" style="margin:0.45rem 0 0;"></p>
+</section>
 <section class="card" id="gauge-card">
 <h2><span data-i18n="sc2.title">Gauge comparison</span> <span class="h2-sub" data-i18n="sc2.sub">for your length, material and load</span></h2>
 <div class="fields">
@@ -314,6 +345,27 @@
 <div class="muted" data-i18n="st.no_active_alerts_with_the">No active alerts with the current data.</div>
 </div>
 </div>
+</section>
+<section class="card" data-pro-lock="blur" id="response-card">
+<h2><span data-i18n="sc2.r_title">Response through the cable</span> <span class="h2-sub" data-i18n="sc2.r_sub">approximate model: amp + cable + speaker</span></h2>
+<div class="fields">
+<label><span data-i18n="sc2.r_re">Speaker Re (Ω)</span><input id="inp-spk-re" min="0.1" step="0.1" type="number"/></label>
+<label><span data-i18n="sc2.r_le">Le (mH)</span><input id="inp-spk-le" min="0" step="0.05" type="number"/></label>
+<label><span data-i18n="sc2.r_fs">Resonance fs (Hz)</span><input id="inp-spk-fs" max="500" min="15" step="1" type="number"/></label>
+<label><span data-i18n="sc2.r_ind">Cable inductance (µH/m)</span><input id="inp-cab-ind" min="0" step="0.1" type="number" value="0.7"/></label>
+</div>
+<canvas class="sc-canvas" id="respCanvas" role="img"></canvas>
+<div class="sc-legend"><span><i class="sw sw-cable"></i><span data-i18n="sc2.r_cable">With cable</span></span> <span><i class="sw sw-amp"></i><span data-i18n="sc2.r_amp">Amp output only</span></span></div>
+<div class="kpi-row">
+<div class="kpi"><span data-i18n="sc2.r_k_fs">At resonance:</span> <strong id="out-r-fs">—</strong></div>
+<div class="kpi"><span data-i18n="sc2.r_k_1k">At 1 kHz:</span> <strong id="out-r-1k">—</strong></div>
+<div class="kpi"><span data-i18n="sc2.r_k_20k">At 20 kHz:</span> <strong id="out-r-20k">—</strong></div>
+</div>
+<div class="kpi-row">
+<div class="kpi"><span data-i18n="sc2.r_k_spread">Cable contribution (peak-to-peak):</span> <strong id="out-r-spread">—</strong></div>
+<div class="kpi"><span data-i18n="sc2.r_k_z">Impedance min / max:</span> <strong id="out-r-z">—</strong></div>
+</div>
+<p class="muted" id="out-r-note" style="margin:0.45rem 0 0;"></p>
 </section>
 </main>
 <script src="../assets/i18n.js"></script>

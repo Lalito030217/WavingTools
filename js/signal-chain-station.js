@@ -38,7 +38,25 @@
     minGauge: document.getElementById('out-min-gauge'),
     maxLen: document.getElementById('out-max-len'),
     gaugeTable: document.getElementById('out-gauge-table'),
-    gaugeNote: document.getElementById('out-gauge-note')
+    gaugeNote: document.getElementById('out-gauge-note'),
+    spkCount: document.getElementById('inp-spk-count'),
+    wiring: document.getElementById('sel-wiring'),
+    ampMin: document.getElementById('inp-amp-min'),
+    spkRating: document.getElementById('inp-spk-rating'),
+    loadTotal: document.getElementById('out-load-total'),
+    powerEach: document.getElementById('out-power-each'),
+    wiringNote: document.getElementById('out-wiring-note'),
+    spkRe: document.getElementById('inp-spk-re'),
+    spkLe: document.getElementById('inp-spk-le'),
+    spkFs: document.getElementById('inp-spk-fs'),
+    cabInd: document.getElementById('inp-cab-ind'),
+    respCanvas: document.getElementById('respCanvas'),
+    rFs: document.getElementById('out-r-fs'),
+    r1k: document.getElementById('out-r-1k'),
+    r20k: document.getElementById('out-r-20k'),
+    rSpread: document.getElementById('out-r-spread'),
+    rZ: document.getElementById('out-r-z'),
+    rNote: document.getElementById('out-r-note')
   };
 
   function formatNum(val, decimals = 2) {
@@ -68,6 +86,14 @@
     els.loadOhm.value = String(section.loadOhm || 8);
     els.ampDf.value = section.ampDf != null ? formatNum(section.ampDf, 0) : '200';
     els.powerW.value = section.powerWatts != null ? formatNum(section.powerWatts, 1) : '';
+    els.spkCount.value = section.speakerCount != null ? formatNum(section.speakerCount, 0) : '1';
+    els.wiring.value = ['parallel', 'series', 'seriesParallel'].includes(section.wiring) ? section.wiring : 'parallel';
+    els.ampMin.value = section.ampMinOhm != null ? formatNum(section.ampMinOhm, 1) : '';
+    els.spkRating.value = section.speakerRatingW != null ? formatNum(section.speakerRatingW, 0) : '';
+    els.spkRe.value = section.spkRe != null ? formatNum(section.spkRe, 2) : '';
+    els.spkLe.value = section.spkLeMh != null ? formatNum(section.spkLeMh, 2) : '';
+    els.spkFs.value = section.spkFs != null ? formatNum(section.spkFs, 0) : '';
+    els.cabInd.value = section.cableInductanceUhPerM != null ? formatNum(section.cableInductanceUhPerM, 2) : '0.7';
     if (els.lossTarget) els.lossTarget.value = String([0.25, 0.5, 1].includes(Number(section.lossTargetDb)) ? Number(section.lossTargetDb) : 0.5);
   }
 
@@ -103,7 +129,15 @@
       loadOhm: Number(els.loadOhm.value) || 8,
       ampDf: parseOptionalNumber(els.ampDf) ?? 200,
       powerWatts: parseOptionalNumber(els.powerW),
-      lossTargetDb: els.lossTarget ? Number(els.lossTarget.value) || 0.5 : 0.5
+      lossTargetDb: els.lossTarget ? Number(els.lossTarget.value) || 0.5 : 0.5,
+      speakerCount: Math.max(1, Math.min(16, Math.floor(Number(els.spkCount.value) || 1))),
+      wiring: els.wiring.value,
+      ampMinOhm: parseOptionalNumber(els.ampMin),
+      speakerRatingW: parseOptionalNumber(els.spkRating),
+      spkRe: parseOptionalNumber(els.spkRe),
+      spkLeMh: parseOptionalNumber(els.spkLe),
+      spkFs: parseOptionalNumber(els.spkFs),
+      cableInductanceUhPerM: parseOptionalNumber(els.cabInd)
     });
     bridge.includeInReport('signalChain');
   }
@@ -164,7 +198,7 @@
     const unit = evaluation.unit;
     const lengthM = unit === 'ft' ? Number(section.cableLength) * 0.3048 : Number(section.cableLength);
     const material = section.material === 'CCA' ? 'CCA' : 'OFC';
-    const loadOhm = Number(section.loadOhm) > 0 ? Number(section.loadOhm) : 8;
+    const loadOhm = evaluation.loadOhm > 0 ? evaluation.loadOhm : 8;
     const ampDf = Number(section.ampDf) > 0 ? Number(section.ampDf) : 200;
     const powerW = Number(section.powerWatts) > 0 ? Number(section.powerWatts) : null;
     const target = [0.25, 0.5, 1].includes(Number(section.lossTargetDb)) ? Number(section.lossTargetDb) : 0.5;
@@ -212,11 +246,117 @@
     els.gaugeNote.textContent = tr('sc2.note', { mat: material, t: fx(tempC, 0), z: loadOhm, df: ampDf });
   }
 
+  // --- Conexión de parlantes y respuesta a través del cable ---
+  let lastResponse = null;
+  const modeLabel = (mode) => tr(mode === 'series' ? 'sc2.w_series' : mode === 'seriesParallel' ? 'sc2.w_sp' : 'sc2.w_parallel').toLowerCase();
+
+  function renderWiring(evaluation) {
+    const { load, perSpeakerW } = evaluation;
+    els.loadTotal.textContent = `${decStr(formatNum(load.totalOhm, 2))} Ω`;
+    const { section } = bridge.getNormalizedSection('signalChain', LENGTH_KEYS);
+    const ampMin = Number(section.ampMinOhm);
+    els.loadTotal.classList.toggle('below-min', ampMin > 0 && load.totalOhm < ampMin - 1e-9);
+    els.powerEach.textContent = perSpeakerW ? `${fx(perSpeakerW, 1)} W` : '—';
+    els.wiringNote.textContent = tr('sc2.w_note', { n: load.count, each: fx(load.zEach, 0), mode: modeLabel(load.wiring), z: decStr(formatNum(load.totalOhm, 2)) });
+  }
+
+  function drawResponse(resp) {
+    const canvas = els.respCanvas;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(240, Math.round(rect.width || 440));
+    const h = Math.max(160, Math.round(rect.height || 250));
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#0b1220';
+    ctx.fillRect(0, 0, w, h);
+
+    const padL = 42, padR = 12, padT = 12, padB = 28;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const fMin = 20, fMax = 20000;
+    const yMax = 1;
+    const lowest = resp ? Math.min(resp.minDb, resp.dbAmpOnly.reduce((a, b) => Math.min(a, b), 0)) : -6;
+    const yMin = Math.min(-6, Math.floor((lowest - 0.5) / 3) * 3);
+    const xOf = (f) => padL + (Math.log(f / fMin) / Math.log(fMax / fMin)) * plotW;
+    const yOf = (db) => padT + plotH - ((Math.min(yMax, Math.max(yMin, db)) - yMin) / (yMax - yMin)) * plotH;
+
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.lineWidth = 1;
+    ctx.textAlign = 'right';
+    const stepDb = (yMax - yMin) > 18 ? 6 : 3;
+    for (let db = Math.ceil(yMin / stepDb) * stepDb; db <= yMax; db += stepDb) {
+      const y = Math.round(yOf(db)) + 0.5;
+      ctx.strokeStyle = db === 0 ? 'rgba(148,163,184,0.45)' : 'rgba(148,163,184,0.18)';
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(String(db), padL - 6, y + 4);
+    }
+    ctx.textAlign = 'center';
+    [[20, '20'], [50, '50'], [100, '100'], [200, '200'], [500, '500'], [1000, '1k'], [2000, '2k'], [5000, '5k'], [10000, '10k'], [20000, '20k']].forEach(([f, label]) => {
+      const x = Math.round(xOf(f)) + 0.5;
+      ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(label, x, h - padB + 15);
+    });
+    ctx.save();
+    ctx.translate(11, padT + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText(tr('sc2.r_axis'), 0, 0);
+    ctx.restore();
+    if (!resp) return;
+
+    const line = (arr, color, dash) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      arr.forEach((v, i) => {
+        const x = xOf(resp.freqs[i]), y = yOf(v);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+    };
+    line(resp.dbAmpOnly, '#94a3b8', [5, 4]);
+    line(resp.db, '#38bdf8', []);
+  }
+
+  function renderResponse(evaluation) {
+    const resp = evaluation.response;
+    lastResponse = resp;
+    drawResponse(resp);
+    if (!resp) {
+      [els.rFs, els.r1k, els.r20k, els.rSpread, els.rZ].forEach((e) => { e.textContent = '—'; });
+      els.rNote.textContent = tr('sc2.r_need');
+      return;
+    }
+    const sgn = (v) => fx(Math.abs(v) < 0.005 ? 0 : v, 2);
+    els.rFs.textContent = tr('sc2.r_k_val', { v: sgn(resp.cableAtFsDb) });
+    els.r1k.textContent = tr('sc2.r_k_val', { v: sgn(resp.cableAt1kDb) });
+    els.r20k.textContent = tr('sc2.r_k_val', { v: sgn(resp.cableAt20kDb) });
+    els.rSpread.textContent = tr('sc2.r_k_val', { v: fx(resp.cableSpreadDb, 2) });
+    els.rZ.textContent = tr('sc2.r_z_val', { min: fx(resp.zMinOhm, 1), fmin: fx(resp.fZMin, 0), max: fx(resp.zMaxOhm, 1), fmax: fx(resp.fZMax, 0) });
+    els.rNote.textContent = tr('sc2.r_note');
+    // los valores por defecto del modelo se muestran como placeholder
+    els.spkRe.placeholder = fx(resp.model.re, 2);
+    els.spkLe.placeholder = fx(resp.model.leH * 1000, 2);
+    els.spkFs.placeholder = fx(resp.model.fs, 0);
+  }
+
   function recalculateAndRender(sourceChanged = null) {
     persistInputsToBridge(sourceChanged);
     const evaluation = engine.evaluateSignalChainStation();
     renderResults(evaluation);
     renderGaugeComparison(evaluation);
+    renderWiring(evaluation);
+    renderResponse(evaluation);
   }
 
   function bindEvents() {
@@ -230,6 +370,15 @@
     els.material.addEventListener('change', () => recalculateAndRender('material'));
     els.loadOhm.addEventListener('change', () => recalculateAndRender('loadOhm'));
     if (els.lossTarget) els.lossTarget.addEventListener('change', () => recalculateAndRender());
+    els.wiring.addEventListener('change', () => recalculateAndRender());
+    [els.spkCount, els.ampMin, els.spkRating, els.spkRe, els.spkLe, els.spkFs, els.cabInd].forEach((input) => {
+      input.addEventListener('input', () => recalculateAndRender());
+    });
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => drawResponse(lastResponse), 120);
+    });
     els.awg.addEventListener('input', () => recalculateAndRender('awg'));
     els.mm2.addEventListener('input', () => recalculateAndRender('mm2'));
 
@@ -246,7 +395,15 @@
         loadOhm: 8,
         ampDf: 200,
         powerWatts: null,
-        lossTargetDb: 0.5
+        lossTargetDb: 0.5,
+        speakerCount: 1,
+        wiring: 'parallel',
+        ampMinOhm: null,
+        speakerRatingW: null,
+        spkRe: null,
+        spkLeMh: null,
+        spkFs: null,
+        cableInductanceUhPerM: 0.7
       });
       hydrateFromBridge();
       recalculateAndRender();
