@@ -106,6 +106,7 @@
       border: 1px solid rgba(148, 163, 184, 0.5);
       transition: transform 60ms ease-out, background-color 60ms ease-out, box-shadow 60ms ease-out;
     }
+    .pulse-led.beat.accent { transform: scale(1.35); filter: brightness(1.5); }
     .pulse-led.beat {
       background: #38bdf8;
       box-shadow: 0 0 12px #38bdf8;
@@ -273,6 +274,16 @@
           </select>
         </label>
         <label>
+          <span data-i18n="bpm.clicknote">Click note value</span>
+          <select id="clickNoteSelect">
+            <option value="1/2">1/2</option>
+            <option value="1/4" selected>1/4</option>
+            <option value="1/8">1/8</option>
+            <option value="1/16">1/16</option>
+            <option value="1/32">1/32</option>
+          </select>
+        </label>
+        <label>
           <span data-i18n="bpm.temp">Air Temperature (°C)</span>
           <input id="tempInput" type="number" step="0.5" min="-20" max="50" value="20.0" />
         </label>
@@ -408,6 +419,8 @@
 </div>
   <script src="../assets/app.js"></script>
   <script src="../assets/i18n.js"></script>
+  <script src="../js/core/time-wave-math.js"></script>
+  <script src="../js/time-wave-metronome.js"></script>
   <script>
     WavingI18N.extend({
       en: {
@@ -419,6 +432,7 @@
         "bpm.ts.34": "3/4 (Waltz / Triple meter)",
         "bpm.ts.68": "6/8 (Compound duple · dotted quarter)",
         "bpm.variant": "Highlight Note Variant",
+        "bpm.clicknote": "Click note value",
         "bpm.v.straight": "Straight",
         "bpm.v.dotted": "Dotted (× 1.5)",
         "bpm.v.triplet": "Triplet (× 2/3)",
@@ -473,6 +487,7 @@
         "bpm.ts.34": "3/4 (Vals / Compás ternario)",
         "bpm.ts.68": "6/8 (Compuesto binario · negra con puntillo)",
         "bpm.variant": "Variante destacada en tarjetas",
+        "bpm.clicknote": "Valor de nota del clic",
         "bpm.v.straight": "Regular (Straight)",
         "bpm.v.dotted": "Puntillo (× 1.5)",
         "bpm.v.triplet": "Tresillo (× 2/3)",
@@ -527,6 +542,7 @@
         "bpm.ts.34": "3/4 (Valsa / Ternário)",
         "bpm.ts.68": "6/8 (Composto · semínima pontuada)",
         "bpm.variant": "Variante em destaque nos cartões",
+        "bpm.clicknote": "Valor de nota do clique",
         "bpm.v.straight": "Simples (Straight)",
         "bpm.v.dotted": "Pontuada (× 1.5)",
         "bpm.v.triplet": "Terceira / Triplet (× 2/3)",
@@ -581,6 +597,7 @@
         "bpm.ts.34": "3/4 (Valzer / Ternario)",
         "bpm.ts.68": "6/8 (Composto · semiminima puntata)",
         "bpm.variant": "Variante in evidenza nelle schede",
+        "bpm.clicknote": "Valore di nota del click",
         "bpm.v.straight": "Regolare (Straight)",
         "bpm.v.dotted": "Puntato (× 1.5)",
         "bpm.v.triplet": "Terzina (× 2/3)",
@@ -635,6 +652,7 @@
         "bpm.ts.34": "3/4（ワルツ・三拍子）",
         "bpm.ts.68": "6/8（複合二拍子・付点四分音符）",
         "bpm.variant": "カード表示の音価タイプ",
+        "bpm.clicknote": "クリックの音価",
         "bpm.v.straight": "ストレート",
         "bpm.v.dotted": "付点 (× 1.5)",
         "bpm.v.triplet": "三連符 (× 2/3)",
@@ -870,58 +888,49 @@
       });
     });
 
-    // Visual pulse & optional Web Audio soft click
+    // Pulso visual y click: metrónomo compartido con la estación Time/Wave (agenda con el reloj de audio).
+    // Respeta la nota elegida, puntillos y tresillos; el primer golpe del ciclo suena más agudo y enciende el LED más fuerte.
     let pulseEnabled = false;
     let clickEnabled = false;
-    let pulseTimer = null;
-    let audioCtx = null;
+    const clickNoteSelect = document.getElementById("clickNoteSelect");
+    const Metro = window.WavingMetronome;
+    const TW = window.WavingTimeWave;
 
-    function triggerSoftClick() {
-      if (!clickEnabled) return;
-      try {
-        if (!audioCtx) {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          audioCtx = new AC();
-        }
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(1000, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + 0.035);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.04);
-      } catch {
-        // Ignore audio errors
-      }
+    function metronomeParams() {
+      const bpm = Math.max(20, Math.min(400, parseFloat(bpmInput.value) || 120));
+      const base = clickNoteSelect ? clickNoteSelect.value : "1/4";
+      const v = variantSelect.value;
+      let id = base + (v === "dotted" ? "." : v === "triplet" ? "T" : "");
+      if (!TW.SUBDIVISION_BEATS[id]) id = base;
+      const sig = timeSigSelect.value;
+      return {
+        // en 6/8 la "negra" de la tabla dura 1,5 veces más; así el click coincide con los ms que muestra la tabla
+        bpm: bpm / getBeatMultiplier(),
+        subdivision: id,
+        beatsPerBar: sig === "3/4" ? 3 : (sig === "6/8" ? 2 : 4),
+        muted: !clickEnabled
+      };
     }
 
     function restartPulseLoop() {
-      if (pulseTimer) {
-        clearInterval(pulseTimer);
-        pulseTimer = null;
-      }
+      if (!Metro || !TW) return;
       if (!pulseEnabled && !clickEnabled) {
+        Metro.stop();
         pulseLabel.textContent = WavingI18N.t("bpm.pulse.off");
         return;
       }
-      const bpm = Math.max(20, Math.min(400, parseFloat(bpmInput.value) || 120));
-      const beatMs = (60000 / bpm) * getBeatMultiplier();
+      Metro.update(metronomeParams());
+      if (!Metro.isRunning()) Metro.start();
       pulseLabel.textContent = WavingI18N.t("bpm.pulse.on");
+    }
 
-      const tick = () => {
-        if (pulseEnabled) {
-          pulseLed.classList.add("beat");
-          setTimeout(() => pulseLed.classList.remove("beat"), 90);
-        }
-        triggerSoftClick();
-      };
-
-      tick();
-      pulseTimer = setInterval(tick, beatMs);
+    if (Metro) {
+      Metro.onPulse(info => {
+        if (!pulseEnabled) return;
+        pulseLed.classList.toggle("accent", !!info.accent);
+        pulseLed.classList.add("beat");
+        setTimeout(() => pulseLed.classList.remove("beat"), 90);
+      });
     }
 
     pulseToggleBtn.addEventListener("click", () => {
@@ -1026,7 +1035,7 @@
     });
 
     document.addEventListener("DOMContentLoaded", () => {
-      [bpmInput, timeSigSelect, variantSelect, tempInput].forEach(el => {
+      [bpmInput, timeSigSelect, variantSelect, tempInput, clickNoteSelect].forEach(el => {
         el.addEventListener("input", update);
         el.addEventListener("change", update);
       });

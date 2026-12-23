@@ -21,7 +21,7 @@
   let running = false;
   let nextTime = 0;
   let pulseIndex = 0;
-  let params = { bpm: 120, subdivision: '1/4', beatsPerBar: 4 };
+  let params = { bpm: 120, subdivision: '1/4', beatsPerBar: 4, muted: false };
   let onPulse = null;
 
   function click(time, accent) {
@@ -46,7 +46,7 @@
       const cycle = TW.accentCycle(params.subdivision, params.beatsPerBar);
       if (!intervalMs || !cycle) { stop(); return; }
       const accent = pulseIndex % cycle.pulses === 0;
-      click(nextTime, accent);
+      if (!params.muted) click(nextTime, accent);
       if (onPulse) {
         const delayMs = Math.max(0, (nextTime - ctx.currentTime) * 1000);
         const info = { accent, indexInCycle: pulseIndex % cycle.pulses, cycle };

@@ -218,3 +218,10 @@ test('metrónomo: en todo ciclo el acento vuelve a caer exactamente sobre el ini
     });
   });
 });
+
+test('metrónomo: variantes extra de la calculadora suelta (1/2., 1/32., 1/32T)', () => {
+  near(T.pulseIntervalMs(120, '1/2.'), 1500, 1e-9);
+  near(T.pulseIntervalMs(120, '1/32.'), 93.75, 1e-9);
+  near(T.pulseIntervalMs(120, '1/32T'), 500 / 12 * 1, 1e-9);
+  assert.deepEqual(T.accentCycle('1/2.', 4), { pulses: 4, cycleBeats: 12, bars: 3 });
+});
