@@ -33,12 +33,18 @@
     effDf: document.getElementById('out-eff-df'),
     thermal: document.getElementById('out-thermal'),
     scNote: document.getElementById('out-sc-note'),
-    alerts: document.getElementById('out-alerts')
+    alerts: document.getElementById('out-alerts'),
+    lossTarget: document.getElementById('sel-loss-target'),
+    minGauge: document.getElementById('out-min-gauge'),
+    maxLen: document.getElementById('out-max-len'),
+    gaugeTable: document.getElementById('out-gauge-table'),
+    gaugeNote: document.getElementById('out-gauge-note')
   };
 
   function formatNum(val, decimals = 2) {
     if (val === null || val === undefined || Number.isNaN(Number(val))) return '';
-    return Number(val).toFixed(decimals).replace(/\.?0+$/, '');
+    const str = Number(val).toFixed(decimals);
+    return str.includes('.') ? str.replace(/\.?0+$/, '') : str;
   }
 
   function setUnitLabels(unit) {
@@ -62,6 +68,7 @@
     els.loadOhm.value = String(section.loadOhm || 8);
     els.ampDf.value = section.ampDf != null ? formatNum(section.ampDf, 0) : '200';
     els.powerW.value = section.powerWatts != null ? formatNum(section.powerWatts, 1) : '';
+    if (els.lossTarget) els.lossTarget.value = String([0.25, 0.5, 1].includes(Number(section.lossTargetDb)) ? Number(section.lossTargetDb) : 0.5);
   }
 
   function parseOptionalNumber(inputEl) {
@@ -95,7 +102,8 @@
       areaMm2: mm2Val,
       loadOhm: Number(els.loadOhm.value) || 8,
       ampDf: parseOptionalNumber(els.ampDf) ?? 200,
-      powerWatts: parseOptionalNumber(els.powerW)
+      powerWatts: parseOptionalNumber(els.powerW),
+      lossTargetDb: els.lossTarget ? Number(els.lossTarget.value) || 0.5 : 0.5
     });
     bridge.includeInReport('signalChain');
   }
@@ -143,10 +151,72 @@
     }
   }
 
+
+  // --- Comparador de calibres ---
+  const CABLE = window.WavingCable;
+  const decComma = () => ['es', 'pt', 'it'].includes(I18N ? I18N.getLang() : 'en');
+  const decStr = (str) => (decComma() ? String(str).replace('.', ',') : String(str));
+  const fx = (v, d = 2) => (Number.isFinite(v) ? decStr(v.toFixed(d)) : '—');
+
+  function renderGaugeComparison(evaluation) {
+    if (!CABLE || !els.gaugeTable) return;
+    const { section } = bridge.getNormalizedSection('signalChain', LENGTH_KEYS);
+    const unit = evaluation.unit;
+    const lengthM = unit === 'ft' ? Number(section.cableLength) * 0.3048 : Number(section.cableLength);
+    const material = section.material === 'CCA' ? 'CCA' : 'OFC';
+    const loadOhm = Number(section.loadOhm) > 0 ? Number(section.loadOhm) : 8;
+    const ampDf = Number(section.ampDf) > 0 ? Number(section.ampDf) : 200;
+    const powerW = Number(section.powerWatts) > 0 ? Number(section.powerWatts) : null;
+    const target = [0.25, 0.5, 1].includes(Number(section.lossTargetDb)) ? Number(section.lossTargetDb) : 0.5;
+    const tempC = evaluation.tempC;
+
+    if (!(lengthM > 0)) {
+      els.gaugeTable.innerHTML = '';
+      els.minGauge.textContent = '—';
+      els.maxLen.textContent = '—';
+      els.gaugeNote.textContent = tr('sc2.need');
+      return;
+    }
+
+    const opts = { lengthM, material, tempC, loadOhm, ampDf, powerW, maxLossDb: target };
+    const rows = CABLE.compareGauges(opts);
+    const yours = evaluation.cable
+      ? {
+          label: tr('sc2.your_cable'),
+          areaMm2: evaluation.cable.areaMm2,
+          resistanceOhm: evaluation.cable.resistanceOhm,
+          lossDb: evaluation.metrics ? evaluation.metrics.lossDb : null,
+          effectiveDf: evaluation.metrics ? evaluation.metrics.effectiveDf : null,
+          heatW: evaluation.metrics && evaluation.metrics.thermal ? evaluation.metrics.thermal.cableHeatWatts : null,
+          passes: evaluation.metrics ? Math.abs(evaluation.metrics.lossDb) <= target + 1e-9 : false,
+          isYours: true
+        }
+      : null;
+
+    const rowHtml = (r) => `<tr class="${r.isYours ? 'is-yours' : ''}"><td>${r.label}</td><td>${fx(r.areaMm2, 2)}</td><td>${fx(r.resistanceOhm, 3)}</td><td>${fx(r.lossDb, 2)}</td><td>${fx(r.effectiveDf, 1)}</td><td>${r.heatW != null ? fx(r.heatW, 1) : '—'}</td><td class="${r.passes ? 'ok' : 'over'}">${tr(r.passes ? 'sc2.pass' : 'sc2.fail')}</td></tr>`;
+    els.gaugeTable.innerHTML = (yours ? rowHtml(yours) : '') + rows.map(rowHtml).join('');
+
+    const needArea = CABLE.minimumAreaMm2({ lengthM, material, tempC, loadOhm, maxLossDb: target });
+    const std = CABLE.smallestStandardGauge(needArea);
+    els.minGauge.textContent = std
+      ? tr('sc2.min_val', { label: std.label, a: fx(needArea, 2) })
+      : tr('sc2.none');
+
+    if (evaluation.cable) {
+      const maxLenM = CABLE.maxLengthM({ areaMm2: evaluation.cable.areaMm2, material, tempC, loadOhm, maxLossDb: target });
+      const shown = unit === 'ft' ? maxLenM / 0.3048 : maxLenM;
+      els.maxLen.textContent = tr('sc2.len_val', { l: fx(shown, 1), u: unit });
+    } else {
+      els.maxLen.textContent = '—';
+    }
+    els.gaugeNote.textContent = tr('sc2.note', { mat: material, t: fx(tempC, 0), z: loadOhm, df: ampDf });
+  }
+
   function recalculateAndRender(sourceChanged = null) {
     persistInputsToBridge(sourceChanged);
     const evaluation = engine.evaluateSignalChainStation();
     renderResults(evaluation);
+    renderGaugeComparison(evaluation);
   }
 
   function bindEvents() {
@@ -159,6 +229,7 @@
 
     els.material.addEventListener('change', () => recalculateAndRender('material'));
     els.loadOhm.addEventListener('change', () => recalculateAndRender('loadOhm'));
+    if (els.lossTarget) els.lossTarget.addEventListener('change', () => recalculateAndRender());
     els.awg.addEventListener('input', () => recalculateAndRender('awg'));
     els.mm2.addEventListener('input', () => recalculateAndRender('mm2'));
 
@@ -174,7 +245,8 @@
         material: 'OFC',
         loadOhm: 8,
         ampDf: 200,
-        powerWatts: null
+        powerWatts: null,
+        lossTargetDb: 0.5
       });
       hydrateFromBridge();
       recalculateAndRender();
