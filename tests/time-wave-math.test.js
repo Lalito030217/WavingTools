@@ -172,3 +172,49 @@ test('subMainAlignment con invertSub: "actual" refleja la polaridad elegida y "o
   assert.equal(inv.invertHelps, false);
   near(inv.sumAtFcOtherDb, normal.sumAtFcDb, 1e-9);
 });
+
+test('metrónomo: la duración en negras es coherente con el factor de cada subdivisión', () => {
+  T.SUBDIVISIONS.forEach((s) => {
+    const [p, q] = T.SUBDIVISION_BEATS[s.id];
+    near(p / q, 1 / s.factor, 1e-12, s.id);
+  });
+});
+
+test('metrónomo: intervalo entre golpes respeta puntillos y tresillos', () => {
+  near(T.pulseIntervalMs(120, '1/4'), 500, 1e-9);
+  near(T.pulseIntervalMs(120, '1/4.'), 750, 1e-9);
+  near(T.pulseIntervalMs(120, '1/4T'), 1000 / 3, 1e-9);
+  near(T.pulseIntervalMs(120, '1/8.'), 375, 1e-9);
+  near(T.pulseIntervalMs(90, '1/8T'), 60000 / 90 / 3, 1e-9);
+  assert.equal(T.pulseIntervalMs(0, '1/4'), null);
+  assert.equal(T.pulseIntervalMs(120, 'x'), null);
+});
+
+test('metrónomo: ciclo de acento en 4 negras por compás', () => {
+  assert.deepEqual(T.accentCycle('1/4', 4), { pulses: 4, cycleBeats: 4, bars: 1 });
+  assert.deepEqual(T.accentCycle('1/8', 4), { pulses: 8, cycleBeats: 4, bars: 1 });
+  assert.deepEqual(T.accentCycle('1/4T', 4), { pulses: 6, cycleBeats: 4, bars: 1 });
+  assert.deepEqual(T.accentCycle('1/4.', 4), { pulses: 8, cycleBeats: 12, bars: 3 });
+  assert.deepEqual(T.accentCycle('1/1', 4), { pulses: 1, cycleBeats: 4, bars: 1 });
+  assert.deepEqual(T.accentCycle('1/16T', 4), { pulses: 24, cycleBeats: 4, bars: 1 });
+});
+
+test('metrónomo: ciclo de acento en otros compases', () => {
+  assert.deepEqual(T.accentCycle('1/8.', 3), { pulses: 4, cycleBeats: 3, bars: 1 });
+  assert.deepEqual(T.accentCycle('1/2', 3), { pulses: 3, cycleBeats: 6, bars: 2 });
+  assert.deepEqual(T.accentCycle('1/4.', 3), { pulses: 2, cycleBeats: 3, bars: 1 });
+  assert.equal(T.accentCycle('1/4', 0), null);
+});
+
+test('metrónomo: en todo ciclo el acento vuelve a caer exactamente sobre el inicio de un compás', () => {
+  Object.keys(T.SUBDIVISION_BEATS).forEach((id) => {
+    [2, 3, 4, 5, 6, 7].forEach((bar) => {
+      const c = T.accentCycle(id, bar);
+      const [p, q] = T.SUBDIVISION_BEATS[id];
+      assert.ok(Number.isInteger(c.pulses) && c.pulses >= 1, `${id}/${bar}`);
+      assert.equal((c.pulses * p) % q, 0, `${id}/${bar} entero`);
+      assert.equal(c.cycleBeats % bar, 0, `${id}/${bar} múltiplo del compás`);
+      for (let k = 1; k < c.pulses; k++) assert.notEqual(((k * p) / q) % bar, 0, `${id}/${bar} k=${k}`);
+    });
+  });
+});

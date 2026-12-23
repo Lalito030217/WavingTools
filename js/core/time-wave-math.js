@@ -243,8 +243,48 @@
     return e > 0 ? 1000 / (4 * e) : Infinity;
   }
 
+
+  // ---------------------------------------------------------------------------------------
+  // Metrónomo: intervalo de cada golpe y ciclo de acento
+  // ---------------------------------------------------------------------------------------
+
+  /** Duración de cada subdivisión en negras (pulsos de 1/4), como fracción [numerador, denominador]. */
+  const SUBDIVISION_BEATS = {
+    '1/1': [4, 1], '1/2': [2, 1], '1/2T': [4, 3], '1/4.': [3, 2], '1/4': [1, 1], '1/4T': [2, 3],
+    '1/8.': [3, 4], '1/8': [1, 2], '1/8T': [1, 3], '1/16.': [3, 8], '1/16': [1, 4], '1/16T': [1, 6],
+    '1/32': [1, 8], '1/64': [1, 16]
+  };
+
+  const gcd = (a, b) => (b === 0 ? Math.abs(a) : gcd(b, a % b));
+
+  /** Intervalo (ms) entre golpes de la subdivisión elegida a un BPM (negra = 1 pulso). */
+  function pulseIntervalMs(bpm, subdivisionId) {
+    const b = Number(bpm);
+    const f = SUBDIVISION_BEATS[subdivisionId];
+    if (!(b > 0) || !f) return null;
+    return (60000 / b) * (f[0] / f[1]);
+  }
+
+  /**
+   * Ciclo de acento: el golpe agudo marca el primer golpe del ciclo, que se repite cuando los golpes de la
+   * subdivisión vuelven a coincidir con el inicio de un compás de beatsPerBar negras.
+   * Con corcheas en 4/4 son 8 golpes por compás; con negra con puntillo en 4/4 son 8 golpes en 3 compases.
+   */
+  function accentCycle(subdivisionId, beatsPerBar = 4) {
+    const f = SUBDIVISION_BEATS[subdivisionId];
+    const bar = Math.round(Number(beatsPerBar));
+    if (!f || !(bar > 0)) return null;
+    const [p, q] = f;
+    const n = (bar * q) / gcd(bar * q, p); // menor n con n·(p/q) múltiplo de bar
+    const cycleBeats = (n * p) / q;
+    return { pulses: n, cycleBeats, bars: cycleBeats / bar };
+  }
+
   return {
     SUBDIVISIONS,
+    SUBDIVISION_BEATS,
+    pulseIntervalMs,
+    accentCycle,
     BUFFER_SIZES,
     combResponseDb,
     logFrequencies,

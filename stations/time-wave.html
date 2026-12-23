@@ -170,6 +170,10 @@
     .tw-table th:first-child, .tw-table td:first-child { text-align: left; }
     .tw-table th { color: var(--muted); font-weight: 600; font-size: 0.76rem; }
     .tw-table tr.is-selected td { background: rgba(56, 189, 248, 0.12); color: var(--text); }
+    .click-row { display: flex; align-items: center; gap: 0.7rem; align-self: end; min-height: 2.35rem; }
+    .click-led { width: 0.95rem; height: 0.95rem; border-radius: 50%; background: #334155; transition: background 0.05s; }
+    .click-led.on { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+    .click-led.accent { background: #facc15; box-shadow: 0 0 10px #facc15; }
     label.chk { display: flex; align-items: center; gap: 0.5rem; align-self: end; min-height: 2.35rem; }
     label.chk input { width: auto; min-height: 0; }
 </style>
@@ -272,7 +276,14 @@
 <label><span data-i18n="st.speed_of_sound_2">Speed of sound</span>
             <input id="out-speed-readonly" readonly="" type="text" value="343.42 m/s"/>
 </label>
+<label><span data-i18n="tw2.beats_bar">Beats per bar (quarter notes)</span>
+            <select id="sel-beats-bar">
+<option value="2">2</option><option value="3">3</option><option selected="" value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option>
+</select>
+</label>
+<div class="click-row"><button data-i18n="tw2.click_start" id="btn-click" type="button">▶ Start click</button><span aria-hidden="true" class="click-led" id="click-led"></span></div>
 </div>
+<p class="muted" id="out-click-note" style="margin:0.5rem 0 0;"></p>
 </div>
 <div class="card">
 <h2 data-i18n="st.2_wavelength_phase_and_31">2. Wavelength, phase and 3:1 rule</h2>
@@ -418,6 +429,7 @@
   <script src="../js/preview-mode.js"></script>
 <script src="../js/core/acoustics-core.js"></script>
 <script src="../js/core/time-wave-math.js"></script>
+<script src="../js/time-wave-metronome.js"></script>
 <script src="../js/time-wave-station-engine.js"></script>
 <script src="../js/time-wave-station.js"></script>
 </body>
