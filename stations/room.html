@@ -436,6 +436,21 @@
     .lf-crit li { margin: 0.15rem 0; }
     .lf-crit .lf-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 0.35rem; }
     .lf-crit .muted { margin: 0.2rem 0 0; }
+    .diag-sub { display: block; font-size: 0.78rem; font-weight: 400; color: var(--muted); }
+    .diag-summary { font-size: 0.86rem; color: var(--text); margin-bottom: 0.5rem; }
+    .diag-list { display: grid; gap: 0.5rem; }
+    .diag-item { display: flex; gap: 0.75rem; align-items: flex-start; justify-content: space-between; padding: 0.6rem 0.75rem; border: 1px solid var(--border); border-left-width: 4px; border-radius: 8px; background: rgba(15, 23, 42, 0.55); }
+    .diag-item.sev-warning { border-left-color: #f59e0b; }
+    .diag-item.sev-good { border-left-color: #34d399; }
+    .diag-item.sev-info { border-left-color: #60a5fa; }
+    .diag-item strong { display: block; font-size: 0.9rem; }
+    .diag-item .muted { font-size: 0.8rem; margin-top: 0.15rem; }
+    .diag-item a { color: var(--accent); font-size: 0.82rem; }
+    .diag-apply { flex: 0 0 auto; white-space: nowrap; }
+    .diag-rate { padding: 0.15rem 0.65rem; border: 1px solid var(--border); border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .diag-rate:empty { display: none; }
+    .diag-rate[data-state="ok"] { color: #34d399; } .diag-rate[data-state="warn"] { color: #f59e0b; }
+    @media (max-width: 640px) { .diag-item { flex-direction: column; } .diag-apply { align-self: stretch; } }
 </style>
 </head>
 <body>
@@ -669,6 +684,15 @@
 </section>
 </div>
 </div>
+<section class="block diag-block" data-pro-lock="blur" id="diag-block">
+<div class="topbar" style="margin-bottom:0.4rem;">
+<h2 style="margin:0;font-size:1.02rem;"><span data-i18n="dg.title">Cross diagnosis</span> <span class="diag-sub" data-i18n="dg.sub">geometry + modes + SBIR + listening position + sub</span></h2>
+<span class="diag-rate" data-state="idle" id="diag-rate"></span>
+</div>
+<div class="diag-summary" id="diag-summary"></div>
+<div class="diag-list" id="diag-list"></div>
+<div class="canvas-caption" data-i18n="dg.foot">Estimate from a rigid-wall modal model (below the Schroeder frequency). Each suggestion was re-calculated with the change applied, but it does not replace a measurement.</div>
+</section>
 <section class="card block results-block" data-pro-lock="blur">
 <h2><span class="step">3</span><span data-i18n="st.placement_results">Placement results</span> <span class="h2-sub" data-i18n="st.sbir_lbir_and_geometry">SBIR, LBIR and geometry</span></h2>
 <div class="plan-metrics" id="out-plan-metrics">
@@ -772,12 +796,14 @@
   <script src="../assets/i18n-stations.js"></script>
   <script src="../assets/i18n-room-rt60.js"></script>
   <script src="../assets/i18n-room-lf.js"></script>
+  <script src="../assets/i18n-room-diag.js"></script>
   <script src="../js/waving-config.js"></script>
   <script src="../js/waving-bridge.js"></script>
   <script src="../js/waving-pro-gate.js"></script>
   <script src="../js/preview-mode.js"></script>
 <script src="../js/core/acoustics-core.js"></script>
 <script src="../js/core/room-acoustics.js"></script>
+<script src="../js/core/room-diagnosis.js"></script>
 <script src="../js/room-station-engine.js"></script>
 <script src="../js/room-station.js"></script>
 </body>
