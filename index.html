@@ -13,11 +13,7 @@
   <div class="wrap">
     <header class="topbar">
       <a class="brand" href="./index.html">
-        <span class="brand-icon" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round">
-            <path d="M2 12h3l2-6 4 12 4-9 2 3h5"/>
-          </svg>
-        </span>
+        <span class="brand-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><defs><linearGradient id="wtg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs><g fill="url(#wtg)"><rect x="2" y="11" width="3" height="6" rx="1.5"/><rect x="7" y="6" width="3" height="16" rx="1.5"/><rect x="12" y="2" width="3" height="24" rx="1.5"/><rect x="17" y="7" width="3" height="14" rx="1.5"/><rect x="22" y="10" width="3" height="8" rx="1.5"/></g></svg></span>
         <span>WAVINGTOOLS</span>
         
       </a>
@@ -86,7 +82,7 @@
     </section>
 
     <main class="tools-grid">
-      <a class="tool-card" href="./room-modes/index.html">
+      <a class="tool-card tc-1" href="./room-modes/index.html">
         <div>
           <div class="tool-head">
             <span class="tool-icon" aria-hidden="true">
@@ -95,16 +91,16 @@
                 <path d="M3 12c4-6 8 6 12 0s4-3 6 0"/>
               </svg>
             </span>
-            <span class="tool-tag" aria-hidden="true">MODAL · 3D</span>
             
           </div>
           <h2 data-i18n="home.t1.title">Room Mode & Standing Wave</h2>
           <p data-i18n="home.t1.desc">Axial room modes, low-frequency pressure nodes, and suggested listening position from length, width, and height.</p>
         </div>
         
+        <div class="card-chip" aria-hidden="true">FREQ: 125 Hz | MODAL DIST: 3D</div>
       </a>
 
-      <a class="tool-card" href="./rt60/index.html">
+      <a class="tool-card tc-2" href="./rt60/index.html">
         <div>
           <div class="tool-head">
             <span class="tool-icon" aria-hidden="true">
@@ -112,16 +108,16 @@
                 <path d="M4 19V5M4 19h16M7 7c2 7 6 10 12 11"/>
               </svg>
             </span>
-            <span class="tool-tag" aria-hidden="true">SABINE · EYRING</span>
            
           </div>
           <h2 data-i18n="home.t2.title">RT60 Reverberation Time</h2>
           <p data-i18n="home.t2.desc">Estimate reverberation decay time (Sabine) by combining wall, floor, ceiling materials, and acoustic panels.</p>
         </div>
         
+        <div class="card-chip" aria-hidden="true">BANDS: 125–4k Hz | SABINE · EYRING</div>
       </a>
 
-      <a class="tool-card" href="./sbir/index.html">
+      <a class="tool-card tc-3" href="./sbir/index.html">
         <div>
           <div class="tool-head">
             <span class="tool-icon" aria-hidden="true">
@@ -130,16 +126,16 @@
                 <path d="M14 9a4 4 0 0 1 0 6M17 6a8 8 0 0 1 0 12"/>
               </svg>
             </span>
-            <span class="tool-tag" aria-hidden="true">SBIR · LBIR</span>
             
           </div>
           <h2 data-i18n="home.t3.title">SBIR & Monitor Placement</h2>
           <p data-i18n="home.t3.desc">Calculate boundary interference cancellations and peaks based on monitor or subwoofer distance to walls. Includes 3D simulation of 6 boundaries, rear-wall LBIR, interactive 2D floor plan, and a crossover with a subwoofer.</p>
         </div>
         
+        <div class="card-chip" aria-hidden="true">BOUNDARIES: 6 | LBIR: ON</div>
       </a>
 
-      <a class="tool-card" href="./bpm-ms-hz/index.html">
+      <a class="tool-card tc-4" href="./bpm-ms-hz/index.html">
         <div>
           <div class="tool-head">
             <span class="tool-icon" aria-hidden="true">
@@ -148,16 +144,16 @@
                 <path d="M12 9v4l2.5 2.5M9 2h6"/>
               </svg>
             </span>
-            <span class="tool-tag" aria-hidden="true">MS · HZ</span>
             
           </div>
           <h2 data-i18n="home.t4.title">BPM to ms & Hz</h2>
           <p data-i18n="home.t4.desc">Convert project tempo into milliseconds and hertz for delays, reverb pre-delay, LFOs, and sidechain timing. Tap tempo, 3/4 and 6/8 time signatures, visual/audible pulse, and one-click copying.</p>
         </div>
         
+        <div class="card-chip" aria-hidden="true">BPM: 120 | 1/8 = 250 ms</div>
       </a>
 
-      <a class="tool-card" href="./cable-gauge/index.html">
+      <a class="tool-card tc-5" href="./cable-gauge/index.html">
         <div>
           <div class="tool-head">
             <span class="tool-icon" aria-hidden="true">
@@ -167,16 +163,16 @@
                 <circle cx="20" cy="17" r="2"/>
               </svg>
             </span>
-            <span class="tool-tag" aria-hidden="true">AWG · mm²</span>
             
           </div>
           <h2 data-i18n="home.t5.title"> Speaker Cable Gauge (AWG & mm²)</h2>
           <p data-i18n="home.t5.desc">Determine recommended wire gauge and signal/power loss based on cable run length, RMS power, and impedance. Effective damping factor, OFC copper vs. CCA, and parallel loads (2 Ω / 4 Ω / 8 Ω)</p>
         </div>
        
+        <div class="card-chip" aria-hidden="true">AWG | DAMPING: 50</div>
       </a>
 
-      <a class="tool-card" href="./wavelength/index.html">
+      <a class="tool-card tc-6" href="./wavelength/index.html">
         <div>
           <div class="tool-head">
             <span class="tool-icon" aria-hidden="true">
@@ -184,13 +180,13 @@
                 <path d="M2 12c2.5-6 5-6 7.5 0s5 6 7.5 0 5-6 5 0"/>
               </svg>
             </span>
-            <span class="tool-tag" aria-hidden="true">λ = c / f</span>
             
           </div>
           <h2 data-i18n="home.t6.title">Wavelength, Frequency & Phase Station</h2>
           <p data-i18n="home.t6.desc">bidirectional conversion, musical note + cents, phase offset in degrees, 3:1 rule, and samples for DAW (44.1 / 48 / 96 kHz).</p>
         </div>
         
+        <div class="card-chip" aria-hidden="true">λ = c / f | RULE: 3:1</div>
       </a>
      
     </main>

@@ -314,3 +314,64 @@ body > footer, .wrap + footer {
 
 .container > .topbar > * { position: relative; z-index: 1; }
 .wt-brandbar:hover { text-decoration: none; }
+
+/* ==========================================================================================
+   Ajuste de diseño (mockup Modular & Audio Hardware)
+   ========================================================================================== */
+.brand-icon { background: none; border: 0; box-shadow: none; width: 30px; height: 30px; }
+.brand-icon svg { width: 28px; height: 28px; stroke: none; }
+.wt-brandbar:hover .brand-icon { box-shadow: none; filter: drop-shadow(0 0 8px rgba(167, 139, 250, 0.7)); }
+
+/* Título con degradé violeta → rosa */
+.hero h1, .container > .topbar h1 {
+  background: linear-gradient(90deg, #c4b5fd 0%, #a78bfa 40%, #f0abfc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+.hero.wt-wave { background: linear-gradient(135deg, rgba(124, 58, 237, 0.12), rgba(10, 7, 20, 0) 60%), #0d0a1a; }
+.hero p { color: #d6d1ee; }
+
+/* Tarjetas: color propio por calculadora, onda arriba a la derecha, chip de datos abajo */
+.tool-card { --tc: #a78bfa; position: relative; background: #110d20; border-color: rgba(167, 139, 250, 0.16); }
+.tool-card.tc-1 { --tc: #a78bfa; } .tool-card.tc-2 { --tc: #22d3ee; } .tool-card.tc-3 { --tc: #fb923c; }
+.tool-card.tc-4 { --tc: #f472b6; } .tool-card.tc-5 { --tc: #fbbf24; } .tool-card.tc-6 { --tc: #34d399; }
+.tool-card[class*="tc-"] .tool-icon {
+  color: var(--tc);
+  background: color-mix(in srgb, var(--tc) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tc) 55%, transparent);
+  border-radius: 10px;
+}
+.tool-card[class*="tc-"]::before {
+  content: "";
+  position: absolute; top: 14px; right: 16px;
+  width: 46%; height: 52px;
+  background: no-repeat right center / contain;
+  opacity: 0.9;
+  pointer-events: none;
+}
+.tool-card.tc-1::before { background-image: url("./img/card-wave-1.svg"); }
+.tool-card.tc-2::before { background-image: url("./img/card-wave-2.svg"); }
+.tool-card.tc-3::before { background-image: url("./img/card-wave-3.svg"); }
+.tool-card.tc-4::before { background-image: url("./img/card-wave-4.svg"); }
+.tool-card.tc-5::before { background-image: url("./img/card-wave-5.svg"); }
+.tool-card.tc-6::before { background-image: url("./img/card-wave-6.svg"); }
+.tool-card[class*="tc-"]:hover { border-color: color-mix(in srgb, var(--tc) 65%, transparent); box-shadow: 0 14px 34px rgba(3, 0, 12, 0.55), 0 0 26px color-mix(in srgb, var(--tc) 25%, transparent); }
+.card-chip {
+  align-self: flex-start;
+  font-family: var(--wt-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+  color: #cfc9ea;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(167, 139, 250, 0.28);
+  border-radius: 6px;
+  padding: 0.32rem 0.6rem;
+  margin-top: 0.2rem;
+}
+.tool-card[class*="tc-"] { gap: 14px; }
+.tool-card h2 { font-family: var(--wt-font-body); font-weight: 600; font-size: 1.08rem; color: #fff; }
+.tool-card p { color: #bdb7d9; }
+@media (max-width: 700px) { .tool-card[class*="tc-"]::before { width: 40%; } }
+.hero.wt-wave::before { background-position: right bottom 8px; opacity: 0.45; }
