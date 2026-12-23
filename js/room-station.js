@@ -1773,6 +1773,7 @@
     if (!summary.hasGeometry || !evaluation.rt60) {
       if (tbody) tbody.innerHTML = '';
       if (note) note.textContent = tr('rtb.note_enter');
+      trtRenderList(unit, trtLoad());
       rtbDrawChart(canvas, null);
       rtbBuildAlphaTable(summary, true);
       return;
@@ -1784,6 +1785,7 @@
     const H = toMeters(parseOptionalNumber(els.height), unit);
     const areas = { walls: 2 * (L + Wd) * H, ceil: L * Wd, floor: L * Wd };
     const surfaces = RTB_GROUPS.map((g) => ({
+      key: g.key,
       areaM2: areas[g.key],
       alphas: rtbBandsFor(g.key, g.matEl() ? g.matEl().value : 'drywall', override)
     }));
@@ -1794,19 +1796,34 @@
     const areaUnit = unit === 'ft' ? 'ft²' : 'm²';
     const bandLabel = (f) => (f >= 1000 ? `${f / 1000}k` : String(f));
 
-    rows.forEach((r) => {
+    const treatments = trtLoad();
+    const treated = treatments.length ? W.applyTreatments(surfaces, treatments) : null;
+    const afterRows = treated ? W.rt60ByBand({ volumeM3: L * Wd * H, surfaces: treated.surfaces, tempC: evaluation.tempC, rhPercent: 50, includeAir: true }) : null;
+    trtRenderList(unit, treatments);
+    trtUpdateFeedback(treated, rows, afterRows, unit);
+
+    rows.forEach((r, i) => {
+      r.afterSec = afterRows ? afterRows[i].sabineSec : null;
       r.modal = schroeder != null && r.freqHz < schroeder;
       r.deltaSec = targetSec ? r.sabineSec - targetSec : null;
       r.onTarget = targetSec ? Math.abs(r.sabineSec / targetSec - 1) <= RTB_TOL : false;
       r.absToAdjust = targetSec ? W.absorptionToReachTarget(L * Wd * H, targetSec, r.totalSabins) : null;
     });
-    rtbLast = { rows, targetSec, schroeder };
+    rtbLast = { rows, targetSec, schroeder, hasAfter: !!afterRows };
+    const legAfter = document.getElementById('rtb-legend-after');
+    if (legAfter) legAfter.hidden = !afterRows;
 
     if (tbody) {
       tbody.innerHTML = rows.map((r) => {
         let deltaTxt = '—';
         let absTxt = '—';
         let cls = '';
+        let afterTxt = '—';
+        let afterCls = '';
+        if (r.afterSec != null) {
+          afterTxt = rtbFmt(r.afterSec, 2);
+          if (targetSec && Math.abs(r.afterSec / targetSec - 1) <= RTB_TOL) afterCls = 'ok';
+        }
         if (targetSec) {
           deltaTxt = `${r.deltaSec > 0 ? '+' : ''}${rtbFmt(r.deltaSec, 2)} s`;
           if (r.onTarget) {
@@ -1820,7 +1837,7 @@
             cls = 'remove';
           }
         }
-        return `<tr class="${r.modal ? 'is-modal' : ''}"><td>${bandLabel(r.freqHz)} Hz</td><td>${rtbFmt(r.alphaMean, 2)}</td><td>${rtbFmt(r.sabineSec, 2)}</td><td>${rtbFmt(r.eyringSec, 2)}</td><td>${deltaTxt}</td><td class="${cls}">${absTxt}</td></tr>`;
+        return `<tr class="${r.modal ? 'is-modal' : ''}"><td>${bandLabel(r.freqHz)} Hz</td><td>${rtbFmt(r.alphaMean, 2)}</td><td>${rtbFmt(r.sabineSec, 2)}</td><td>${rtbFmt(r.eyringSec, 2)}</td><td class="${afterCls}">${afterTxt}</td><td>${deltaTxt}</td><td class="${cls}">${absTxt}</td></tr>`;
       }).join('');
     }
 
@@ -1851,7 +1868,7 @@
 
     let yMax = 1;
     if (data) {
-      const vals = data.rows.flatMap((r) => [r.sabineSec, r.eyringSec]);
+      const vals = data.rows.flatMap((r) => [r.sabineSec, r.eyringSec].concat(r.afterSec != null ? [r.afterSec] : []));
       if (data.targetSec) vals.push(data.targetSec * (1 + RTB_TOL));
       yMax = Math.max(...vals) * 1.15;
     }
@@ -1924,6 +1941,11 @@
     };
     drawLine('eyringSec', '#34d399');
     drawLine('sabineSec', '#38bdf8');
+    if (data.hasAfter) {
+      ctx.setLineDash([7, 4]);
+      drawLine('afterSec', '#fb923c');
+      ctx.setLineDash([]);
+    }
   }
 
   /** Tabla editable de α por banda (3 superficies × 6 bandas). Se reconstruye solo si cambian materiales, idioma o geometría. */
@@ -1944,6 +1966,141 @@
       const matName = tr('mat.' + matId);
       return `<tr><td>${tr(g.label)} · <span class="muted">${matName}${custom ? ' · ' + tr('rtb.custom') : ''}</span></td>${bands.map((a, i) => `<td><input type="number" inputmode="decimal" min="0" max="1" step="0.01" class="${custom ? 'is-custom' : ''}" data-rtb-group="${g.key}" data-rtb-band="${i}" value="${a}"></td>`).join('')}</tr>`;
     }).join('');
+  }
+
+
+  // ---------------------------------------------------------------------------------------
+  // Simulador de tratamiento (RT60 antes/después)
+  // ---------------------------------------------------------------------------------------
+  const TRT_MATS = ['foam_50', 'bass_100', 'act_ceil', 'carpet', 'wood'];
+  const TRT_GROUPS = ['walls', 'ceil', 'floor', 'free'];
+  const TRT_MAX = 12;
+  let trtListSig = '';
+
+  function trtLoad() {
+    try {
+      const room = bridge.loadState().room || {};
+      const list = Array.isArray(room.treatments) ? room.treatments : [];
+      return list
+        .filter((t) => t && TRT_GROUPS.includes(t.group) && TRT_MATS.includes(t.mat) && Number(t.areaM2) > 0)
+        .slice(0, TRT_MAX)
+        .map((t) => ({ group: t.group, mat: t.mat, areaM2: Number(t.areaM2) }));
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function trtSave(list) {
+    bridge.updateSection('room', { treatments: list });
+  }
+
+  function trtAreaFactor(unit) {
+    return unit === 'ft' ? 1 / (METERS_PER_FOOT * METERS_PER_FOOT) : 1;
+  }
+
+  function trtGroupLabel(g) {
+    return g === 'free' ? tr('trt.free') : tr(g === 'walls' ? 'rtb.walls' : g === 'ceil' ? 'rtb.ceiling' : 'rtb.floor');
+  }
+
+  /** Reconstruye las filas solo si cambia su estructura (no al tipear el área), para no perder clics en "Quitar". */
+  function trtRenderList(unit, list) {
+    const box = document.getElementById('trt-list');
+    if (!box) return;
+    const lang = I18N ? I18N.getLang() : 'en';
+    const sig = `${lang}|${unit}|${JSON.stringify(list.map((t) => [t.group, t.mat]))}`;
+    if (sig === trtListSig) return;
+    trtListSig = sig;
+    const f = trtAreaFactor(unit);
+    const u = unit === 'ft' ? 'ft²' : 'm²';
+    if (!list.length) {
+      box.innerHTML = `<p class="muted" style="margin:0 0 0.5rem;">${tr('trt.empty')}</p>`;
+      return;
+    }
+    box.innerHTML = list.map((t, i) => `
+      <div class="trt-row" data-trt="${i}">
+        <label>${tr('trt.where')}<select data-trt-field="group">${TRT_GROUPS.map((g) => `<option value="${g}" ${g === t.group ? 'selected' : ''}>${trtGroupLabel(g)}</option>`).join('')}</select></label>
+        <label>${tr('trt.material')}<select data-trt-field="mat">${TRT_MATS.map((m) => `<option value="${m}" ${m === t.mat ? 'selected' : ''}>${tr('mat.' + m)}</option>`).join('')}</select></label>
+        <label>${tr('trt.area', { u })}<input type="number" inputmode="decimal" min="0" step="0.5" data-trt-field="area" value="${Number((t.areaM2 * f).toFixed(2))}"></label>
+        <button type="button" data-trt-remove="${i}">${tr('trt.remove')}</button>
+        <div class="trt-warn" data-trt-warn="${i}" hidden></div>
+      </div>`).join('');
+  }
+
+  function trtUpdateFeedback(treated, rows, afterRows, unit) {
+    const summary = document.getElementById('trt-summary');
+    document.querySelectorAll('[data-trt-warn]').forEach((el) => { el.hidden = true; });
+    if (!treated || !afterRows) {
+      if (summary) summary.textContent = '';
+      return;
+    }
+    const f = trtAreaFactor(unit);
+    const u = unit === 'ft' ? 'ft²' : 'm²';
+    let total = 0;
+    treated.applied.forEach((a) => {
+      total += a.appliedM2;
+      if (a.appliedM2 < a.requestedM2 - 1e-9) {
+        const w = document.querySelector(`[data-trt-warn="${a.index}"]`);
+        if (w) {
+          w.textContent = tr('trt.capped', { v: rtbFmt(a.appliedM2 * f, 1), u });
+          w.hidden = false;
+        }
+      }
+    });
+    const mid = (arr) => (arr[2].sabineSec + arr[3].sabineSec) / 2;
+    if (summary) {
+      summary.textContent = tr('trt.summary', { a: rtbFmt(total * f, 1), u, b: rtbFmt(mid(rows), 2), c: rtbFmt(mid(afterRows), 2) });
+    }
+  }
+
+  function bindTreatments() {
+    const box = document.getElementById('trt-list');
+    const add = document.getElementById('btn-trt-add');
+    const reset = document.getElementById('btn-trt-reset');
+    if (add) {
+      add.addEventListener('click', () => {
+        const list = trtLoad();
+        if (list.length >= TRT_MAX) return;
+        list.push({ group: 'walls', mat: 'foam_50', areaM2: 5 });
+        trtSave(list);
+        evaluateCurrent();
+      });
+    }
+    if (reset) {
+      reset.addEventListener('click', () => {
+        trtSave([]);
+        evaluateCurrent();
+      });
+    }
+    if (!box) return;
+    box.addEventListener('change', (ev) => {
+      const row = ev.target.closest('[data-trt]');
+      const field = ev.target.getAttribute('data-trt-field');
+      if (!row || !field) return;
+      const list = trtLoad();
+      const i = Number(row.getAttribute('data-trt'));
+      if (!list[i]) return;
+      if (field === 'area') {
+        const unit = els.unit && els.unit.value === 'ft' ? 'ft' : 'm';
+        const v = Number(String(ev.target.value).replace(',', '.'));
+        if (!Number.isFinite(v) || v <= 0) {
+          ev.target.value = Number((list[i].areaM2 * trtAreaFactor(unit)).toFixed(2));
+          return;
+        }
+        list[i].areaM2 = v / trtAreaFactor(unit);
+      } else {
+        list[i][field] = ev.target.value;
+      }
+      trtSave(list);
+      evaluateCurrent();
+    });
+    box.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('[data-trt-remove]');
+      if (!btn) return;
+      const list = trtLoad();
+      list.splice(Number(btn.getAttribute('data-trt-remove')), 1);
+      trtSave(list);
+      evaluateCurrent();
+    });
   }
 
   function bindRt60Bands() {
@@ -2227,6 +2384,7 @@ document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
     hydrateFromBridge();
     bindEvents();
     bindRt60Bands();
+    bindTreatments();
     evaluateCurrent();
 
     // Al cambiar de idioma: reescribir las listas generadas por JS y volver a calcular los textos
