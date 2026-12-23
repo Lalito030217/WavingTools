@@ -18,7 +18,8 @@
       "gate.perk2": "Cross-checked technical alerts: automatic detection of problems and critical margins.",
       "gate.perk3": "Printable Global Report: consolidates your session into a view ready for PDF or print.",
       "gate.buy": "Buy WavingTools Pro — {price} (one-time)",
-      "gate.buy_hint": "After paying, your license key arrives by email. Paste it below to unlock.",
+      "gate.buy_hint": "After paying, check your email: your license key arrives there (also inside your purchase in the customer portal). Copy it and paste it below. No account needed.",
+      "gate.lost_key": "Lost your key? Find it in the customer portal",
       "gate.key_label": "License key",
       "gate.key_ph": "Paste your license key",
       "gate.cancel": "Not now",
@@ -42,7 +43,8 @@
       "gate.perk2": "Alertas técnicas cruzadas: detección automática de problemas y márgenes críticos.",
       "gate.perk3": "Informe Global imprimible: consolida tu sesión en una vista lista para PDF o impresión.",
       "gate.buy": "Comprar WavingTools Pro — {price} (pago único)",
-      "gate.buy_hint": "Después de pagar, la clave de licencia llega por email. Pegala abajo para desbloquear.",
+      "gate.buy_hint": "Después de pagar, revisá tu email: ahí llega la clave de licencia (también la ves dentro de tu compra en el portal del cliente). Copiala y pegala abajo. No hace falta crear una cuenta.",
+      "gate.lost_key": "¿Perdiste tu clave? Buscala en el portal del cliente",
       "gate.key_label": "Clave de licencia",
       "gate.key_ph": "Pegá tu clave de licencia",
       "gate.cancel": "Ahora no",
@@ -66,7 +68,8 @@
       "gate.perk2": "Alertas técnicos cruzados: detecção automática de problemas e margens críticas.",
       "gate.perk3": "Relatório Global imprimível: consolida sua sessão em uma visão pronta para PDF ou impressão.",
       "gate.buy": "Comprar WavingTools Pro — {price} (pagamento único)",
-      "gate.buy_hint": "Depois de pagar, a chave de licença chega por e-mail. Cole-a abaixo para liberar.",
+      "gate.buy_hint": "Depois de pagar, confira seu e-mail: a chave de licença chega lá (também dentro da sua compra no portal do cliente). Copie e cole abaixo. Não precisa criar conta.",
+      "gate.lost_key": "Perdeu sua chave? Encontre-a no portal do cliente",
       "gate.key_label": "Chave de licença",
       "gate.key_ph": "Cole sua chave de licença",
       "gate.cancel": "Agora não",
@@ -90,7 +93,8 @@
       "gate.perk2": "Avvisi tecnici incrociati: rilevamento automatico di problemi e margini critici.",
       "gate.perk3": "Report Globale stampabile: riunisce la tua sessione in una vista pronta per PDF o stampa.",
       "gate.buy": "Acquista WavingTools Pro — {price} (pagamento unico)",
-      "gate.buy_hint": "Dopo il pagamento, la chiave di licenza arriva via email. Incollala qui sotto per sbloccare.",
+      "gate.buy_hint": "Dopo il pagamento, controlla la tua email: la chiave di licenza arriva lì (la trovi anche nel tuo acquisto nel portale clienti). Copiala e incollala qui sotto. Non serve un account.",
+      "gate.lost_key": "Hai perso la chiave? Trovala nel portale clienti",
       "gate.key_label": "Chiave di licenza",
       "gate.key_ph": "Incolla la tua chiave di licenza",
       "gate.cancel": "Non ora",
@@ -114,7 +118,8 @@
       "gate.perk2": "相互チェックされる技術アラート: 問題や危険な余裕度を自動で検出します。",
       "gate.perk3": "印刷できるグローバルレポート: セッションをPDFや印刷に適した1つのビューにまとめます。",
       "gate.buy": "WavingTools Pro を購入 — {price} (買い切り)",
-      "gate.buy_hint": "お支払い後、ライセンスキーがメールで届きます。下に貼り付けてロックを解除してください。",
+      "gate.buy_hint": "お支払い後、メールをご確認ください。ライセンスキーが届きます（カスタマーポータルの購入内にも表示されます）。コピーして下に貼り付けてください。アカウントは不要です。",
+      "gate.lost_key": "キーを紛失しましたか？カスタマーポータルで確認できます",
       "gate.key_label": "ライセンスキー",
       "gate.key_ph": "ライセンスキーを貼り付け",
       "gate.cancel": "あとで",
@@ -305,12 +310,15 @@
       #wt-pro-modal-card .wt-pro-buy { display: block; text-align: center; margin: 0 0 0.9rem; padding: 0.7rem 1rem; border-radius: 8px; background: #38bdf8; color: #082f49; font-weight: 700; text-decoration: none; }
       #wt-pro-modal-card .wt-pro-buy:hover { background: #7dd3fc; }
       #wt-pro-modal-card .wt-pro-hint { margin: 0.35rem 0 0.9rem; font-size: 0.82rem; color: #94a3b8; }
+      #wt-pro-modal-card .wt-pro-lost { margin: -0.4rem 0 0.9rem; }
+      #wt-pro-modal-card .wt-pro-lost a { color: #38bdf8; }
       #wt-pro-modal-card .wt-pro-msg { min-height: 1.2rem; margin: 0.4rem 0 0; font-size: 0.85rem; color: #fca5a5; }
       #wt-pro-modal-card .wt-pro-msg.is-ok { color: #86efac; }
 `;
     document.head.appendChild(style);
 
     const buyUrl = cfg.checkoutUrl || '';
+    const portalUrl = cfg.portalUrl || '';
     const backdrop = document.createElement('div');
     backdrop.id = 'wt-pro-modal-backdrop';
     backdrop.setAttribute('role', 'dialog');
@@ -327,6 +335,7 @@
         </ul>
         ${buyUrl ? `<a id="wt-pro-buy" class="wt-pro-buy" href="${buyUrl}" target="_blank" rel="noopener">${gt('gate.buy')}</a>
         <p class="wt-pro-hint" data-i18n="gate.buy_hint">${gt('gate.buy_hint')}</p>` : ''}
+        ${portalUrl ? `<p class="wt-pro-hint wt-pro-lost"><a id="wt-pro-portal" href="${portalUrl}" target="_blank" rel="noopener" data-i18n="gate.lost_key">${gt('gate.lost_key')}</a></p>` : ''}
         <form id="wt-pro-checkout-form" class="wt-pro-form" novalidate>
           <label>
             <span data-i18n="gate.key_label">${gt('gate.key_label')}</span>
