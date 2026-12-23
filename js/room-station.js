@@ -886,6 +886,171 @@
     canvas.addEventListener('pointerup', stopDrag);
     canvas.addEventListener('pointercancel', stopDrag);
   }
+
+  // --- Diagnóstico cruzado (Pro): recomendaciones con números antes/después ---
+  let diagTimer = null;
+  let diagKey = '';
+  let lastDiag = null;
+  let diagRenderedSig = '';
+
+  function diagReadyInput(g, evaluation) {
+    const diagnosis = window.WavingDiagnosis;
+    const physics = window.WavingRoom;
+    if (!diagnosis || !physics) return null;
+    const room = { length: toMeters(g.length, g.unit), width: toMeters(g.width, g.unit), height: toMeters(g.height, g.unit) };
+    const spk = { x: toMeters(g.spkX, g.unit), y: toMeters(g.spkY, g.unit), z: toMeters(g.spkZ, g.unit) };
+    const lis = { x: toMeters(g.lisX, g.unit), y: toMeters(g.lisY, g.unit), z: toMeters(g.lisZ, g.unit) };
+    const all = [room.length, room.width, room.height, spk.x, spk.y, spk.z, lis.x, lis.y, lis.z];
+    if (!all.every((v) => Number.isFinite(v) && v >= 0) || !(room.length > 0 && room.width > 0 && room.height > 0)) return null;
+    const inside = (v, max) => Math.min(max - 0.01, Math.max(0.01, v));
+    const clampP = (p) => ({ x: inside(p.x, room.length), y: inside(p.y, room.width), z: inside(p.z, room.height) });
+    const subXM = toMeters(g.subX, g.unit);
+    const subYM = toMeters(g.subY, g.unit);
+    const useSub = g.subActive && Number.isFinite(subXM) && Number.isFinite(subYM);
+    return {
+      room,
+      spk: clampP(spk),
+      lis: clampP(lis),
+      sub: useSub ? { x: inside(subXM, room.length), y: inside(subYM, room.width), z: 0.3 } : null,
+      xoHz: Number.isFinite(g.xoFreq) && g.xoFreq > 0 ? g.xoFreq : 80,
+      cMps: engine.speedOfSound(evaluation.tempC, 'm'),
+      rt60Sec: evaluation && evaluation.rt60Used ? evaluation.rt60Used : 0.5,
+      schroederHz: evaluation ? evaluation.schroederHz : null
+    };
+  }
+
+  function scheduleDiagnosis(g, evaluation) {
+    const box = document.getElementById('diag-list');
+    if (!box) return;
+    const input = diagReadyInput(g, evaluation);
+    clearTimeout(diagTimer);
+    if (!input) {
+      diagKey = '';
+      lastDiag = null;
+      document.getElementById('diag-summary').textContent = tr('dg.need');
+      box.innerHTML = '';
+      document.getElementById('diag-rate').textContent = '';
+      return;
+    }
+    const key = JSON.stringify(input);
+    if (key === diagKey && lastDiag) {
+      // Mismo cálculo: solo se vuelve a dibujar si cambió el idioma o la unidad. Re-dibujar en cada
+      // 'change' reemplaza los botones entre mousedown y mouseup y el primer clic en "Aplicar" se pierde.
+      if (diagRenderedSig !== `${diagKey}|${I18N ? I18N.getLang() : 'en'}|${g.unit}`) renderDiagnosis(lastDiag.result, g.unit);
+      return;
+    }
+    document.getElementById('diag-summary').textContent = tr('dg.computing');
+    diagTimer = setTimeout(() => {
+      const result = window.WavingDiagnosis.diagnose(input);
+      diagKey = key;
+      lastDiag = { result };
+      renderDiagnosis(result, g.unit);
+    }, 300);
+  }
+
+  function diagLen(moveM, unit) {
+    const a = Math.abs(moveM);
+    return unit === 'ft' ? tr('dg.len_in', { v: Math.round(a / 0.0254) }) : tr('dg.len_cm', { v: Math.round(a * 100) });
+  }
+
+  function diagText(rec, unit) {
+    const num = (m) => decStr(formatNum(fromMeters(m, unit), 2));
+    const d1 = (v) => decStr(v.toFixed(1));
+    const dirOf = (axis, moveM) => (axis === 'x' ? (moveM < 0 ? 'dg.dir_front' : 'dg.dir_back') : (moveM < 0 ? 'dg.dir_left' : 'dg.dir_right'));
+    const moveDetail = (r) => tr('dg.move_detail', {
+      s0: d1(r.before.sigmaDb), s1: d1(r.after.sigmaDb), c0: r.before.criticalCount, c1: r.after.criticalCount,
+      ax: tr(r.axis === 'x' ? 'dg.ax_x' : 'dg.ax_y'), from: num(r.fromM), to: num(r.toM), u: unit
+    });
+    switch (rec.kind) {
+      case 'move-monitor':
+        return { sev: 'good', title: tr('dg.move_monitor', { len: diagLen(rec.moveM, unit), dir: tr(dirOf(rec.axis, rec.moveM)) }), detail: moveDetail(rec),
+          apply: [[rec.axis === 'x' ? 'inp-spk-x' : 'inp-spk-y', formatNum(fromMeters(rec.toM, unit), 2)]] };
+      case 'move-listener':
+        return { sev: 'good', title: tr('dg.move_listener', { len: diagLen(rec.moveM, unit), dir: tr(dirOf(rec.axis, rec.moveM)) }), detail: moveDetail(rec),
+          apply: [[rec.axis === 'x' ? 'inp-lis-x' : 'inp-lis-y', formatNum(fromMeters(rec.toM, unit), 2)]] };
+      case 'listener-node':
+        return { sev: 'warning',
+          title: tr('dg.node_title', { mode: `${rec.mode.nx},${rec.mode.ny},${rec.mode.nz}`, f: decStr(rec.mode.freqHz.toFixed(1)) }),
+          detail: tr('dg.node_detail', { f: decStr(rec.mode.freqHz.toFixed(0)), axis: tr('dg.axn_' + rec.axis) })
+            + (rec.others && rec.others.length ? ' ' + tr('dg.node_more', { list: rec.others.map((o) => `${o.mode.nx},${o.mode.ny},${o.mode.nz} (${decStr(o.mode.freqHz.toFixed(0))} Hz)`).join(', ') }) : '') };
+      case 'sub-effect': {
+        const better = rec.withSub.sigmaDb <= rec.withoutSub.sigmaDb;
+        return { sev: better ? 'good' : 'warning',
+          title: tr(better ? 'dg.sub_better' : 'dg.sub_worse', { s1: d1(rec.withSub.sigmaDb), s0: d1(rec.withoutSub.sigmaDb) }),
+          detail: tr('dg.sub_effect_detail', { a: lastBand.fLo, b: Math.round(lastBand.fHi), xo: lastXo }) };
+      }
+      case 'move-sub':
+        return { sev: 'good', title: tr('dg.move_sub', { x: num(rec.toX), y: num(rec.toY), u: unit }),
+          detail: tr('dg.move_sub_detail', { s0: d1(rec.before.sigmaDb), s1: d1(rec.after.sigmaDb), xo: lastXo, fx: num(rec.fromX), fy: num(rec.fromY), u: unit }),
+          apply: [['inp-sub-x', formatNum(fromMeters(rec.toX, unit), 2)], ['inp-sub-y', formatNum(fromMeters(rec.toY, unit), 2)]] };
+      case 'set-xo':
+        return { sev: 'good', title: tr('dg.set_xo', { xo: rec.toHz }),
+          detail: tr('dg.set_xo_detail', { s0: d1(rec.before.sigmaDb), s1: d1(rec.after.sigmaDb), cur: rec.fromHz }),
+          apply: [['inp-xo-freq', String(rec.toHz)]] };
+      case 'try-sub':
+        return { sev: 'info', title: tr('dg.try_sub'),
+          detail: tr('dg.try_sub_detail', { x: num(rec.toX), y: num(rec.toY), u: unit, xo: rec.xoHz, s0: d1(rec.before.sigmaDb), s1: d1(rec.after.sigmaDb) }) };
+      case 'sub-align':
+        return { sev: 'info', title: tr('dg.sub_align'), detail: tr('dg.sub_align_detail'), link: { href: 'time-wave.html', label: tr('dg.open_tw') } };
+      default:
+        return null;
+    }
+  }
+
+  let lastBand = { fLo: 25, fHi: 150 };
+  let lastXo = 80;
+
+  function renderDiagnosis(result, unit) {
+    const box = document.getElementById('diag-list');
+    const sum = document.getElementById('diag-summary');
+    const rate = document.getElementById('diag-rate');
+    if (!box || !sum || !result) return;
+    const b = result.baseline;
+    lastBand = result.band;
+    diagRenderedSig = `${diagKey}|${I18N ? I18N.getLang() : 'en'}|${unit}`;
+    const g = getRoomGeometry(unit);
+    lastXo = Number.isFinite(g.xoFreq) && g.xoFreq > 0 ? g.xoFreq : 80;
+    sum.textContent = tr('dg.summary', {
+      s: decStr(b.sigmaDb.toFixed(1)), a: result.band.fLo, b: Math.round(result.band.fHi),
+      d: decStr(b.worstDipDb.toFixed(1)), f: Math.round(b.worstDipHz), n: b.criticalCount
+    });
+    const level = b.sigmaDb <= 3 ? 'good' : b.sigmaDb <= 5 ? 'ok' : 'work';
+    rate.textContent = tr('dg.rate_' + level);
+    rate.dataset.state = level === 'good' ? 'ok' : level === 'ok' ? 'idle' : 'warn';
+
+    // Varios nodos del mismo eje dan la misma situación: una sola tarjeta con el modo más bajo y los demás en el detalle
+    const nodeRecs = result.recommendations.filter((r) => r.kind === 'listener-node');
+    const recs = result.recommendations.filter((r) => r.kind !== 'listener-node');
+    if (nodeRecs.length) {
+      const idx = recs.findIndex((r) => ['sub-effect', 'move-sub', 'set-xo', 'try-sub', 'sub-align'].includes(r.kind));
+      const merged = Object.assign({}, nodeRecs[0], { others: nodeRecs.slice(1) });
+      if (idx === -1) recs.push(merged); else recs.splice(idx, 0, merged);
+    }
+    const cards = recs.map((r) => diagText(r, unit)).filter(Boolean);
+    const actionable = result.recommendations.some((r) => ['move-monitor', 'move-listener', 'move-sub', 'set-xo', 'try-sub'].includes(r.kind));
+    const html = cards.map((c, i) => `
+      <div class="diag-item sev-${c.sev}">
+        <div>
+          <strong>${c.title}</strong>
+          <div class="muted">${c.detail}</div>
+          ${c.link ? `<a href="${c.link.href}">${c.link.label} →</a>` : ''}
+        </div>
+        ${c.apply ? `<button class="diag-apply" data-diag-apply="${i}" type="button">${tr('dg.apply')}</button>` : ''}
+      </div>`).join('');
+    box.innerHTML = html + (actionable ? '' : `<div class="muted">${tr('dg.none')}</div>`);
+    box.querySelectorAll('[data-diag-apply]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        (cards[Number(btn.dataset.diagApply)].apply || []).forEach(([id, value]) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.value = value;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+      });
+    });
+  }
+
   function renderCriticalList(critical, unit) {
     const box = document.getElementById('curve-critical');
     if (!box) return;
@@ -1522,6 +1687,7 @@
 
     renderBothPlans(unit);
     renderCombinedCurve(g, evaluation.tempC, evaluation.modes, evaluation);
+    scheduleDiagnosis(g, evaluation);
     renderSbirModal(g, evaluation.tempC);
     renderRt60Bands(evaluation, summary, unit);
   }
