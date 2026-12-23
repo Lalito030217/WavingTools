@@ -117,3 +117,51 @@ test('SBIR con subwoofer: mover el sub cambia la curva por debajo del cruce', ()
   // compatibilidad: un solo emisor sigue funcionando
   assert.ok(Number.isFinite(R.boundaryResponseDb(room, mon.pos, lis, C, [60], 0.9)[0]));
 });
+
+test('nulos por frontera: f_k = (2k−1)c/(2Δ) y coinciden con el núcleo de SBIR', () => {
+  const core = require('../js/core/acoustics-core.js');
+  const paths = { front: { deltaM: 1.8 }, side: { deltaM: 2.6 }, floor_ceil: { deltaM: 1.1 } };
+  const nulls = R.boundaryNulls(paths, C, 500, 3);
+  near(nulls.find((n) => n.boundary === 'front' && n.k === 1).freqHz, C / (2 * 1.8), 1e-9);
+  near(nulls.find((n) => n.boundary === 'front' && n.k === 2).freqHz, (3 * C) / (2 * 1.8), 1e-9);
+  ['front', 'side', 'floor_ceil'].forEach((b) => {
+    const ref = core.sbirFromPathDifference(paths[b].deltaM, C, { maxHz: 500 }).nulls.slice(0, 3);
+    const mine = nulls.filter((n) => n.boundary === b).map((n) => n.freqHz);
+    ref.forEach((f, i) => near(mine[i], f, 0.01, `${b} k=${i + 1}`));
+  });
+  for (let i = 1; i < nulls.length; i++) assert.ok(nulls[i].freqHz >= nulls[i - 1].freqHz);
+});
+
+test('nulos por frontera: respeta maxHz, límite por frontera y entradas vacías', () => {
+  const paths = { front: { deltaM: 0.5 }, side: { deltaM: 0 } };
+  const n = R.boundaryNulls(paths, C, 500, 3);
+  assert.ok(n.every((x) => x.freqHz <= 500 && x.boundary === 'front'));
+  assert.ok(n.length <= 3);
+  assert.deepStrictEqual(R.boundaryNulls(null, C), []);
+  assert.deepStrictEqual(R.boundaryNulls({ front: { deltaM: 2 } }, 0), []);
+});
+
+test('modos axiales críticos: solo axiales bajo Schroeder dentro de 1/6 de octava de un nulo', () => {
+  const modes = R.roomModes(6, 4, 3, C, 200);
+  const axial100 = modes.find((m) => m.nx === 1 && m.ny === 0 && m.nz === 0); // 28,6 Hz
+  const nulls = [{ boundary: 'front', k: 1, freqHz: axial100.freqHz * 1.05 }, { boundary: 'side', k: 1, freqHz: 500 }];
+  const crit = R.criticalAxialModes(modes, nulls, { schroederHz: 150 });
+  assert.strictEqual(crit.length, 1);
+  assert.strictEqual(crit[0].mode.nx, 1);
+  assert.strictEqual(crit[0].boundary, 'front');
+  near(crit[0].offsetOct, Math.log2(1 / 1.05), 1e-9);
+  // fuera de tolerancia
+  assert.strictEqual(R.criticalAxialModes(modes, [{ boundary: 'front', k: 1, freqHz: axial100.freqHz * 1.2 }], { schroederHz: 150 }).length, 0);
+  // por encima de Schroeder no cuenta
+  assert.strictEqual(R.criticalAxialModes(modes, nulls, { schroederHz: 20 }).length, 0);
+  // los tangenciales/oblicuos no cuentan aunque coincidan
+  const tang = modes.find((m) => m.type === 'tangential');
+  assert.strictEqual(R.criticalAxialModes(modes, [{ boundary: 'side', k: 1, freqHz: tang.freqHz }], { schroederHz: 500 }).filter((c) => c.mode.type !== 'axial').length, 0);
+});
+
+test('modos axiales críticos: elige el nulo más cercano', () => {
+  const modes = [{ nx: 1, ny: 0, nz: 0, type: 'axial', freqHz: 57 }];
+  const nulls = [{ boundary: 'side', k: 1, freqHz: 60 }, { boundary: 'front', k: 1, freqHz: 57.5 }];
+  const c = R.criticalAxialModes(modes, nulls, { schroederHz: 200 });
+  assert.strictEqual(c[0].boundary, 'front');
+});

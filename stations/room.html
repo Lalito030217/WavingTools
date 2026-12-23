@@ -430,6 +430,12 @@
     .rtb-alpha input { width: 4.3rem; min-height: 1.9rem; padding: 0.15rem 0.3rem; text-align: right; font-size: 0.85rem; }
     .rtb-alpha input.is-custom { border-color: var(--accent); }
     .rtb-alpha-actions { margin-top: 0.5rem; }
+    .lf-crit { margin-top: 0.5rem; font-size: 0.84rem; }
+    .lf-crit h3 { margin: 0 0 0.25rem; font-size: 0.86rem; color: #fca5a5; }
+    .lf-crit ul { margin: 0.2rem 0 0; padding-left: 1.1rem; }
+    .lf-crit li { margin: 0.15rem 0; }
+    .lf-crit .lf-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 0.35rem; }
+    .lf-crit .muted { margin: 0.2rem 0 0; }
 </style>
 </head>
 <body>
@@ -656,7 +662,10 @@
 <span><i class="swatch" style="background:#38bdf8"></i><span data-i18n="st.room_response_modal">Room response (modal)</span></span>
 <span><i class="swatch" style="background:#f59e0b"></i><span data-i18n="st.sbir_boundaries">SBIR (boundaries)</span></span>
 <span><i class="swatch" style="background:#a855f7"></i><span data-i18n="st.room_modes">Room modes</span></span>
+<span><i class="swatch" style="background:#f87171"></i><span data-i18n="lf.legend_nulls">▲ SBIR nulls by boundary</span></span>
+<span><i class="swatch" style="background:transparent;border:2px solid #f87171;border-radius:50%"></i><span data-i18n="lf.legend_crit">○ critical axial mode</span></span>
 </div>
+<div class="lf-crit" id="curve-critical" aria-live="polite"></div>
 </section>
 </div>
 </div>
@@ -762,6 +771,7 @@
 <script src="../assets/i18n.js"></script>
   <script src="../assets/i18n-stations.js"></script>
   <script src="../assets/i18n-room-rt60.js"></script>
+  <script src="../assets/i18n-room-lf.js"></script>
   <script src="../js/waving-config.js"></script>
   <script src="../js/waving-bridge.js"></script>
   <script src="../js/waving-pro-gate.js"></script>
