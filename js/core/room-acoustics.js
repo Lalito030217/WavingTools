@@ -416,7 +416,58 @@
     return (0.161 * volumeM3) / targetSec - currentTotalSabins;
   }
 
+  // ---------------------------------------------------------------------------------------
+  // Nulos SBIR por frontera y modos axiales críticos
+  // ---------------------------------------------------------------------------------------
+
+  /**
+   * Primeros nulos de interferencia de cada frontera cercana (front, side, floor_ceil).
+   * Con diferencia de camino Δ entre el sonido directo y el reflejado, hay cancelación
+   * cuando Δ = (2k−1)·λ/2  →  f_k = (2k−1)·c / (2Δ).
+   * paths: { front: {deltaM}, side: {deltaM}, floor_ceil: {deltaM} } (como devuelve nearestBoundaries).
+   * Se limita a los primeros `maxPerBoundary` nulos de cada una: los de orden alto están tan juntos
+   * que cualquier coincidencia con un modo carecería de significado.
+   */
+  function boundaryNulls(paths, cMps, maxHz = 500, maxPerBoundary = 3) {
+    const out = [];
+    if (!paths || !(cMps > 0)) return out;
+    ['front', 'side', 'floor_ceil'].forEach((boundary) => {
+      const p = paths[boundary];
+      if (!p || !(p.deltaM > 0)) return;
+      for (let k = 1; k <= maxPerBoundary; k++) {
+        const f = ((2 * k - 1) * cMps) / (2 * p.deltaM);
+        if (f > maxHz) break;
+        out.push({ boundary, k, freqHz: f });
+      }
+    });
+    return out.sort((a, b) => a.freqHz - b.freqHz);
+  }
+
+  /**
+   * Modos axiales por debajo de Schroeder que caen a menos de `toleranceOct` octavas de un nulo SBIR:
+   * son los que el oyente percibe como un agujero grave que ningún cambio de nivel arregla.
+   * Devuelve un elemento por modo, con el nulo más cercano.
+   */
+  function criticalAxialModes(modes, nulls, { schroederHz = Infinity, toleranceOct = 1 / 6 } = {}) {
+    if (!Array.isArray(modes) || !Array.isArray(nulls) || !nulls.length) return [];
+    const out = [];
+    modes.forEach((m) => {
+      if (m.type !== 'axial' || !(m.freqHz > 0) || m.freqHz > schroederHz) return;
+      let best = null;
+      nulls.forEach((n) => {
+        const off = Math.log2(m.freqHz / n.freqHz);
+        if (Math.abs(off) <= toleranceOct && (!best || Math.abs(off) < Math.abs(best.offsetOct))) {
+          best = { mode: m, boundary: n.boundary, k: n.k, nullHz: n.freqHz, offsetOct: off };
+        }
+      });
+      if (best) out.push(best);
+    });
+    return out.sort((a, b) => a.mode.freqHz - b.mode.freqHz);
+  }
+
   return {
+    boundaryNulls,
+    criticalAxialModes,
     RATIO_PRESETS,
     THIRD_OCT_CENTERS,
     roomModes,

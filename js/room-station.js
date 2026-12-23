@@ -886,6 +886,26 @@
     canvas.addEventListener('pointerup', stopDrag);
     canvas.addEventListener('pointercancel', stopDrag);
   }
+  function renderCriticalList(critical, unit) {
+    const box = document.getElementById('curve-critical');
+    if (!box) return;
+    // Se muestran como máximo 8: los que caen más cerca de un nulo, ordenados por frecuencia
+    const shown = critical.slice().sort((a, b) => Math.abs(a.offsetOct) - Math.abs(b.offsetOct)).slice(0, 8).sort((a, b) => a.mode.freqHz - b.mode.freqHz);
+    const items = shown.map((c) => {
+      const m = c.mode;
+      return `<li><i class="lf-dot" style="background:#f87171"></i>${tr('lf.crit_item', {
+        mode: `${m.nx},${m.ny},${m.nz}`,
+        f: decStr(m.freqHz.toFixed(1)),
+        k: c.k,
+        b: tr('lf.b_' + c.boundary),
+        n: decStr(c.nullHz.toFixed(1))
+      })}</li>`;
+    });
+    box.innerHTML = `<h3>${tr('lf.crit_title')}</h3>`
+      + (items.length ? `<ul>${items.join('')}</ul>` : `<div class="muted">${tr('lf.crit_none')}</div>`)
+      + `<div class="muted">${tr('lf.crit_hint')}</div>`;
+  }
+
   function renderCombinedCurve(g, tempC, modes, evaluation) {
     const setup = prepareHiDpiCanvas(els.curveCanvas);
     if (!setup) return;
@@ -1039,6 +1059,13 @@
     const monitorOnlyArr = useSub
       ? physics.boundaryResponseDb(room, [{ pos: spk, gain: () => 1 }], lis, cMps, freqs, reflection)
       : null;
+    // Nulos SBIR por frontera y modos axiales críticos (los que coinciden con un nulo)
+    const nullPaths = nearestBoundaryPaths(g);
+    const bNulls = physics.boundaryNulls(nullPaths, cMps, 500, 3);
+    const schroederForCrit = evaluation && evaluation.schroederHz ? evaluation.schroederHz : Infinity;
+    const critical = physics.criticalAxialModes(modes || [], bNulls, { schroederHz: schroederForCrit });
+    renderCriticalList(critical, g.unit);
+
     const points = freqs.map((f, i) => ({ f, sbirDb: sbirDbArr[i], monDb: monitorOnlyArr ? monitorOnlyArr[i] : null, combinedDb: roomDbArr[i] }));
 
     // Indicador de zoom
@@ -1075,6 +1102,57 @@
       ctx.textAlign = 'right';
       ctx.font = '600 10px system-ui, sans-serif';
       ctx.fillText(tr('curve.rt60_assumed'), padL + plotW - 4, padT + plotH - 6);
+      ctx.restore();
+    }
+
+    // Nulos por frontera: triángulos sobre el eje + línea punteada tenue (solo donde se muestra el SBIR)
+    if (curveMode !== 'modes') {
+      const NULL_COLORS = { front: '#f472b6', side: '#34d399', floor_ceil: '#fb923c' };
+      ctx.save();
+      ctx.font = '600 9px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      bNulls.forEach((n) => {
+        if (n.freqHz < fMin || n.freqHz > fMax) return;
+        const x = Math.round(xOfFreq(n.freqHz)) + 0.5;
+        const yb = padT + plotH;
+        ctx.strokeStyle = NULL_COLORS[n.boundary];
+        ctx.globalAlpha = 0.32;
+        ctx.setLineDash([2, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x, padT);
+        ctx.lineTo(x, yb);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = NULL_COLORS[n.boundary];
+        ctx.beginPath();
+        ctx.moveTo(x - 4, yb);
+        ctx.lineTo(x + 4, yb);
+        ctx.lineTo(x, yb - 7);
+        ctx.closePath();
+        ctx.fill();
+        if (n.k === 1) {
+          ctx.save();
+          ctx.translate(x + 3, yb - 10);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillText(`${tr('lf.s_' + n.boundary)} ${decStr(n.freqHz.toFixed(0))} Hz`, 0, 0);
+          ctx.restore();
+        }
+      });
+      ctx.restore();
+    }
+
+    // Modos axiales críticos: anillo rojo en la barra del modo
+    if (curveMode !== 'sbir') {
+      ctx.save();
+      ctx.strokeStyle = '#f87171';
+      ctx.lineWidth = 2;
+      critical.forEach(({ mode }) => {
+        if (mode.freqHz < fMin || mode.freqHz > fMax) return;
+        ctx.beginPath();
+        ctx.arc(xOfFreq(mode.freqHz), yOfDb(14) - 1, 5, 0, Math.PI * 2);
+        ctx.stroke();
+      });
       ctx.restore();
     }
 
