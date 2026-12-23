@@ -170,6 +170,10 @@
     .tw-table th:first-child, .tw-table td:first-child { text-align: left; }
     .tw-table th { color: var(--muted); font-weight: 600; font-size: 0.76rem; }
     .tw-table tr.is-selected td { background: rgba(56, 189, 248, 0.12); color: var(--text); }
+    .click-row { display: flex; align-items: center; gap: 0.7rem; align-self: end; min-height: 2.35rem; }
+    .click-led { width: 0.95rem; height: 0.95rem; border-radius: 50%; background: #334155; transition: background 0.05s; }
+    .click-led.on { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+    .click-led.accent { background: #facc15; box-shadow: 0 0 10px #facc15; }
     label.chk { display: flex; align-items: center; gap: 0.5rem; align-self: end; min-height: 2.35rem; }
     label.chk input { width: auto; min-height: 0; }
 </style>
@@ -272,7 +276,14 @@
 <label><span data-i18n="st.speed_of_sound_2">Speed of sound</span>
             <input id="out-speed-readonly" readonly="" type="text" value="343.42 m/s"/>
 </label>
+<label><span data-i18n="tw2.beats_bar">Beats per bar (quarter notes)</span>
+            <select id="sel-beats-bar">
+<option value="2">2</option><option value="3">3</option><option selected="" value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option>
+</select>
+</label>
+<div class="click-row"><button data-i18n="tw2.click_start" id="btn-click" type="button">▶ Start click</button><span aria-hidden="true" class="click-led" id="click-led"></span></div>
 </div>
+<p class="muted" id="out-click-note" style="margin:0.5rem 0 0;"></p>
 </div>
 <div class="card">
 <h2 data-i18n="st.2_wavelength_phase_and_31">2. Wavelength, phase and 3:1 rule</h2>
@@ -349,6 +360,59 @@
 <p class="muted" id="out-latency-note" style="margin:0.45rem 0 0;"></p>
 </div>
 </section>
+<section class="grid">
+<div class="card" data-pro-lock="blur" id="sub-card">
+<h2><span data-i18n="tw2.sub_title">Sub–main alignment</span> <span class="h2-sub" data-i18n="tw2.sub_sub">LR4 crossover · sum at the listening position</span></h2>
+<div class="fields">
+<label><span data-i18n="tw2.sub_fc">Crossover frequency (Hz)</span>
+            <input data-i18n-attr="placeholder:tw2.sub_fc_ph" id="inp-sub-fc" min="20" placeholder="E.g. 80" step="1" type="number"/>
+</label>
+<label><span data-i18n="tw2.sub_dist_main">Main–listener distance (</span><span class="unit-label">m</span>)
+            <input id="inp-sub-dist-main" min="0.01" step="0.01" type="number"/>
+</label>
+<label><span data-i18n="tw2.sub_dist_sub">Sub–listener distance (</span><span class="unit-label">m</span>)
+            <input id="inp-sub-dist-sub" min="0.01" step="0.01" type="number"/>
+</label>
+<label><span data-i18n="tw2.sub_delay">Delay applied to sub (ms)</span>
+            <input id="inp-sub-delay" step="0.1" type="number"/>
+</label>
+<label><span data-i18n="tw2.main_delay">Delay applied to main (ms)</span>
+            <input id="inp-main-delay" step="0.1" type="number"/>
+</label>
+<label><span data-i18n="tw2.sub_level">Sub level offset (dB)</span>
+            <input id="inp-sub-level" step="0.5" type="number"/>
+</label>
+<label class="chk"><input id="chk-sub-invert" type="checkbox"/> <span data-i18n="tw2.sub_invert">Invert sub polarity</span></label>
+<div class="chk"><button data-i18n="tw2.import" id="btn-import-room" type="button">Import from Room</button></div>
+</div>
+<canvas class="tw-canvas" id="subCanvas" role="img"></canvas>
+<div class="tw-legend"><span><i class="swatch" style="background:#38bdf8"></i><span data-i18n="tw2.leg_sum">Current sum</span></span><span><i class="swatch" style="background:#94a3b8"></i><span data-i18n="tw2.leg_ideal">Perfectly aligned</span></span><span><i class="swatch" style="background:#facc15"></i><span data-i18n="tw2.leg_fc">Crossover</span></span></div>
+<div class="detail-item" id="out-sub-arrival"></div>
+<div class="detail-item" id="out-sub-fix"></div>
+<div class="detail-item" id="out-sub-sum"></div>
+<p class="muted" id="out-sub-note" style="margin:0.45rem 0 0;"></p>
+</div>
+<div class="card">
+<h2><span data-i18n="tw2.pa_title">PA delay (delay towers)</span> <span class="h2-sub" data-i18n="tw2.pa_sub">alignment, Haas margin and temperature drift</span></h2>
+<div class="fields">
+<label><span data-i18n="tw2.pa_dist">Distance from main PA to tower (</span><span class="unit-label">m</span>)
+            <input id="inp-pa-dist" min="0.01" step="0.1" type="number"/>
+</label>
+<label><span data-i18n="tw2.pa_haas">Haas margin (ms)</span>
+            <input data-i18n-attr="placeholder:tw2.pa_haas_ph" id="inp-pa-haas" placeholder="E.g. 10" step="1" type="number"/>
+</label>
+<label><span data-i18n="tw2.pa_dev">Temperature drift ± (°C)</span>
+            <input data-i18n-attr="placeholder:tw2.pa_dev_ph" id="inp-pa-dev" placeholder="E.g. 10" step="1" type="number"/>
+</label>
+</div>
+<div class="kpi-row">
+<div class="kpi"><span data-i18n="tw2.pa_aligned">Aligned delay:</span> <strong id="out-pa-aligned">—</strong></div>
+<div class="kpi"><span data-i18n="tw2.pa_with_haas">With Haas margin:</span> <strong id="out-pa-haas">—</strong></div>
+<div class="kpi"><span data-i18n="tw2.pa_drift">Drift:</span> <strong id="out-pa-drift">—</strong></div>
+</div>
+<p class="muted" id="out-pa-note" style="margin:0.45rem 0 0;"></p>
+</div>
+</section>
 <section class="card" data-pro-lock="blur">
 <h2 data-i18n="st.technical_alerts">Technical alerts</h2>
 <div class="alerts-list" id="out-alerts">
@@ -365,6 +429,7 @@
   <script src="../js/preview-mode.js"></script>
 <script src="../js/core/acoustics-core.js"></script>
 <script src="../js/core/time-wave-math.js"></script>
+<script src="../js/time-wave-metronome.js"></script>
 <script src="../js/time-wave-station-engine.js"></script>
 <script src="../js/time-wave-station.js"></script>
 </body>

@@ -158,6 +158,16 @@
     .lang-btn:hover { opacity: 1; background: rgba(148,163,184,0.1); border-color: transparent; }
     .lang-btn.active { opacity: 1; background: rgba(56,189,248,0.18); box-shadow: 0 0 0 1px rgba(56,189,248,0.45); }
     .flag-svg { width: 20px; height: 14px; border-radius: 2px; display: block; }
+
+    /* Comparador de calibres */
+    .card h2 .h2-sub, section.card h2 .h2-sub { display: block; margin-top: 0.15rem; font-size: 0.8rem; font-weight: 400; color: var(--muted); }
+    .sc-table-wrap { overflow-x: auto; margin-top: 0.6rem; }
+    .sc-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .sc-table th, .sc-table td { padding: 0.3rem 0.5rem; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .sc-table th:first-child, .sc-table td:first-child { text-align: left; }
+    .sc-table th { color: var(--muted); font-weight: 600; font-size: 0.76rem; }
+    .sc-table tr.is-yours td { background: rgba(56, 189, 248, 0.12); font-weight: 600; }
+    .sc-table td.ok { color: #34d399; } .sc-table td.over { color: #f59e0b; }
 </style>
 </head>
 <body>
@@ -264,6 +274,26 @@
 </div>
 </div>
 </section>
+<section class="card" id="gauge-card">
+<h2><span data-i18n="sc2.title">Gauge comparison</span> <span class="h2-sub" data-i18n="sc2.sub">for your length, material and load</span></h2>
+<div class="fields">
+<label><span data-i18n="sc2.target">Loss target</span>
+<select id="sel-loss-target">
+<option data-i18n="sc2.t025" value="0.25">0.25 dB (pro)</option>
+<option data-i18n="sc2.t05" selected="" value="0.5">0.5 dB (common)</option>
+<option data-i18n="sc2.t1" value="1">1 dB (maximum)</option>
+</select>
+</label>
+</div>
+<div class="kpi-row">
+<div class="kpi"><span data-i18n="sc2.min_gauge">Minimum gauge:</span> <strong id="out-min-gauge">—</strong></div>
+<div class="kpi"><span data-i18n="sc2.max_len">Max length for your cable:</span> <strong id="out-max-len">—</strong></div>
+</div>
+<div class="sc-table-wrap"><table class="sc-table"><thead><tr>
+<th data-i18n="sc2.th_gauge">Gauge</th><th data-i18n="sc2.th_area">mm²</th><th data-i18n="sc2.th_r">Resistance (Ω)</th><th data-i18n="sc2.th_loss">Loss (dB)</th><th data-i18n="sc2.th_df">Eff. DF</th><th data-i18n="sc2.th_heat">Heat (W)</th><th data-i18n="sc2.th_ok">Target</th>
+</tr></thead><tbody id="out-gauge-table"></tbody></table></div>
+<p class="muted" id="out-gauge-note" style="margin:0.45rem 0 0;"></p>
+</section>
 <section class="grid">
 <div class="card">
 <h2 data-i18n="st.electrical_results">Electrical results</h2>
@@ -288,10 +318,12 @@
 </main>
 <script src="../assets/i18n.js"></script>
   <script src="../assets/i18n-stations.js"></script>
+  <script src="../assets/i18n-signalchain.js"></script>
   <script src="../js/waving-config.js"></script>
   <script src="../js/waving-bridge.js"></script>
   <script src="../js/waving-pro-gate.js"></script>
   <script src="../js/preview-mode.js"></script>
+<script src="../js/core/signal-chain-math.js"></script>
 <script src="../js/signal-chain-station-engine.js"></script>
 <script src="../js/signal-chain-station.js"></script>
 </body>
