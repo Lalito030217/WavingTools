@@ -14,7 +14,7 @@
   if (!bridge || !engine) return;
 
   const METERS_PER_FOOT = 0.3048;
-  const LENGTH_KEYS = ['deltaDist', 'd1SourceMic', 'd2MicSpacing'];
+  const LENGTH_KEYS = ['deltaDist', 'd1SourceMic', 'd2MicSpacing', 'subDistMain', 'subDistSub', 'paDistance'];
 
   const els = {
     unit: document.getElementById('station-unit'),
@@ -39,6 +39,26 @@
     phaseDeg: document.getElementById('out-phase-deg'),
     totalDelay: document.getElementById('out-total-delay'),
     micRule: document.getElementById('out-mic-rule'),
+    subFc: document.getElementById('inp-sub-fc'),
+    subDistMain: document.getElementById('inp-sub-dist-main'),
+    subDistSub: document.getElementById('inp-sub-dist-sub'),
+    subDelay: document.getElementById('inp-sub-delay'),
+    mainDelay: document.getElementById('inp-main-delay'),
+    subLevel: document.getElementById('inp-sub-level'),
+    subInvert: document.getElementById('chk-sub-invert'),
+    importBtn: document.getElementById('btn-import-room'),
+    subCanvas: document.getElementById('subCanvas'),
+    subArrival: document.getElementById('out-sub-arrival'),
+    subFix: document.getElementById('out-sub-fix'),
+    subSum: document.getElementById('out-sub-sum'),
+    subNote: document.getElementById('out-sub-note'),
+    paDist: document.getElementById('inp-pa-dist'),
+    paHaas: document.getElementById('inp-pa-haas'),
+    paDev: document.getElementById('inp-pa-dev'),
+    paAligned: document.getElementById('out-pa-aligned'),
+    paHaasOut: document.getElementById('out-pa-haas'),
+    paDrift: document.getElementById('out-pa-drift'),
+    paNote: document.getElementById('out-pa-note'),
     levelDiff: document.getElementById('inp-level-diff'),
     invert: document.getElementById('chk-invert'),
     combCanvas: document.getElementById('combCanvas'),
@@ -90,6 +110,17 @@
     els.d2Mic.value = section.d2MicSpacing != null ? formatNum(section.d2MicSpacing, 2) : '';
     if (els.levelDiff) els.levelDiff.value = section.levelDiffDb != null && Number(section.levelDiffDb) !== 0 ? formatNum(section.levelDiffDb, 1) : '';
     if (els.invert) els.invert.checked = !!section.invertPolarity;
+    const setNum = (el, v, d = 2) => { if (el) el.value = v != null && v !== '' && Number.isFinite(Number(v)) ? formatNum(v, d) : ''; };
+    setNum(els.subFc, section.subFc, 1);
+    setNum(els.subDistMain, section.subDistMain);
+    setNum(els.subDistSub, section.subDistSub);
+    setNum(els.subDelay, Number(section.subDelayMs) ? section.subDelayMs : null);
+    setNum(els.mainDelay, Number(section.mainDelayMs) ? section.mainDelayMs : null);
+    setNum(els.subLevel, Number(section.subLevelDb) ? section.subLevelDb : null, 1);
+    if (els.subInvert) els.subInvert.checked = !!section.subInvert;
+    setNum(els.paDist, section.paDistance);
+    setNum(els.paHaas, section.paHaasMs, 1);
+    setNum(els.paDev, section.paTempDev, 1);
   }
 
   function parseOptionalNumber(inputEl) {
@@ -115,7 +146,17 @@
       d1SourceMic: parseOptionalNumber(els.d1Mic),
       d2MicSpacing: parseOptionalNumber(els.d2Mic),
       levelDiffDb: els.levelDiff ? (parseOptionalNumber(els.levelDiff) ?? 0) : 0,
-      invertPolarity: els.invert ? !!els.invert.checked : false
+      invertPolarity: els.invert ? !!els.invert.checked : false,
+      subFc: parseOptionalNumber(els.subFc),
+      subDistMain: parseOptionalNumber(els.subDistMain),
+      subDistSub: parseOptionalNumber(els.subDistSub),
+      subDelayMs: parseOptionalNumber(els.subDelay) ?? 0,
+      mainDelayMs: parseOptionalNumber(els.mainDelay) ?? 0,
+      subLevelDb: parseOptionalNumber(els.subLevel) ?? 0,
+      subInvert: els.subInvert ? !!els.subInvert.checked : false,
+      paDistance: parseOptionalNumber(els.paDist),
+      paHaasMs: parseOptionalNumber(els.paHaas),
+      paTempDev: parseOptionalNumber(els.paDev)
     });
     bridge.includeInReport('timeWave');
   }
@@ -193,8 +234,12 @@
   const TW = window.WavingTimeWave;
   const decComma = () => ['es', 'pt', 'it'].includes(I18N ? I18N.getLang() : 'en');
   const decStr = (str) => (decComma() ? String(str).replace('.', ',') : String(str));
-  const fmt = (v, d = 2) => (Number.isFinite(v) ? decStr(v.toFixed(d)) : '—');
-  let lastCombs = { main: null, mic: null };
+  const fmt = (v, d = 2) => {
+    if (!Number.isFinite(v)) return '—';
+    const txt = v.toFixed(d);
+    return decStr(/^-0(\.0+)?$/.test(txt) ? txt.slice(1) : txt);
+  };
+  let lastCombs = { main: null, mic: null, sub: null };
 
   function prepareHiDpiCanvas(canvas) {
     if (!canvas) return null;
@@ -222,7 +267,7 @@
 
     const padL = 42, padR = 12, padT = 12, padB = 28;
     const plotW = w - padL - padR, plotH = h - padT - padB;
-    const fMin = 20, fMax = 20000;
+    const fMin = (data && data.fMin) || 20, fMax = (data && data.fMax) || 20000;
     const yMin = data ? data.yMin : -24, yMax = data ? data.yMax : 9;
     const xOf = (f) => padL + (Math.log(f / fMin) / Math.log(fMax / fMin)) * plotW;
     const yOf = (db) => padT + plotH - ((Math.min(yMax, Math.max(yMin, db)) - yMin) / (yMax - yMin)) * plotH;
@@ -240,7 +285,7 @@
       ctx.fillText(String(db), padL - 6, y + 4);
     }
     ctx.textAlign = 'center';
-    [[20, '20'], [50, '50'], [100, '100'], [200, '200'], [500, '500'], [1000, '1k'], [2000, '2k'], [5000, '5k'], [10000, '10k'], [20000, '20k']].forEach(([f, label]) => {
+    [[20, '20'], [50, '50'], [100, '100'], [200, '200'], [500, '500'], [1000, '1k'], [2000, '2k'], [5000, '5k'], [10000, '10k'], [20000, '20k']].filter(([f]) => f >= fMin && f <= fMax).forEach(([f, label]) => {
       const x = Math.round(xOf(f)) + 0.5;
       ctx.strokeStyle = 'rgba(148,163,184,0.18)';
       ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
@@ -267,6 +312,24 @@
       ctx.setLineDash([]);
     }
 
+    if (data.ref) {
+      ctx.strokeStyle = 'rgba(148,163,184,0.85)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      data.freqs.forEach((f, i) => {
+        const x = xOf(f), y = yOf(data.ref[i]);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (data.vline) {
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.2;
+      const x = Math.round(xOf(data.vline)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+    }
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -280,6 +343,7 @@
   function redrawCombs() {
     drawComb(els.combCanvas, lastCombs.main);
     drawComb(els.micCombCanvas, lastCombs.mic);
+    drawComb(els.subCanvas, lastCombs.sub);
   }
 
   function buildComb({ delayMs, gainDb, invert, yMin, yMax }) {
@@ -342,6 +406,8 @@
       if (els.tableNote) els.tableNote.textContent = rows.length ? tr('tw2.table_legend') : tr('tw2.table_need');
     }
 
+    renderSubAndPa(evaluation);
+
     // --- Latencia de buffer ---
     if (els.latencyTable) {
       els.latencyTable.innerHTML = TW.bufferLatencyTable(evaluation.sampleRate)
@@ -349,6 +415,75 @@
         .join('');
       if (els.latencyNote) els.latencyNote.textContent = tr('tw2.lat_note', { sr: evaluation.sampleRate });
     }
+  }
+
+
+  function renderSubAndPa(evaluation) {
+    const sub = evaluation.sub;
+    const { section } = bridge.getNormalizedSection('timeWave', LENGTH_KEYS);
+    if (!sub) {
+      lastCombs.sub = null;
+      if (els.subArrival) els.subArrival.innerHTML = '';
+      if (els.subFix) els.subFix.innerHTML = '';
+      if (els.subSum) els.subSum.innerHTML = '';
+      if (els.subNote) els.subNote.textContent = tr('tw2.sub_need');
+    } else {
+      const freqs = TW.logFrequencies(20, 1000, 300);
+      const opts = {
+        fcHz: sub.fcHz,
+        subDelayMs: sub.tSubMs,
+        mainDelayMs: sub.tMainMs,
+        subGainDb: Number(section.subLevelDb) || 0,
+        invertSub: !!section.subInvert
+      };
+      const db = TW.subMainSumDb(freqs, opts);
+      const ref = TW.subMainSumDb(freqs, Object.assign({}, opts, { subDelayMs: 0, mainDelayMs: 0, invertSub: false, subGainDb: Number(section.subLevelDb) || 0 }));
+      lastCombs.sub = { freqs, db, ref, fMin: 20, fMax: 1000, yMin: -24, yMax: 6, vline: sub.fcHz };
+
+      const absMs = Math.abs(sub.residualMs);
+      if (absMs < 0.005) els.subArrival.innerHTML = `<strong>${tr('tw2.arr_equal')}</strong>`;
+      else els.subArrival.innerHTML = `<strong>${tr(sub.residualMs > 0 ? 'tw2.arr_late' : 'tw2.arr_early', { ms: fmt(absMs, 2) })}</strong>`;
+      els.subFix.innerHTML = sub.toAddTo && sub.toAddMs >= 0.005
+        ? tr(sub.toAddTo === 'main' ? 'tw2.fix_main' : 'tw2.fix_sub', { ms: fmt(sub.toAddMs, 2) })
+        : tr('tw2.fix_none');
+      els.subSum.innerHTML = tr('tw2.sum_fc', { db: fmt(sub.sumAtFcDb, 1) }) +
+        (sub.invertHelps ? ` · ${tr('tw2.invert_hint', { db: fmt(sub.sumAtFcOtherDb, 1) })}` : '');
+      if (els.subNote) els.subNote.textContent = tr('tw2.sub_note');
+    }
+    drawComb(els.subCanvas, lastCombs.sub);
+    if (els.subCanvas) els.subCanvas.setAttribute('aria-label', tr('tw2.sub_title'));
+
+    const pa = evaluation.pa;
+    if (!pa) {
+      els.paAligned.textContent = '—';
+      els.paHaasOut.textContent = '—';
+      els.paDrift.textContent = '—';
+      els.paNote.textContent = tr('tw2.pa_need');
+    } else {
+      els.paAligned.textContent = `${fmt(pa.alignedMs, 1)} ms`;
+      els.paHaasOut.textContent = `${fmt(pa.withHaasMs, 1)} ms`;
+      els.paDrift.textContent = `±${fmt(pa.worstShiftMs, 1)} ms`;
+      els.paNote.textContent = tr('tw2.pa_note', { a: fmt(pa.alignedMs, 1), h: fmt(pa.haasMs, 0), d: fmt(pa.devC, 0), s: fmt(pa.worstShiftMs, 1), f: fmt(pa.quarterPeriodHz, 0) });
+    }
+  }
+
+  function importFromRoom() {
+    const keys = ['spkX', 'spkY', 'lisX', 'lisY', 'subX', 'subY'];
+    const { section: room } = bridge.getNormalizedSection('room', keys);
+    const ok = keys.every((k) => room[k] !== null && room[k] !== undefined && room[k] !== '' && Number.isFinite(Number(room[k])));
+    if (!ok) {
+      recalculateAndRender();
+      if (els.subNote) els.subNote.textContent = tr('tw2.import_missing');
+      return;
+    }
+    // Plano horizontal, como el cálculo de SBIR de Room (valores en la unidad activa)
+    const dMain = Math.hypot(Number(room.lisX) - Number(room.spkX), Number(room.lisY) - Number(room.spkY));
+    const dSub = Math.hypot(Number(room.lisX) - Number(room.subX), Number(room.lisY) - Number(room.subY));
+    els.subDistMain.value = formatNum(dMain, 2);
+    els.subDistSub.value = formatNum(dSub, 2);
+    if (Number(room.xoFreq) > 0) els.subFc.value = formatNum(room.xoFreq, 1);
+    recalculateAndRender();
+    if (els.subNote) els.subNote.textContent = tr('tw2.import_ok');
   }
 
   function recalculateAndRender() {
@@ -370,6 +505,10 @@
     els.subdivision.addEventListener('change', recalculateAndRender);
     if (els.invert) els.invert.addEventListener('change', recalculateAndRender);
     if (els.levelDiff) els.levelDiff.addEventListener('input', recalculateAndRender);
+    [els.subFc, els.subDistMain, els.subDistSub, els.subDelay, els.mainDelay, els.subLevel, els.paDist, els.paHaas, els.paDev]
+      .forEach((input) => { if (input) input.addEventListener('input', recalculateAndRender); });
+    if (els.subInvert) els.subInvert.addEventListener('change', recalculateAndRender);
+    if (els.importBtn) els.importBtn.addEventListener('click', importFromRoom);
     let resizeTimer = null;
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);
@@ -398,7 +537,17 @@
         d1SourceMic: null,
         d2MicSpacing: null,
         levelDiffDb: 0,
-        invertPolarity: false
+        invertPolarity: false,
+        subFc: null,
+        subDistMain: null,
+        subDistSub: null,
+        subDelayMs: 0,
+        mainDelayMs: 0,
+        subLevelDb: 0,
+        subInvert: false,
+        paDistance: null,
+        paHaasMs: null,
+        paTempDev: null
       });
       hydrateFromBridge();
       recalculateAndRender();

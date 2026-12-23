@@ -131,6 +131,118 @@
     return sizes.map((n) => ({ samples: n, ms: (n / sampleRate) * 1000 }));
   }
 
+
+  // ---------------------------------------------------------------------------------------
+  // Alineación sub–altavoz con crossover Linkwitz-Riley de 4.º orden
+  // ---------------------------------------------------------------------------------------
+
+  /** Respuesta compleja de un filtro Butterworth de 2.º orden (pasa-bajos o pasa-altos) en f, con corte fc. */
+  function butterworth2(f, fcHz, type) {
+    // s = j·x, x = f/fc ; H_LP = 1/(s²+√2·s+1) ; H_HP = s²/(s²+√2·s+1)
+    const x = f / fcHz;
+    const dRe = 1 - x * x;
+    const dIm = Math.SQRT2 * x;
+    const dMag2 = dRe * dRe + dIm * dIm;
+    const invRe = dRe / dMag2;
+    const invIm = -dIm / dMag2;
+    if (type === 'low') return { re: invRe, im: invIm };
+    // numerador s² = −x²
+    return { re: -x * x * invRe, im: -x * x * invIm };
+  }
+
+  /** LR4 = dos Butterworth de 2.º orden en cascada (complejo, con fase). */
+  function lr4Complex(f, fcHz, type) {
+    const b = butterworth2(f, fcHz, type);
+    return { re: b.re * b.re - b.im * b.im, im: 2 * b.re * b.im };
+  }
+
+  /**
+   * Suma sub + principal en el punto de escucha.
+   *   sub:       LR4 pasa-bajos · ganancia · polaridad · e^(−jω·t_sub)
+   *   principal: LR4 pasa-altos · e^(−jω·t_main)
+   * subDelayMs / mainDelayMs: tiempo total de cada camino (acústico + electrónico), en ms.
+   * Con retardos iguales y polaridad normal la suma es plana (0 dB).
+   */
+  function subMainSumDb(freqsHz, { fcHz, subDelayMs = 0, mainDelayMs = 0, subGainDb = 0, invertSub = false }) {
+    const gSub = dbToGain(subGainDb) * (invertSub ? -1 : 1);
+    return freqsHz.map((f) => {
+      const lp = lr4Complex(f, fcHz, 'low');
+      const hp = lr4Complex(f, fcHz, 'high');
+      const aSub = -2 * Math.PI * f * (subDelayMs / 1000);
+      const aMain = -2 * Math.PI * f * (mainDelayMs / 1000);
+      const subRe = gSub * (lp.re * Math.cos(aSub) - lp.im * Math.sin(aSub));
+      const subIm = gSub * (lp.re * Math.sin(aSub) + lp.im * Math.cos(aSub));
+      const mainRe = hp.re * Math.cos(aMain) - hp.im * Math.sin(aMain);
+      const mainIm = hp.re * Math.sin(aMain) + hp.im * Math.cos(aMain);
+      return 20 * Math.log10(Math.max(1e-6, Math.hypot(subRe + mainRe, subIm + mainIm)));
+    });
+  }
+
+  /**
+   * Análisis de alineación:
+   *   distSubM, distMainM: distancias al oyente; subDelayMs, mainDelayMs: retardos electrónicos aplicados.
+   * Devuelve los tiempos totales de cada camino, el desfase residual, el retardo recomendado para el camino más
+   * cercano y la suma en la frecuencia de cruce con la polaridad actual del sub y con la contraria.
+   */
+  function subMainAlignment({ distSubM, distMainM, fcHz, cMps, subDelayMs = 0, mainDelayMs = 0, subGainDb = 0, invertSub = false }) {
+    if (!(distSubM > 0 && distMainM > 0 && fcHz > 0 && cMps > 0)) return null;
+    const tSub = (distSubM / cMps) * 1000 + subDelayMs;
+    const tMain = (distMainM / cMps) * 1000 + mainDelayMs;
+    const residualMs = tSub - tMain; // >0: el sub llega tarde
+    const geometricMs = ((distSubM - distMainM) / cMps) * 1000;
+    // Retardo electrónico que habría que agregar al camino que llega primero para igualar tiempos totales.
+    const toAddMs = Math.abs(residualMs);
+    const toAddTo = residualMs > 0 ? 'main' : residualMs < 0 ? 'sub' : null;
+
+    const at = (inv) => subMainSumDb([fcHz], { fcHz, subDelayMs: tSub, mainDelayMs: tMain, subGainDb, invertSub: inv })[0];
+    const sumAtFcDb = at(invertSub); // con la polaridad actual
+    const sumAtFcOtherDb = at(!invertSub); // con la polaridad contraria
+    return {
+      tSubMs: tSub,
+      tMainMs: tMain,
+      geometricMs,
+      residualMs,
+      toAddMs,
+      toAddTo,
+      sumAtFcDb,
+      sumAtFcOtherDb,
+      invertHelps: sumAtFcOtherDb > sumAtFcDb + 0.5,
+      periodMs: 1000 / fcHz
+    };
+  }
+
+  // ---------------------------------------------------------------------------------------
+  // PA con retardo (delay towers) y sensibilidad a la temperatura
+  // ---------------------------------------------------------------------------------------
+
+  /**
+   * Retardo para una torre/fill ubicada a distanceM de la fuente principal (la que está en el escenario).
+   * Alineación pura: d/c. Con margen de Haas (default 10 ms) el sonido sigue pareciendo venir del escenario.
+   */
+  function paDelay(distanceM, cMps, haasMs = 10) {
+    if (!(distanceM > 0 && cMps > 0)) return null;
+    const alignedMs = (distanceM / cMps) * 1000;
+    return { alignedMs, withHaasMs: alignedMs + haasMs, haasMs };
+  }
+
+  /**
+   * Cuánto cambia el tiempo de viaje al desviarse la temperatura de la configurada (c ≈ 331,3·√(1+T/273,15)).
+   * Devuelve la variación de retardo (ms) por cada deltaC en una distancia dada.
+   */
+  function temperatureDelayShift(distanceM, tempC, deltaC) {
+    if (!(distanceM > 0)) return null;
+    const c = (t) => 331.3 * Math.sqrt(1 + t / 273.15);
+    const t0 = (distanceM / c(tempC)) * 1000;
+    const t1 = (distanceM / c(tempC + deltaC)) * 1000;
+    return { baseMs: t0, newMs: t1, shiftMs: t1 - t0, cBase: c(tempC), cNew: c(tempC + deltaC) };
+  }
+
+  /** Frecuencia (Hz) en la que un error de tiempo errMs equivale a un cuarto de período (90° de error de fase). */
+  function freqAtQuarterPeriod(errMs) {
+    const e = Math.abs(errMs);
+    return e > 0 ? 1000 / (4 * e) : Infinity;
+  }
+
   return {
     SUBDIVISIONS,
     BUFFER_SIZES,
@@ -140,6 +252,13 @@
     combRippleDb,
     threeToOneLeak,
     tempoTable,
-    bufferLatencyTable
+    bufferLatencyTable,
+    butterworth2,
+    lr4Complex,
+    subMainSumDb,
+    subMainAlignment,
+    paDelay,
+    temperatureDelayShift,
+    freqAtQuarterPeriod
   };
 });

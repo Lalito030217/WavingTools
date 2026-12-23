@@ -252,6 +252,75 @@
       });
     }
 
+    // Alineación sub–principal y PA con retardo (usan js/core/time-wave-math.js)
+    const TWM = window.WavingTimeWave;
+    let sub = null;
+    let pa = null;
+    if (TWM) {
+      const fcSub = Number(tw.subFc);
+      const distMainM = toMeters(tw.subDistMain, unit);
+      const distSubM = toMeters(tw.subDistSub, unit);
+      if (fcSub > 0 && distMainM && distSubM) {
+        sub = TWM.subMainAlignment({
+          distSubM,
+          distMainM,
+          fcHz: fcSub,
+          cMps,
+          subDelayMs: Number(tw.subDelayMs) || 0,
+          mainDelayMs: Number(tw.mainDelayMs) || 0,
+          subGainDb: Number(tw.subLevelDb) || 0,
+          invertSub: !!tw.subInvert
+        });
+        if (sub) sub.fcHz = fcSub;
+      }
+      const paDistM = toMeters(tw.paDistance, unit);
+      if (paDistM) {
+        const haas = Number.isFinite(Number(tw.paHaasMs)) && tw.paHaasMs !== null && tw.paHaasMs !== '' ? Number(tw.paHaasMs) : 10;
+        const dev = Number(tw.paTempDev) > 0 ? Number(tw.paTempDev) : 10;
+        const delay = TWM.paDelay(paDistM, cMps, haas);
+        const drift = TWM.temperatureDelayShift(paDistM, tempC, dev);
+        const driftOpp = TWM.temperatureDelayShift(paDistM, tempC, -dev);
+        const worstMs = Math.max(Math.abs(drift.shiftMs), Math.abs(driftOpp.shiftMs));
+        pa = { distM: paDistM, haasMs: haas, devC: dev, alignedMs: delay.alignedMs, withHaasMs: delay.withHaasMs, worstShiftMs: worstMs, quarterPeriodHz: TWM.freqAtQuarterPeriod(worstMs) };
+      }
+
+      // Alerta E: sub y principal desalineados en el crossover
+      if (sub && sub.sumAtFcDb < -3) {
+        alerts.push({
+          id: 'sub-main-misaligned',
+          severity: 'warning',
+          title: tr('tw2.alert_sub_title', { db: sub.sumAtFcDb.toFixed(1), fc: sub.fcHz }),
+          detail: tr('tw2.alert_sub_detail', {
+            ms: sub.toAddMs.toFixed(2),
+            to: tr(sub.toAddTo === 'sub' ? 'tw2.to_sub' : 'tw2.to_main'),
+            inv: sub.sumAtFcOtherDb.toFixed(1)
+          })
+        });
+      }
+
+      // Alerta F: crossover distinto al de Room
+      const roomState = state.room || {};
+      const roomXo = Number(roomState.xoFreq);
+      if (sub && roomState.subMode === 'on' && roomXo > 0 && Math.abs(roomXo - sub.fcHz) / roomXo > 0.1) {
+        alerts.push({
+          id: 'crossover-differs-from-room',
+          severity: 'info',
+          title: tr('tw2.alert_xo_title', { a: sub.fcHz, b: roomXo }),
+          detail: tr('tw2.alert_xo_detail')
+        });
+      }
+
+      // Alerta G: la deriva de temperatura corre el PA más de 1 ms
+      if (pa && pa.worstShiftMs >= 1) {
+        alerts.push({
+          id: 'pa-temperature-drift',
+          severity: 'info',
+          title: tr('tw2.alert_pa_title'),
+          detail: tr('tw2.alert_pa_detail', { d: pa.devC, s: pa.worstShiftMs.toFixed(1) })
+        });
+      }
+    }
+
     return {
       unit,
       tempC,
@@ -263,6 +332,8 @@
       rhythmWavelength,
       phase,
       micRule,
+      sub,
+      pa,
       alerts
     };
   }
