@@ -288,6 +288,7 @@
 
     .alert-item.warning { border-left: 4px solid var(--warn); }
     .alert-item.info { border-left: 4px solid var(--info); }
+    .alert-item.ok { border-left: 4px solid #34d399; }
 
     .muted { color: var(--muted); font-size: 0.8rem; }
     .sbir-callout {
@@ -315,6 +316,8 @@
     }
     .sbir-callout.crit .dot { background: #f87171; }
     .sbir-callout.good .dot { background: #34d399; }
+    .sbir-callout.warn { background: rgba(120, 83, 9, 0.25); border-color: rgba(251, 191, 36, 0.5); }
+    .sbir-callout.warn .dot { background: #fbbf24; }
     .sbir-table-wrap {
       overflow: auto;
       border: 1px solid var(--border, rgba(148, 163, 184, 0.25));
@@ -425,6 +428,15 @@
     .rtb-table th, .rtb-alpha th { color: var(--muted); font-weight: 600; font-size: 0.76rem; }
     .rtb-table tr.is-modal td { opacity: 0.6; }
     .rtb-table td.ok { color: var(--ok); } .rtb-table td.add { color: var(--warn); } .rtb-table td.remove { color: var(--info); }
+    .trt-block { margin-top: 0.9rem; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px; }
+    .trt-title { margin: 0; font-size: 0.95rem; }
+    .trt-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; align-items: end; margin-bottom: 0.6rem; padding-bottom: 0.6rem; border-bottom: 1px dashed var(--border); }
+    .trt-row label { min-width: 0; }
+    .trt-row select, .trt-row input { width: 100%; min-width: 0; box-sizing: border-box; }
+    .trt-row label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.76rem; color: var(--muted); }
+    .trt-row select, .trt-row input { min-height: 2rem; font-size: 0.85rem; }
+    .trt-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.3rem; }
+    .trt-warn { grid-column: 1 / -1; font-size: 0.78rem; color: var(--warn); }
     .rtb-details { margin-top: 0.7rem; }
     .rtb-details summary { cursor: pointer; color: var(--accent); font-size: 0.86rem; }
     .rtb-alpha input { width: 4.3rem; min-height: 1.9rem; padding: 0.15rem 0.3rem; text-align: right; font-size: 0.85rem; }
@@ -598,15 +610,26 @@
 <span><i class="swatch" style="background:#38bdf8"></i><span data-i18n="rtb.legend_sabine">Sabine</span></span>
 <span><i class="swatch" style="background:#34d399"></i><span data-i18n="rtb.legend_eyring">Eyring</span></span>
 <span><i class="swatch" style="background:#facc15"></i><span id="rtb-legend-target"></span></span>
+<span id="rtb-legend-after" hidden><i class="swatch" style="background:#fb923c"></i><span data-i18n="trt.legend_after">After treatment</span></span>
 <span><i class="swatch" style="background:rgba(148,163,184,0.45)"></i><span data-i18n="rtb.legend_modal">Modal region</span></span>
 </div>
 <div class="rtb-table-wrap"><table class="rtb-table">
 <thead><tr>
-<th data-i18n="rtb.th_band">Band</th><th data-i18n="rtb.th_alpha">Mean α</th><th data-i18n="rtb.th_sabine">Sabine (s)</th><th data-i18n="rtb.th_eyring">Eyring (s)</th><th data-i18n="rtb.th_delta">vs target</th><th data-i18n="rtb.th_abs">Absorption to adjust</th>
+<th data-i18n="rtb.th_band">Band</th><th data-i18n="rtb.th_alpha">Mean α</th><th data-i18n="rtb.th_sabine">Sabine (s)</th><th data-i18n="rtb.th_eyring">Eyring (s)</th><th data-i18n="trt.th_after">Sabine after (s)</th><th data-i18n="rtb.th_delta">vs target</th><th data-i18n="rtb.th_abs">Absorption to adjust</th>
 </tr></thead>
 <tbody id="out-rtb-body"></tbody>
 </table></div>
 <p class="muted" id="out-rtb-note" style="margin:0.45rem 0 0;"></p>
+<div class="trt-block" data-pro-lock="blur" id="trt-block">
+<h3 class="trt-title" data-i18n="trt.title">Treatment simulator</h3>
+<p class="muted" data-i18n="trt.hint" style="margin:0.2rem 0 0.6rem;"></p>
+<div id="trt-list"></div>
+<div class="trt-actions">
+<button id="btn-trt-add" type="button" data-i18n="trt.add">Add treatment</button>
+<button id="btn-trt-reset" type="button" data-i18n="trt.reset">Clear treatments</button>
+</div>
+<p class="muted" id="trt-summary" style="margin:0.5rem 0 0;"></p>
+</div>
 <details class="rtb-details">
 <summary data-i18n="rtb.edit_alpha">Absorption by band: edit with your datasheet values</summary>
 <div class="rtb-table-wrap"><table class="rtb-alpha">
@@ -725,6 +748,7 @@
 </button>
 <button class="popup-trigger" data-modal-open="modal-sbir" data-pro-lock="action" type="button">
 <span data-i18n="st.sbir_lbir">SBIR / LBIR</span>
+<span class="badge" id="badge-sbir">0</span>
 </button>
 </section>
 </main>
@@ -796,6 +820,8 @@
   <script src="../assets/i18n-stations.js"></script>
   <script src="../assets/i18n-room-rt60.js"></script>
   <script src="../assets/i18n-room-lf.js"></script>
+  <script src="../assets/i18n-room-sbir.js"></script>
+  <script src="../assets/i18n-room-treat.js"></script>
   <script src="../assets/i18n-room-diag.js"></script>
   <script src="../js/waving-config.js"></script>
   <script src="../js/waving-bridge.js"></script>
