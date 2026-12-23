@@ -324,6 +324,51 @@
       }
     });
 
+    // Alerta B2: diagnóstico accionable de la pared frontal (mismos criterios que la calculadora SBIR)
+    const frontB = boundaries.find((b) => b.boundary === 'front');
+    if (frontB && frontB.primaryNullHz) {
+      const frontDistM = frontB.distanceM;
+      const zone = physics.sbirZone(frontB.primaryNullHz, frontDistM);
+      const xo = Number.isFinite(Number(roomRaw.xoFreq)) && Number(roomRaw.xoFreq) > 0 ? Math.round(Number(roomRaw.xoFreq)) : 80;
+      const deskF = physics.deskBounceHz(cMps, spk.z, toMeters(roomRaw.deskHeight, unit));
+      const distBand = physics.sbirDistanceBand(frontDistM);
+      const vars = {
+        f: frontB.primaryNullHz,
+        close: fromMeters(0.4, unit)?.toFixed(2),
+        u: unit,
+        xo,
+        deskF: deskF == null ? '—' : deskF
+      };
+      const parts = [tr('sbd.' + zone, vars)];
+      if (distBand) parts.push(tr('sbd.advice_' + distBand));
+      if (deskF != null && zone !== 'green') parts.push(tr('sbd.desk', { f: deskF }));
+      alerts.push({
+        id: 'sbir-diagnosis-' + zone,
+        severity: zone === 'red' ? 'warning' : zone === 'amber' ? 'info' : 'ok',
+        title: tr('sbd.title'),
+        detail: parts.join(' ')
+      });
+    }
+
+    // Consejo por pared (lateral y piso/techo) cuando su primer nulo cae en zona crítica
+    boundaries.forEach((b) => {
+      if (b.boundary === 'front' || !b.primaryNullHz) return;
+      const band = physics.nullBand(b.primaryNullHz);
+      const deskF = physics.deskBounceHz(cMps, spk.z, toMeters(roomRaw.deskHeight, unit));
+      const vars = { deskF: deskF == null ? '—' : deskF, u: unit, close: '', xo: '' };
+      let key = null;
+      if (band === 'deep') key = 'adv_deep';
+      else if (band === 'amber') key = 'adv_amber';
+      else if (band === 'red') key = b.boundary === 'side' ? 'adv_side_red' : 'adv_floor_ceil_red';
+      if (!key) return;
+      alerts.push({
+        id: 'sbir-advice-' + b.boundary,
+        severity: 'info',
+        title: tr('alert.sbir.title', { f: b.primaryNullHz, b: boundaryName(b.boundary) }),
+        detail: tr('sbd.' + key, vars)
+      });
+    });
+
     // Alerta C: Colisión entre modo axial y valle SBIR
     modeSbirCollisions.forEach((col) => {
       alerts.push({

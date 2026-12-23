@@ -1488,14 +1488,35 @@
 
     // Tarjetas de aviso (Critical Dip + Sweet Spot 38%)
     const cards = [];
-    const validNulls = rows.map((r) => r.nullRaw).filter((v) => Number.isFinite(v) && v > 20);
-    if (validNulls.length) {
-      const fCrit = Math.min(...validNulls);
+    const frontRow = rows[0];
+    const frontNull = frontRow && frontRow.nullRaw;
+    const frontDistM = toMeters(wallDefs[0].d, unit);
+    const zone = window.WavingRoom.sbirZone(frontNull, frontDistM);
+    if (zone) {
+      const xo = Number.isFinite(g.xoFreq) && g.xoFreq > 0 ? Math.round(g.xoFreq) : 80;
+      const deskF = window.WavingRoom.deskBounceHz(cMps, toMeters(spkZ, unit), toMeters(g.deskHeight, unit));
+      const distBand = window.WavingRoom.sbirDistanceBand(frontDistM);
+      const cls = zone === 'red' ? 'crit' : zone === 'amber' ? 'warn' : 'good';
+      const vars = { f: frontNull.toFixed(1), close: formatNum(fromMeters(0.4, unit), 2), u: unit, xo, deskF: deskF == null ? '—' : deskF };
       cards.push(`
-        <div class="sbir-callout crit">
-          <div><span class="dot"></span>${tr('sbir.crit', { f: fCrit.toFixed(1), d: formatNum(fromMeters(0.4, unit), 2), u: unit })}</div>
+        <div class="sbir-callout ${cls}">
+          <div><span class="dot"></span>${tr('sbd.' + zone, vars)}</div>
         </div>
       `);
+      if (distBand) {
+        cards.push(`
+        <div class="sbir-callout ${cls === 'good' ? 'good' : 'warn'}">
+          <div><span class="dot"></span>${tr('sbd.advice_' + distBand)}</div>
+        </div>
+      `);
+      }
+      if (deskF != null) {
+        cards.push(`
+        <div class="sbir-callout warn">
+          <div><span class="dot"></span>${tr('sbd.desk', { f: deskF })}</div>
+        </div>
+      `);
+      }
     }
     if (len > 0 && wid > 0) {
       const sweetX = len * 0.38;
@@ -1506,6 +1527,8 @@
         </div>
       `);
     }
+    const badgeSbir = document.getElementById('badge-sbir');
+    if (badgeSbir) badgeSbir.textContent = String(cards.length);
     els.sbirCards.innerHTML = cards.join('') || `<div class="muted">${tr('sbir.no_cards')}</div>`;
   }
 
