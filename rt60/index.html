@@ -273,6 +273,8 @@
 
       <h3 class="sub-heading" data-i18n="rt.curve.heading">RT60 vs. Frequency Curve & Target Tolerance Band</h3>
       <canvas id="rt60CurveCanvas" width="940" height="230"></canvas>
+      <p class="muted" id="curveNote" style="margin:0.4rem 0 0;font-size:0.82rem;"></p>
+      <p class="muted" id="capNote" style="margin:0.2rem 0 0;font-size:0.82rem;color:#fbbf24;" hidden></p>
 
       <h3 class="sub-heading" data-i18n="rt.sim.heading">Before & After Acoustic Treatment Simulator (Second Layer)</h3>
       <div class="sim-grid">
@@ -281,6 +283,8 @@
           <select id="treatTypeSelect">
             <option value="absorber" selected data-i18n="rt.sim.abs">Broadband Absorber Panel</option>
             <option value="diffuser" data-i18n="rt.sim.dif">Acoustic Diffuser / Hybrid</option>
+            <option value="porous" data-i18n="rt.sim.foam">50 mm Porous Panel (typical octave-band α)</option>
+            <option value="trap" data-i18n="rt.sim.trap">100 mm Broadband / Bass Trap (typical octave-band α)</option>
           </select>
         </label>
         <label>
@@ -289,6 +293,7 @@
             <option value="walls" selected data-i18n="rt.surf.walls">Walls</option>
             <option value="ceiling" data-i18n="rt.surf.ceiling">Ceiling</option>
             <option value="floor" data-i18n="rt.surf.floor">Floor</option>
+            <option value="free" data-i18n="rt.surf.free">Free-standing (panels, clouds, corner traps)</option>
           </select>
         </label>
         <label>
@@ -320,6 +325,7 @@
       </div>
 
       <h3 class="sub-heading" data-i18n="rt.brk.heading">Surface Absorption Breakdown & Reflection Balance</h3>
+      <div style="overflow-x:auto;">
       <table>
         <thead>
           <tr>
@@ -332,6 +338,7 @@
         </thead>
         <tbody id="surfaceBreakdownBody"></tbody>
       </table>
+      </div>
 
       <div class="cta-box">
         <div id="rtSummaryText"></div>
@@ -386,6 +393,8 @@
 </div>
   <script src="../assets/app.js"></script>
   <script src="../assets/i18n.js"></script>
+  <script src="../js/core/acoustics-core.js"></script>
+  <script src="../js/core/room-acoustics.js"></script>
   <script>
     const MATERIALS = [
       { id: "drywall", alpha: 0.05, names: { en: "Painted Drywall / Plaster (α ≈ 0.05)", es: "Yeso / Durlock pintado (α ≈ 0,05)", pt: "Drywall / Gesso pintado (α ≈ 0,05)", it: "Cartongesso / Intonaco (α ≈ 0,05)", ja: "石膏ボード・漆喰（α ≈ 0.05）" } },
@@ -400,6 +409,11 @@
 
     WavingI18N.extend({
       en: {
+        "rt.sim.foam": "50 mm Porous Panel (typical octave-band α)",
+        "rt.sim.trap": "100 mm Broadband / Bass Trap (typical octave-band α)",
+        "rt.surf.free": "Free-standing (panels, clouds, corner traps)",
+        "rt.curve.note": "Curve from the typical octave-band α of each material plus air absorption (20 °C, 50 % RH); the headline RT60 uses each material's single α (≈ 500 Hz). The treatment replaces the existing material over the area you enter; free-standing adds new absorbing surface.",
+        "rt.sim.capped": "Only {v} are available on that surface; that area was used.",
         "rt.title": "RT60 Reverberation Time Calculator (Sabine & Eyring)",
         "rt.subtitle": "Estimate reverberation time (RT60), frequency curve vs. room target, signal decay over time, before/after treatment impact, and per-surface absorption breakdown.",
         "rt.len": "Length (Lx)",
@@ -466,6 +480,11 @@
         "rt.g.p_2": "Reverberation time (RT60) is defined as the time in seconds required for steady-state sound energy density to decay by 60 dB after the sound source switches off. Classic analytical equations—Sabine and Eyring—rest on statistical room acoustics and assume a diffuse sound field where energy travels uniformly in every direction and strikes boundary surfaces at random angles of incidence. Under that idealization, sound energy decays exponentially in linear time, which corresponds to a straight downward slope in decibels on the signal decay chart.\n\nHowever, real rooms depart from statistical diffuse-field assumptions in two frequent situations that every room designer or studio builder should watch for. First, in small rooms—such as home control rooms, vocal booths, or compact offices—the Schroeder frequency rises higher and modal spacing widens. Below the Schroeder frequency, low-frequency behavior is governed by discrete standing waves and axial, tangential, and oblique room modes rather than uniform diffuse decay. In those lower bands, RT60 predictions from diffuse equations are approximate and should be read alongside modal analysis and in-room sweep measurements.\n\nSecond, Sabine and Eyring assume absorption is distributed relatively evenly across room boundaries. When absorption is strongly concentrated on one set of surfaces while other surfaces remain highly reflective—for example, a heavily treated acoustic ceiling combined with bare plaster or glass walls, or a carpeted floor paired with untreated hard walls—sound energy can linger along specific axis pairs longer than a simple uniform average predicts. In asymmetric or unevenly treated rooms, engineers often compare Sabine/Eyring against directional formulations such as Fitzroy's equation, which weights absorption separately across the x, y, and z surface pairs to capture directional decay differences.\n\nFurthermore, published absorption coefficients (α) typically describe random-incidence laboratory performance across octave bands, whereas real installation geometry, mounting air gaps, edge diffraction, furniture, doorways, and glazing shift actual absorption. Comparing the RT60 vs. frequency curve against target bands—roughly 0.35 s for control rooms, 0.45 s for home cinemas, 0.60 s for offices, 0.65 s for rehearsal rooms, and 0.75 s for classrooms—helps diagnose where decay runs too long or too dry. Use the before-and-after layer simulator and surface breakdown to test practical treatment strategies, and confirm final acoustic performance with calibrated measurements in the actual space."
       },
       es: {
+        "rt.sim.foam": "Panel poroso 50 mm (α típico por banda)",
+        "rt.sim.trap": "Absorbente / Trampa 100 mm (α típico por banda)",
+        "rt.surf.free": "Exento (paneles, nubes, trampas de esquina)",
+        "rt.curve.note": "Curva con el α típico por banda de octava de cada material más la absorción del aire (20 °C, 50 % HR); el RT60 principal usa el α único de cada material (≈ 500 Hz). El tratamiento reemplaza al material existente en el área que ingreses; «exento» suma superficie absorbente nueva.",
+        "rt.sim.capped": "En esa superficie solo hay {v} disponibles; se usó esa área.",
         "rt.title": "Calculadora de Tiempo de Reverberación RT60 (Sabine y Eyring)",
         "rt.subtitle": "Estimá el RT60, decaimiento de señal en el tiempo, curva por frecuencia vs. objetivo, simulación Antes/Después y desglose por superficie.",
         "rt.len": "Largo (Lx)",
@@ -532,6 +551,11 @@
         "rt.g.p_2": "El tiempo de reverberación RT60 mide cuánto tarda en caer 60 dB la densidad de energía sonora dentro de un recinto tras interrumpirse la fuente. Las formulaciones clásicas—Sabine y Eyring—se apoyan en la acústica estadística y suponen un campo difuso ideal donde la energía se reparte de forma homogénea en todas direcciones e incide con ángulos aleatorios sobre las superficies.\n\nEn la práctica, las salas reales se apartan de ese modelo ideal en dos escenarios muy habituales. Por un lado, en salas pequeñas—como salas de control hogareñas, cabinas o despachos reducidos—la frecuencia de Schroeder sube y los modos propios quedan más separados. Por debajo de la frecuencia de Schroeder mandan las ondas estacionarias y los modos axiales, tangenciales y oblicuos, por lo que una predicción de campo difuso en graves es orientativa y debe complementarse con el análisis modal y mediciones acústicas reales.\n\nPor otro lado, Sabine y Eyring asumen que la absorción está repartida de manera razonablemente pareja entre las caras del recinto. Cuando la absorción se concentra fuertemente en una superficie mientras otras quedan desnudas y reflectantes—por ejemplo, un techo acústico muy absorbente junto a paredes de revoque o vidrio—, el decaimiento puede comportarse de forma distinta según el eje. En esos casos de distribución desigual conviene tener presente la fórmula de Fitzroy, que pondera por separado las direcciones espaciales para reflejar mejor el contraste entre superficies absorbentes y reflectantes.\n\nA esto se suma que los coeficientes α tabulados suelen medirse en laboratorio bajo incidencia aleatoria y varían con la frecuencia, mientras que el montaje real, cámaras de aire, muebles, aberturas y revestimientos modifican el resultado final. Contrastar la curva RT60 vs. frecuencia con el objetivo de cada sala—alrededor de 0,35 s en control, 0,45 s en home cinema, 0,60 s en oficina, 0,65 s en sala de ensayo o 0,75 s en aula—permite detectar excesos o zonas demasiado secas. Usá el simulador Antes y Después y el desglose por superficie para planificar cambios y validá siempre con mediciones en la sala."
       },
       pt: {
+        "rt.sim.foam": "Painel poroso 50 mm (α típico por banda)",
+        "rt.sim.trap": "Absorvedor / Bass Trap 100 mm (α típico por banda)",
+        "rt.surf.free": "Avulso (painéis, nuvens, armadilhas de canto)",
+        "rt.curve.note": "Curva com o α típico por banda de oitava de cada material mais a absorção do ar (20 °C, 50 % UR); o RT60 principal usa o α único de cada material (≈ 500 Hz). O tratamento substitui o material existente na área informada; «avulso» soma superfície absorvente nova.",
+        "rt.sim.capped": "Só há {v} disponíveis nessa superfície; essa área foi usada.",
         "rt.title": "Calculadora de Tempo de Reverberação RT60 (Sabine e Eyring)",
         "rt.subtitle": "Estime o RT60, decaimento no tempo, curva por frequência vs. alvo, simulação Antes/Depois e detalhamento por superfície.",
         "rt.len": "Comprimento (Lx)",
@@ -598,6 +622,11 @@
         "rt.g.p_2": "O RT60 indica o tempo de queda de 60 dB após o corte da fonte. Em salas pequenas abaixo da frequência de Schroeder dominam os modos próprios; quando a absorção é desigual entre superfícies (como teto muito absorvente e paredes nuas), a fórmula de Fitzroy ajuda a interpretar o comportamento direcional, sem dispensar medições reais."
       },
       it: {
+        "rt.sim.foam": "Pannello poroso 50 mm (α tipico per banda)",
+        "rt.sim.trap": "Assorbitore / Bass Trap 100 mm (α tipico per banda)",
+        "rt.surf.free": "Libero (pannelli, nuvole, trappole d'angolo)",
+        "rt.curve.note": "Curva con l'α tipico per banda d'ottava di ogni materiale più l'assorbimento dell'aria (20 °C, 50 % UR); l'RT60 principale usa l'α unico di ogni materiale (≈ 500 Hz). Il trattamento sostituisce il materiale esistente nell'area indicata; «libero» aggiunge nuova superficie assorbente.",
+        "rt.sim.capped": "Su quella superficie sono disponibili solo {v}; è stata usata quell'area.",
         "rt.title": "Calcolatore Tempo di Riverbero RT60 (Sabine e Eyring)",
         "rt.subtitle": "Stima RT60, decadimento nel tempo, curva in frequenza vs. target, simulazione Prima/Dopo e dettaglio per superficie.",
         "rt.len": "Lunghezza (Lx)",
@@ -664,6 +693,11 @@
         "rt.g.p_2": "L'RT60 indica il tempo di decadimento di 60 dB. In stanze piccole sotto la frequenza di Schroeder dominano i modi stazionari; con assorbimento disomogeneo tra superfici è utile considerare la formula di Fitzroy e misurare sul posto."
       },
       ja: {
+        "rt.sim.foam": "50 mm 多孔質パネル（帯域ごとの代表的な α）",
+        "rt.sim.trap": "100 mm 広帯域吸音材／バストラップ（帯域ごとの代表的な α）",
+        "rt.surf.free": "独立設置（パネル・クラウド・コーナートラップ）",
+        "rt.curve.note": "曲線は各材料のオクターブ帯域ごとの代表的な α と空気吸収（20 °C、相対湿度 50 %）から計算しています。上段の RT60 は各材料の単一 α（≈ 500 Hz）を使用します。処理は入力した面積分の既存材料を置き換え、「独立設置」は新しい吸音面を追加します。",
+        "rt.sim.capped": "その面で使えるのは {v} だけです。その面積で計算しました。",
         "rt.title": "RT60 残響時間計算機（セービン・アイリング式）",
         "rt.subtitle": "RT60の算出、時間減衰カーブ、周波数カーブと目標帯域、施工前後の比較、面別吸音内訳を表示します。",
         "rt.len": "長さ (Lx)",
@@ -778,6 +812,22 @@
     const curveCanvas = document.getElementById("rt60CurveCanvas");
     const curveCtx = curveCanvas.getContext("2d");
 
+
+    // ---- Modelo por bandas (mismo motor que la estación Room) -------------------------------
+    const BAND_LABELS = ["125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz", "4 kHz"];
+    function materialBands(id) {
+      const mb = window.WavingRoom && WavingRoom.MATERIAL_BANDS && WavingRoom.MATERIAL_BANDS[id];
+      const flat = (MATERIALS.find(m => m.id === id) || MATERIALS[0]).alpha;
+      return mb ? mb.bands.slice() : Array(6).fill(flat);
+    }
+    /** Bandas α y α a 500 Hz de la capa de tratamiento elegida. */
+    function layerBands(type, rawAlpha) {
+      if (type === "porous") return materialBands("foam_50");
+      if (type === "trap") return materialBands("bass_100");
+      const a = type === "diffuser" ? Math.min(0.45, rawAlpha * 0.45) : rawAlpha;
+      return Array(6).fill(a);
+    }
+
     function populateMaterialSelects() {
       const lang = WavingI18N.getLang ? WavingI18N.getLang() : (document.documentElement.lang || "en");
       [
@@ -809,16 +859,17 @@
       return (0.161 * volumeM3) / totalSabins;
     }
 
-    function calcNeededAreaM2(volumeM3, totalAreaM2, baseSabins, surfAreaM2, layerAlpha, targetRt, formula) {
+    /** Área mínima de tratamiento para llegar al objetivo. deltaAlpha = α de la capa − α del material que reemplaza (0 si es exento). */
+    function calcNeededAreaM2(volumeM3, totalAreaM2, baseSabins, maxAreaM2, deltaAlpha, targetRt, formula) {
       if (targetRt <= 0.05) return 0;
       const requiredSabins = (0.161 * volumeM3) / targetRt;
       if (baseSabins >= requiredSabins) return null;
+      if (!(deltaAlpha > 0)) return -1;
 
-      const maxAttachableArea = Math.min(surfAreaM2, 200);
+      const maxAttachableArea = Math.min(maxAreaM2, 200);
       const step = 0.25;
       for (let a = 0; a <= maxAttachableArea; a += step) {
-        const addedSabins = a * layerAlpha * 0.85;
-        const testSabins = baseSabins + addedSabins;
+        const testSabins = baseSabins + a * deltaAlpha;
         const testAvgAlpha = Math.min(0.95, testSabins / Math.max(0.1, totalAreaM2));
         const rtTest = calcRt60FromAbs(volumeM3, totalAreaM2, testSabins, testAvgAlpha, formula);
         if (rtTest <= targetRt) return a;
@@ -912,7 +963,7 @@
       drawCurveForRt(afterRt, "#34d399");
     }
 
-    function drawRt60Curve(baseRt, afterRt, targetRt) {
+    function drawRt60Curve(baseRt, afterRt, targetRt, curve) {
       const w = curveCanvas.width;
       const h = curveCanvas.height;
       curveCtx.clearRect(0, 0, w, h);
@@ -926,12 +977,13 @@
       curveCtx.font = "12px system-ui, sans-serif";
       curveCtx.fillText(WavingI18N.t("rt.curve.title"), padL, 16);
 
-      const bands = ["125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz", "4 kHz"];
+      const bands = BAND_LABELS;
       const beforeFactors = [1.28, 1.12, 1.00, 0.94, 0.88, 0.78];
       const afterFactors = [1.14, 0.96, 0.84, 0.78, 0.74, 0.66];
 
-      const beforePts = beforeFactors.map(f => Math.min(3.5, Math.max(0.05, baseRt * f)));
-      const afterPts = afterFactors.map(f => Math.min(3.5, Math.max(0.05, afterRt * f)));
+      const clampPt = v => Math.min(3.5, Math.max(0.05, v));
+      const beforePts = curve ? curve.before.map(clampPt) : beforeFactors.map(f => clampPt(baseRt * f));
+      const afterPts = curve ? curve.after.map(clampPt) : afterFactors.map(f => clampPt(afterRt * f));
       const maxYVal = Math.max(1.2, targetRt * 1.45, ...beforePts, ...afterPts);
 
       const yFor = val => baseY - (Math.min(maxYVal, val) / maxYVal) * plotH;
@@ -1030,31 +1082,65 @@
 
       const layerType = treatTypeSelect.value;
       const layerSurf = treatSurfaceSelect.value;
+      treatAlphaInput.disabled = layerType === "porous" || layerType === "trap";
       const rawAddedArea = Math.max(0, parseFloat(treatAreaInput.value) || 0);
       const addedAreaM2 = WavingApp.getUnit() === "imperial"
         ? rawAddedArea / (WavingApp.M_TO_FT * WavingApp.M_TO_FT)
         : rawAddedArea;
       const rawLayerAlpha = Math.min(1.0, Math.max(0.05, parseFloat(treatAlphaInput.value) || 0.80));
-      const effLayerAlpha = layerType === "diffuser" ? Math.min(0.45, rawLayerAlpha * 0.45) : rawLayerAlpha;
+      const lBands = layerBands(layerType, rawLayerAlpha);
+      const effLayerAlpha = lBands[2]; // ≈ 500 Hz, igual que el α único de los materiales
 
-      const surfAreaMap = { walls: areaWallsM2, ceiling: areaCeilM2, floor: areaFloorM2 };
+      const surfAreaMap = { walls: areaWallsM2, ceiling: areaCeilM2, floor: areaFloorM2, free: 200 };
+      const baseAlphaMap = { walls: aWalls, ceiling: aCeil, floor: aFloor, free: 0 };
       const targetSurfAreaM2 = surfAreaMap[layerSurf] || areaWallsM2;
+      const replacedAlpha = baseAlphaMap[layerSurf] || 0;
       const clampedLayerM2 = Math.min(addedAreaM2, targetSurfAreaM2);
-      const extraSabins = clampedLayerM2 * effLayerAlpha;
+      const extraSabins = clampedLayerM2 * (effLayerAlpha - replacedAlpha);
+      const totalAreaAfterM2 = totalAreaM2 + (layerSurf === "free" ? clampedLayerM2 : 0);
 
       const afterSabins = baseSabins + extraSabins;
-      const afterAvgAlpha = afterSabins / totalAreaM2;
-      const afterRt = calcRt60FromAbs(volumeM3, totalAreaM2, afterSabins, afterAvgAlpha, formula);
+      const afterAvgAlpha = afterSabins / totalAreaAfterM2;
+      const afterRt = calcRt60FromAbs(volumeM3, totalAreaAfterM2, afterSabins, afterAvgAlpha, formula);
 
       const neededM2 = calcNeededAreaM2(
         volumeM3,
         totalAreaM2,
         baseSabins,
         targetSurfAreaM2,
-        effLayerAlpha,
+        effLayerAlpha - replacedAlpha,
         targetRt,
         formula
       );
+
+      // Curva por bandas con el motor real (antes y después)
+      let curve = null;
+      if (window.WavingRoom && WavingRoom.rt60ByBand) {
+        const surfaces = [
+          { key: "walls", areaM2: areaWallsM2, alphas: materialBands(wallsMatSelect.value) },
+          { key: "ceil", areaM2: areaCeilM2, alphas: materialBands(ceilMatSelect.value) },
+          { key: "floor", areaM2: areaFloorM2, alphas: materialBands(floorMatSelect.value) }
+        ];
+        const group = { walls: "walls", ceiling: "ceil", floor: "floor", free: "free" }[layerSurf];
+        const treated = WavingRoom.applyTreatments(
+          surfaces,
+          addedAreaM2 > 0 ? [{ group, mat: "layer", areaM2: addedAreaM2 }] : [],
+          { layer: { bands: lBands } }
+        );
+        const before = WavingRoom.rt60ByBand({ volumeM3, surfaces });
+        const after = WavingRoom.rt60ByBand({ volumeM3, surfaces: treated.surfaces });
+        const key = formula === "eyring" ? "eyringSec" : "sabineSec";
+        curve = { before: before.map(r => r[key]), after: after.map(r => r[key]) };
+      }
+
+      const capNote = document.getElementById("capNote");
+      if (capNote) {
+        const capped = addedAreaM2 > targetSurfAreaM2 + 1e-9;
+        capNote.hidden = !capped;
+        if (capped) capNote.textContent = WavingI18N.tr("rt.sim.capped", { v: formatAreaDisplay(targetSurfAreaM2) });
+      }
+      const curveNote = document.getElementById("curveNote");
+      if (curveNote) curveNote.textContent = WavingI18N.t("rt.curve.note");
 
       rt60Stat.textContent = `${baseRt.toFixed(2)} s`;
       if (WavingApp.getUnit() === "imperial") {
@@ -1107,6 +1193,15 @@
         }
       ];
 
+      if (layerSurf === "free" && clampedLayerM2 > 0) {
+        rows.push({
+          label: WavingI18N.t("rt.surf.free"),
+          areaM2: clampedLayerM2,
+          alpha: effLayerAlpha,
+          sabins: extraSabins
+        });
+      }
+
       surfaceBreakdownBody.innerHTML = rows.map(r => {
         const sharePct = afterSabins > 0 ? ((r.sabins / afterSabins) * 100).toFixed(0) : "0";
         const note = r.alpha < 0.15
@@ -1127,7 +1222,7 @@
       rtBadge.textContent = WavingI18N.t("rt.badge");
 
       drawDecayTimeChart(baseRt, afterRt);
-      drawRt60Curve(baseRt, afterRt, targetRt);
+      drawRt60Curve(baseRt, afterRt, targetRt, curve);
     }
 
     WavingApp.onUnitChange((nextUnit, prevUnit) => {
