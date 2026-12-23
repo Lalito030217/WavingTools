@@ -465,7 +465,50 @@
     return out.sort((a, b) => a.mode.freqHz - b.mode.freqHz);
   }
 
+
+  // ---------------------------------------------------------------------------------------
+  // Criterios de diagnóstico SBIR (los mismos que la calculadora SBIR suelta)
+  // ---------------------------------------------------------------------------------------
+
+  /**
+   * Semáforo del nulo primario de la pared frontal.
+   * Rojo: nulo en la banda crítica 60–170 Hz. Ámbar: fuera de ella pero con el monitor a 0,40–1,60 m
+   * de la pared, o nulo entre 170 y 350 Hz. Verde: el resto.
+   */
+  function sbirZone(fNullHz, frontDistM) {
+    if (!(fNullHz > 0)) return null;
+    if (fNullHz >= 60 && fNullHz <= 170) return 'red';
+    if ((frontDistM >= 0.40 && frontDistM <= 1.60) || (fNullHz > 170 && fNullHz <= 350)) return 'amber';
+    return 'green';
+  }
+
+  /** Zona de un nulo cualquiera (sin considerar la distancia): crítica, moderada, grave profundo o alta. */
+  function nullBand(fNullHz) {
+    if (!(fNullHz > 0)) return null;
+    if (fNullHz < 60) return 'deep';
+    if (fNullHz <= 170) return 'red';
+    if (fNullHz <= 350) return 'amber';
+    return 'high';
+  }
+
+  /** Consejo según la distancia monitor–frontera: cerca (< 0,55 m), media (≤ 1,35 m) o lejos. */
+  function sbirDistanceBand(distM) {
+    if (!(distM > 0)) return null;
+    return distM < 0.55 ? 'close' : distM <= 1.35 ? 'mid' : 'far';
+  }
+
+  /** Frecuencia aproximada del rebote en el escritorio: c / (4 · 2|z_monitor − z_escritorio|). */
+  function deskBounceHz(cMps, spkZM, deskHeightM) {
+    if (!(cMps > 0) || !Number.isFinite(spkZM) || !Number.isFinite(deskHeightM)) return null;
+    const bounce = Math.max(0.05, Math.abs(spkZM - deskHeightM) * 2);
+    return Math.round(cMps / (4 * bounce));
+  }
+
   return {
+    sbirZone,
+    nullBand,
+    sbirDistanceBand,
+    deskBounceHz,
     boundaryNulls,
     criticalAxialModes,
     RATIO_PRESETS,
