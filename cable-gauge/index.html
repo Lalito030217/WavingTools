@@ -350,7 +350,7 @@
     <div id="wt-pro-nudge"
      data-domain="signal"
      data-station-url="/stations/signal-chain.html"
-     data-hook="Llevá la caída de señal, potencia y damping factor a la Estación de Cadena de Señal y sumalo al Informe Global.">
+     data-hook-key="cable">
 </div>
   </div>
 
@@ -635,6 +635,8 @@
       scSummaryText.textContent = WavingI18N.tr(cur.lossDb > 0.5 ? "sc.sum.high" : "sc.sum.low", {
         len: rawLen, unit: WavingApp.unitLabel(), z: zLoad, db: cur.lossDb.toFixed(2), w: cur.wattsLost.toFixed(1)
       });
+
+      drawChart(areaMm2, zLoad, pRms, dfAmp, rho, lenMeters);
 
       scTableBody.innerHTML = GAUGES.map(g => {
         const row = calcMetrics(lenMeters, g.area, zLoad, pRms, dfAmp, rho);
