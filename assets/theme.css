@@ -400,3 +400,5 @@ body[class*="tc-"] .card > h2:first-child, body[class*="tc-"] .card h2 { border-
 .wt-legal-links a:hover { color: var(--wt-violet-300); text-decoration: underline; }
 .wt-legal-footer { max-width: 1040px; margin: 1.5rem auto 0; padding: 12px 20px 28px; }
 @media print { .wt-legal-links, .wt-legal-footer, .ad-slot { display: none !important; } }
+
+.calc-note { margin: 0.9rem 0 0; padding: 0.7rem 0.9rem; border-left: 3px solid var(--pg, var(--wt-violet-400)); background: rgba(0,0,0,0.25); border-radius: 0 10px 10px 0; font-size: 0.85rem; color: var(--muted); line-height: 1.55; }

@@ -306,6 +306,7 @@
         <div id="scSummaryText"></div>
         <span class="cta-btn" id="scBadge"></span>
       </div>
+      <p class="calc-note" data-i18n="sc.note">The percentage next to the dB figure is the power that no longer reaches the speaker with a fixed amplifier output voltage (voltage divider). The watts are the heat dissipated in the cable when the amplifier is adjusted to deliver the set RMS power to the speaker. Two different definitions, both correct.</p>
     </section>
 
 <article class="card guide">
@@ -356,6 +357,24 @@
   <script src="../assets/app.js"></script>
   <script src="../assets/i18n.js"></script>
   <script>
+    WavingI18N.extend({
+  "en": {
+    "sc.note": "The percentage next to the dB figure is the power that no longer reaches the speaker with a fixed amplifier output voltage (voltage divider). The watts are the heat dissipated in the cable when the amplifier is adjusted to deliver the set RMS power to the speaker. Two different definitions, both correct."
+  },
+  "es": {
+    "sc.note": "El porcentaje junto a los dB es la potencia que deja de llegar al parlante con una tensión de salida del amplificador fija (divisor de tensión). Los vatios son el calor que se disipa en el cable cuando el amplificador se ajusta para entregar al parlante la potencia RMS indicada. Son dos definiciones distintas, ambas correctas."
+  },
+  "pt": {
+    "sc.note": "A porcentagem ao lado dos dB é a potência que deixa de chegar ao alto-falante com uma tensão de saída do amplificador fixa (divisor de tensão). Os watts são o calor dissipado no cabo quando o amplificador é ajustado para entregar ao alto-falante a potência RMS indicada. São duas definições diferentes, ambas corretas."
+  },
+  "it": {
+    "sc.note": "La percentuale accanto ai dB è la potenza che non arriva più all'altoparlante con una tensione di uscita dell'amplificatore fissa (partitore di tensione). I watt sono il calore dissipato nel cavo quando l'amplificatore è regolato per erogare all'altoparlante la potenza RMS indicata. Sono due definizioni diverse, entrambe corrette."
+  },
+  "ja": {
+    "sc.note": "dB の横の割合は、アンプの出力電圧が一定のとき（電圧分割）にスピーカーへ届かなくなる電力です。ワット数は、設定した RMS 電力をスピーカーに供給するようアンプを調整したときにケーブルで消費される熱です。定義が異なるだけで、どちらも正しい値です。"
+  }
+});
+
     WavingI18N.extend({
   "en": {
     "sc.badge": "DF eff: {df} · Max: {max} {unit}",

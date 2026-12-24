@@ -12,7 +12,7 @@ window.WAVING_CONFIG = {
   // Email de contacto que se muestra en las páginas legales (soporte y reembolsos). Vacío = se muestra un texto genérico.
   contactEmail: '',
   // Días de reembolso que prometen las páginas legales (si lo cambiás, tiene que coincidir con tu política en Polar).
-  refundDays: 14,
+  refundDays: 7,
   // Anuncios de AdSense al pie de las calculadoras. Vacío = no se muestran anuncios.
   // client: 'ca-pub-0000000000000000', slot: '0000000000' (los da AdSense; son públicos).
   adsense: { client: '', slot: '' },
