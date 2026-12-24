@@ -306,18 +306,10 @@
         <div id="scSummaryText"></div>
         <span class="cta-btn" id="scBadge"></span>
       </div>
+      <p class="calc-note" data-i18n="sc.note">The percentage next to the dB figure is the power that no longer reaches the speaker with a fixed amplifier output voltage (voltage divider). The watts are the heat dissipated in the cable when the amplifier is adjusted to deliver the set RMS power to the speaker. Two different definitions, both correct.</p>
     </section>
 
-    <!-- AMAZON ASSOCIATES AD SLOT -->
-    <aside class="affiliate-slot" aria-label="Amazon Associates Recommended Gear">
-      <span class="affiliate-label" data-i18n="sc.ad.label">Amazon Associates · Speaker Cable, Speakon Connectors & Power Amps</span>
-      <div class="affiliate-inner" id="amazonBannerSlot">
-        <!-- PASTE YOUR AMAZON ASSOCIATES BANNER / WIDGET CODE HERE -->
-        <span data-i18n="sc.ad.placeholder">Amazon Associates Banner Space (728×90 / Responsive)</span>
-      </div>
-    </aside>
-
-    <article class="card guide">
+<article class="card guide">
       <h2 data-i18n="sc.g.h2">Physics of Speaker Cables: Resistance, Damping Factor, Heat &amp; Conductor Alloy</h2>
 
       <h3 data-i18n="sc.g.h3_1">1. Series Resistance, Voltage Divider &amp; Power Dissipation</h3>
@@ -365,6 +357,52 @@
   <script src="../assets/app.js"></script>
   <script src="../assets/i18n.js"></script>
   <script>
+    WavingI18N.extend({
+  "en": {
+    "sc.note": "The percentage next to the dB figure is the power that no longer reaches the speaker with a fixed amplifier output voltage (voltage divider). The watts are the heat dissipated in the cable when the amplifier is adjusted to deliver the set RMS power to the speaker. Two different definitions, both correct."
+  },
+  "es": {
+    "sc.note": "El porcentaje junto a los dB es la potencia que deja de llegar al parlante con una tensión de salida del amplificador fija (divisor de tensión). Los vatios son el calor que se disipa en el cable cuando el amplificador se ajusta para entregar al parlante la potencia RMS indicada. Son dos definiciones distintas, ambas correctas."
+  },
+  "pt": {
+    "sc.note": "A porcentagem ao lado dos dB é a potência que deixa de chegar ao alto-falante com uma tensão de saída do amplificador fixa (divisor de tensão). Os watts são o calor dissipado no cabo quando o amplificador é ajustado para entregar ao alto-falante a potência RMS indicada. São duas definições diferentes, ambas corretas."
+  },
+  "it": {
+    "sc.note": "La percentuale accanto ai dB è la potenza che non arriva più all'altoparlante con una tensione di uscita dell'amplificatore fissa (partitore di tensione). I watt sono il calore dissipato nel cavo quando l'amplificatore è regolato per erogare all'altoparlante la potenza RMS indicata. Sono due definizioni diverse, entrambe corrette."
+  },
+  "ja": {
+    "sc.note": "dB の横の割合は、アンプの出力電圧が一定のとき（電圧分割）にスピーカーへ届かなくなる電力です。ワット数は、設定した RMS 電力をスピーカーに供給するようアンプを調整したときにケーブルで消費される熱です。定義が異なるだけで、どちらも正しい値です。"
+  }
+});
+
+    WavingI18N.extend({
+  "en": {
+    "sc.badge": "DF eff: {df} · Max: {max} {unit}",
+    "sc.sum.high": "At {len} {unit} ({z} Ω), insertion loss reaches {db} dB with {w} W lost in the cable.",
+    "sc.sum.low": "At {len} {unit} ({z} Ω), insertion loss stays low at {db} dB ({w} W heat loss)."
+  },
+  "es": {
+    "sc.badge": "DF ef.: {df} · Máx: {max} {unit}",
+    "sc.sum.high": "A {len} {unit} ({z} Ω), la pérdida de inserción llega a {db} dB, con {w} W perdidos en el cable.",
+    "sc.sum.low": "A {len} {unit} ({z} Ω), la pérdida de inserción se mantiene baja: {db} dB ({w} W de calor)."
+  },
+  "pt": {
+    "sc.badge": "DF ef.: {df} · Máx: {max} {unit}",
+    "sc.sum.high": "A {len} {unit} ({z} Ω), a perda de inserção chega a {db} dB, com {w} W perdidos no cabo.",
+    "sc.sum.low": "A {len} {unit} ({z} Ω), a perda de inserção fica baixa: {db} dB ({w} W de calor)."
+  },
+  "it": {
+    "sc.badge": "DF eff.: {df} · Max: {max} {unit}",
+    "sc.sum.high": "A {len} {unit} ({z} Ω), la perdita di inserzione arriva a {db} dB, con {w} W persi nel cavo.",
+    "sc.sum.low": "A {len} {unit} ({z} Ω), la perdita di inserzione resta bassa: {db} dB ({w} W di calore)."
+  },
+  "ja": {
+    "sc.badge": "実効DF: {df} · 最大: {max} {unit}",
+    "sc.sum.high": "{len} {unit}（{z} Ω）では挿入損失が {db} dB に達し、ケーブルで {w} W が失われます。",
+    "sc.sum.low": "{len} {unit}（{z} Ω）では挿入損失は {db} dB と低く抑えられます（発熱 {w} W）。"
+  }
+});
+
     WavingI18N.extend({
       en: {
         "sc.title": "Speaker Cable Gauge Calculator",
@@ -592,12 +630,10 @@
       dfEffStat.textContent = `${cur.dfEff.toFixed(1)}`;
       maxLenStat.textContent = `${maxRecDisp} ${WavingApp.unitLabel()}`;
 
-      scBadge.textContent = `DF eff: ${cur.dfEff.toFixed(1)} · Max: ${maxRecDisp} ${WavingApp.unitLabel()}`;
-      scSummaryText.textContent = cur.lossDb > 0.5
-        ? `At ${rawLen} ${WavingApp.unitLabel()} (${zLoad} Ω), insertion loss reaches ${cur.lossDb.toFixed(2)} dB with ${cur.wattsLost.toFixed(1)} W lost in cable.`
-        : `At ${rawLen} ${WavingApp.unitLabel()} (${zLoad} Ω), insertion loss stays low at ${cur.lossDb.toFixed(2)} dB (${cur.wattsLost.toFixed(1)} W heat loss).`;
-
-      drawChart(areaMm2, zLoad, pRms, dfAmp, rho, lenMeters);
+      scBadge.textContent = WavingI18N.tr("sc.badge", { df: cur.dfEff.toFixed(1), max: maxRecDisp, unit: WavingApp.unitLabel() });
+      scSummaryText.textContent = WavingI18N.tr(cur.lossDb > 0.5 ? "sc.sum.high" : "sc.sum.low", {
+        len: rawLen, unit: WavingApp.unitLabel(), z: zLoad, db: cur.lossDb.toFixed(2), w: cur.wattsLost.toFixed(1)
+      });
 
       scTableBody.innerHTML = GAUGES.map(g => {
         const row = calcMetrics(lenMeters, g.area, zLoad, pRms, dfAmp, rho);
