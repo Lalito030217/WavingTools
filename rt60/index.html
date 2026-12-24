@@ -399,6 +399,24 @@
     ];
 
     WavingI18N.extend({
+  "en": {
+    "rt.cmp.target": "Target: {v} s"
+  },
+  "es": {
+    "rt.cmp.target": "Objetivo: {v} s"
+  },
+  "pt": {
+    "rt.cmp.target": "Meta: {v} s"
+  },
+  "it": {
+    "rt.cmp.target": "Obiettivo: {v} s"
+  },
+  "ja": {
+    "rt.cmp.target": "目標: {v} s"
+  }
+});
+
+    WavingI18N.extend({
       en: {
         "rt.sim.foam": "50 mm Porous Panel (typical octave-band α)",
         "rt.sim.trap": "100 mm Broadband / Bass Trap (typical octave-band α)",
@@ -851,7 +869,7 @@
     }
 
     /** Área mínima de tratamiento para llegar al objetivo. deltaAlpha = α de la capa − α del material que reemplaza (0 si es exento). */
-    function calcNeededAreaM2(volumeM3, totalAreaM2, baseSabins, maxAreaM2, deltaAlpha, targetRt, formula) {
+    function calcNeededAreaM2(volumeM3, totalAreaM2, baseSabins, maxAreaM2, deltaAlpha, targetRt, formula, addsArea) {
       if (targetRt <= 0.05) return 0;
       const requiredSabins = (0.161 * volumeM3) / targetRt;
       if (baseSabins >= requiredSabins) return null;
@@ -861,8 +879,10 @@
       const step = 0.25;
       for (let a = 0; a <= maxAttachableArea; a += step) {
         const testSabins = baseSabins + a * deltaAlpha;
-        const testAvgAlpha = Math.min(0.95, testSabins / Math.max(0.1, totalAreaM2));
-        const rtTest = calcRt60FromAbs(volumeM3, totalAreaM2, testSabins, testAvgAlpha, formula);
+        // En capa "libre" la superficie agregada también suma al área total (igual que en el cálculo "después").
+        const testTotalArea = totalAreaM2 + (addsArea ? a : 0);
+        const testAvgAlpha = Math.min(0.95, testSabins / Math.max(0.1, testTotalArea));
+        const rtTest = calcRt60FromAbs(volumeM3, testTotalArea, testSabins, testAvgAlpha, formula);
         if (rtTest <= targetRt) return a;
       }
       return -1;
@@ -1101,7 +1121,8 @@
         targetSurfAreaM2,
         effLayerAlpha - replacedAlpha,
         targetRt,
-        formula
+        formula,
+        layerSurf === "free"
       );
 
       // Curva por bandas con el motor real (antes y después)
@@ -1146,7 +1167,7 @@
       renderValidityWarnings(volumeM3, baseRt, aWalls, aCeil, aFloor);
 
       beforeRtVal.textContent = `${baseRt.toFixed(2)} s`;
-      beforeStatusSub.textContent = `Target: ${targetRt.toFixed(2)} s`;
+      beforeStatusSub.textContent = WavingI18N.tr("rt.cmp.target", { v: targetRt.toFixed(2) });
 
       afterRtVal.textContent = `${afterRt.toFixed(2)} s`;
       const deltaRt = afterRt - baseRt;
