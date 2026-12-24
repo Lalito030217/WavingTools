@@ -221,24 +221,12 @@
                   class="pro-cta">
             Unlock Pro (One-Time)
           </button>
+          <a id="btn-home-demo" class="pro-demo" href="stations/room.html?demo=1">Try the free demo</a>
         </div>
       </section>
 
-      <!-- 2. Rectángulo inferior: Bloque de anuncios -->
-      <aside id="wt-ad-slot-home"
-             aria-label="Advertisement"
-             class="ad-slot">
-        <div id="wt-ad-label"
-             class="ad-label">
-          Advertisement
-        </div>
-        <ins class="adsbygoogle"
-             style="display: block; width: 100%; min-height: 90px;"
-             data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
-             data-ad-slot="XXXXXXXXXX"
-             data-ad-format="auto"
-             data-full-width-responsive="true"></ins>
-      </aside>
+      <!-- 2. Bloque de anuncios: lo dibuja js/wt-ads.js solo si hay AdSense configurado y el usuario no es Pro -->
+      <div data-wt-ad></div>
 
     </div>
 
@@ -246,6 +234,7 @@
     <script src="js/waving-bridge.js"></script>
     <script src="js/waving-config.js"></script>
     <script src="js/waving-pro-gate.js"></script>
+    <script src="js/wt-ads.js"></script>
     <script> 
     (function () {
         const gate = window.WavingProGate;
@@ -258,6 +247,7 @@
             desc: 'Use all individual calculators for free. With a one-time payment of {price}, unlock the Stations (Room Acoustics, Time/Wave/Phase, and Signal Chain), technical alerts, and the Global Report.',
             ctaUnlock: 'Unlock Pro — {price} (one-time)',
             ctaReport: 'Open Stations',
+            demo: 'Try the free demo',
             adLabel: 'Advertisement',
             paywallReason: 'Unlock all 3 Stations and the Global Report with a one-time WavingTools Pro payment.'
           },
@@ -267,6 +257,7 @@
             desc: 'Usá gratis todas las calculadoras individuales. Con un pago único de {price} desbloqueás las Estaciones (Acústica de Sala, Tiempo/Onda/Fase y Cadena de Señal), las alertas técnicas y el Informe Global.',
             ctaUnlock: 'Activar Pro — {price} (pago único)',
             ctaReport: 'Abrir Estaciones',
+            demo: 'Probar la demo gratis',
             adLabel: 'Publicidad',
             paywallReason: 'Desbloqueá las 3 Estaciones y el Informe Global con el pago único de WavingTools Pro.'
           },
@@ -276,6 +267,7 @@
             desc: 'Use todas as calculadoras individuais gratuitamente. Com um pagamento único de {price}, desbloqueie as Estações (Acústica de Sala, Tempo/Onda/Fase e Cadeia de Sinal), os alertas técnicos e o Relatório Global.',
             ctaUnlock: 'Desbloquear Pro — {price} (pagamento único)',
             ctaReport: 'Abrir Estações',
+            demo: 'Testar a demo grátis',
             adLabel: 'Publicidade',
             paywallReason: 'Desbloqueie as 3 Estações e o Relatório Global com o pagamento único do WavingTools Pro.'
           },
@@ -285,6 +277,7 @@
             desc: 'Usa gratis tutti i calcolatori singoli. Con un pagamento unico di {price} sblocchi le Stazioni (Acustica della sala, Tempo/Onda/Fase e Catena del segnale), gli avvisi tecnici e il Report Globale.',
             ctaUnlock: 'Sblocca Pro — {price} (pagamento unico)',
             ctaReport: 'Apri le Stazioni',
+            demo: 'Prova la demo gratuita',
             adLabel: 'Pubblicità',
             paywallReason: 'Sblocca le 3 Stazioni e il Report Globale con il pagamento unico di WavingTools Pro.'
           },
@@ -294,6 +287,7 @@
             desc: '個別の計算機はすべて無料で利用できます。{price} の買い切りで、3つのステーション（ルームアコースティクス、時間・波・位相、シグナルチェーン）、技術アラート、総合レポートを解除できます。',
             ctaUnlock: 'Proを解除 — {price}（買い切り）',
             ctaReport: 'ステーションを開く',
+            demo: '無料デモを試す',
             adLabel: '広告',
             paywallReason: 'WavingTools Proの買い切りプランで3つのステーションと総合レポートを解除できます。'
           }
@@ -325,6 +319,9 @@
           if (adLabelEl) adLabelEl.textContent = t.adLabel;
           if (adAsideEl) adAsideEl.setAttribute('aria-label', t.adLabel);
 
+          const demoEl = document.getElementById('btn-home-demo');
+          if (demoEl) { demoEl.textContent = t.demo; demoEl.hidden = isPro; }
+
           if (btn) {
             btn.textContent = isPro ? t.ctaReport : withPrice(t.ctaUnlock);
           }
@@ -352,9 +349,6 @@
         document.addEventListener('DOMContentLoaded', applyBannerTranslations);
         applyBannerTranslations();
 
-        try {
-          (window.adsbygoogle = window.adsbygoogle || []).push({});
-        } catch (_) {}
       })();
     </script>
  </div>
