@@ -273,9 +273,15 @@
             <span data-i18n="rm.tone.vol">Tone Level</span>
             <input id="toneGainInput" type="range" min="0.02" max="0.40" step="0.01" value="0.12" />
           </label>
+          <label style="display:flex;align-items:center;gap:6px;margin:0;" title="">
+            <input id="toneHarmonics" type="checkbox" checked />
+            <span data-i18n="rm.tone.harm">Small-speaker assist</span>
+          </label>
           <button id="stopToneBtn" class="tone-btn" type="button" data-i18n="rm.tone.stop">⏹ Stop Tone</button>
         </div>
       </div>
+
+      <p class="calc-note" data-i18n="rm.tone.harmNote">Laptop, phone and small-speaker drivers barely reproduce anything below ~120 Hz, and hearing is far less sensitive there, so a pure low sine can seem silent. "Small-speaker assist" adds higher harmonics (above ~160 Hz) so you can hear the pitch. Turn it off with studio monitors or a subwoofer for a pure sine at the exact modal frequency (start at low volume).</p>
 
       <div class="table-scroll"><table>
         <thead>
@@ -383,26 +389,36 @@
   <script>
     WavingI18N.extend({
   "en": {
+    "rm.tone.harm": "Small-speaker assist",
+    "rm.tone.harmNote": "Laptop, phone and small-speaker drivers barely reproduce anything below ~120 Hz, and hearing is far less sensitive there, so a pure low sine can seem silent. \"Small-speaker assist\" adds higher harmonics (above ~160 Hz) so you can hear the pitch. Turn it off with studio monitors or a subwoofer for a pure sine at the exact modal frequency (start at low volume).",
     "rm.map.max": "Antinode (Max)",
     "rm.map.min": "Node (Min)",
     "rm.map.note": "Plan view of the selected mode at mid-height (Lz/2). Shading is relative amplitude; if the vertical order is odd, that plane is a nodal plane and only the horizontal pattern shape is shown."
   },
   "es": {
+    "rm.tone.harm": "Asistente para parlantes chicos",
+    "rm.tone.harmNote": "Los parlantes de notebook, celular y equipos chicos casi no reproducen nada por debajo de ~120 Hz, y el oído es mucho menos sensible ahí, por eso un seno grave puro puede parecer mudo. El asistente suma armónicos más agudos (sobre ~160 Hz) para que se oiga la altura del tono. Desactivalo con monitores de estudio o un subwoofer para oír un seno puro a la frecuencia modal exacta (empezá con volumen bajo).",
     "rm.map.max": "Antinodo (máx.)",
     "rm.map.min": "Nodo (mín.)",
     "rm.map.note": "Vista en planta del modo elegido a media altura (Lz/2). El sombreado es amplitud relativa; si el orden vertical es impar, ese plano es un plano nodal y solo se muestra la forma del patrón horizontal."
   },
   "pt": {
+    "rm.tone.harm": "Assistente para alto-falantes pequenos",
+    "rm.tone.harmNote": "Alto-falantes de notebook, celular e caixas pequenas quase não reproduzem nada abaixo de ~120 Hz, e a audição é muito menos sensível ali, por isso um seno grave puro pode parecer mudo. O assistente soma harmônicos mais agudos (acima de ~160 Hz) para que a altura do tom seja audível. Desative com monitores de estúdio ou subwoofer para ouvir um seno puro na frequência modal exata (comece com volume baixo).",
     "rm.map.max": "Antinó (máx.)",
     "rm.map.min": "Nó (mín.)",
     "rm.map.note": "Vista em planta do modo escolhido na meia altura (Lz/2). O sombreado é amplitude relativa; se a ordem vertical for ímpar, esse plano é um plano nodal e só se mostra a forma do padrão horizontal."
   },
   "it": {
+    "rm.tone.harm": "Assistente per altoparlanti piccoli",
+    "rm.tone.harmNote": "Gli altoparlanti di notebook, smartphone e casse piccole non riproducono quasi nulla sotto ~120 Hz, e l'udito lì è molto meno sensibile, quindi un seno grave puro può sembrare muto. L'assistente aggiunge la 2ª e la 3ª armonica per far sentire l'altezza del tono. Disattivalo con monitor da studio o un subwoofer per un seno puro alla frequenza modale esatta (parti a volume basso).",
     "rm.map.max": "Antinodo (max)",
     "rm.map.min": "Nodo (min)",
     "rm.map.note": "Vista in pianta del modo scelto a metà altezza (Lz/2). L'ombreggiatura è ampiezza relativa; se l'ordine verticale è dispari, quel piano è un piano nodale e si mostra solo la forma del pattern orizzontale."
   },
   "ja": {
+    "rm.tone.harm": "小型スピーカー補助",
+    "rm.tone.harmNote": "ノートPC・スマートフォン・小型スピーカーは約120 Hz以下をほとんど再生できず、人の聴覚もその帯域では感度が大きく下がるため、低い純音は無音のように聞こえることがあります。「小型スピーカー補助」は160 Hz付近以上の高調波を加えて音の高さを聞き取れるようにします。スタジオモニターやサブウーファーでは、正確なモード周波数の純音を聞くためにオフにしてください（音量は小さめから）。",
     "rm.map.max": "腹（最大）",
     "rm.map.min": "節（最小）",
     "rm.map.note": "選択したモードの中間高さ（Lz/2）での平面図です。濃淡は相対振幅です。垂直方向の次数が奇数の場合、この面は節面となるため、水平方向のパターン形状のみを表示します。"
@@ -724,6 +740,7 @@
     const mapModeSelect = document.getElementById("mapModeSelect");
 
     const toneGainInput = document.getElementById("toneGainInput");
+    const toneHarmonics = document.getElementById("toneHarmonics");
     const stopToneBtn = document.getElementById("stopToneBtn");
 
     const schroederStat = document.getElementById("schroederStat");
@@ -743,7 +760,7 @@
 
     // --- Web Audio Sine Test Tone Generator ---
     let audioCtx = null;
-    let activeOsc = null;
+    let activeOsc = null; // lista de osciladores
     let activeGain = null;
     let playingKey = null;
 
@@ -754,7 +771,7 @@
           activeGain.gain.cancelScheduledValues(now);
           activeGain.gain.setValueAtTime(activeGain.gain.value, now);
           activeGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
-          activeOsc.stop(now + 0.05);
+          activeOsc.forEach(o => o.stop(now + 0.05));
         } catch (e) {}
       }
       activeOsc = null;
@@ -777,21 +794,34 @@
       if (!audioCtx) audioCtx = new AudioContextClass();
       if (audioCtx.state === "suspended") audioCtx.resume();
 
-      const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       const targetLevel = Math.min(0.4, Math.max(0.01, parseFloat(toneGainInput.value) || 0.12));
 
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freqHz, audioCtx.currentTime);
+      // Fundamental + (opcional) 2º y 3er armónico para que el tono grave se perciba en parlantes chicos.
+      // La suma de amplitudes se normaliza a 1 para que el pico nunca supere el nivel elegido.
+      const useHarm = toneHarmonics && toneHarmonics.checked && freqHz < 160;
+      // Armónicos consecutivos por encima de ~160 Hz (lo que un parlante chico sí reproduce): el oído
+      // reconstruye la altura de la fundamental ausente (a 33 Hz: 5.º, 6.º y 7.º armónico).
+      const k0 = Math.max(2, Math.ceil(160 / freqHz));
+      const parts = useHarm ? [[1, 1.0], [k0, 0.7], [k0 + 1, 0.6], [k0 + 2, 0.5]] : [[1, 1.0]];
+      const norm = parts.reduce((a, p) => a + p[1], 0);
+      const oscs = parts.map(([mult, amp]) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(freqHz * mult, audioCtx.currentTime);
+        g.gain.value = amp / norm;
+        o.connect(g);
+        g.connect(gain);
+        return o;
+      });
 
       gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
       gain.gain.exponentialRampToValueAtTime(targetLevel, audioCtx.currentTime + 0.05);
-
-      osc.connect(gain);
       gain.connect(audioCtx.destination);
-      osc.start();
+      oscs.forEach(o => o.start());
 
-      activeOsc = osc;
+      activeOsc = oscs;
       activeGain = gain;
       playingKey = key;
 
