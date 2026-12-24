@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terms of Use — WavingTools</title>
+  <meta name="description" content="Terms of use for WavingTools calculators and the Pro license." />
+  <link rel="stylesheet" href="../assets/styles.css" />
+  <link rel="stylesheet" href="../assets/theme.css" />
+  <style>
+    .legal { max-width: 780px; margin: 0 auto; padding: 8px 0 24px; line-height: 1.65; }
+    .legal h1 { font-size: 2rem; margin: 0.4rem 0 0.2rem; }
+    .legal h2 { font-size: 1.2rem; margin: 1.8rem 0 0.4rem; }
+    .legal p, .legal li { color: #cfc9ea; }
+    .legal ul { padding-left: 1.2rem; }
+    .legal .updated { font-family: var(--wt-font-mono); font-size: 0.78rem; color: #8f89ad; }
+    .legal .note { border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem 1rem; background: var(--panel-2); }
+    .legal a { color: var(--wt-violet-300); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="../index.html">
+        <span class="brand-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><defs><linearGradient id="wtg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs><g fill="url(#wtg)"><rect x="2" y="11" width="3" height="6" rx="1.5"/><rect x="7" y="6" width="3" height="16" rx="1.5"/><rect x="12" y="2" width="3" height="24" rx="1.5"/><rect x="17" y="7" width="3" height="14" rx="1.5"/><rect x="22" y="10" width="3" height="8" rx="1.5"/></g></svg></span>
+        <span>WAVINGTOOLS</span>
+      </a>
+      <div class="nav-right"><a href="../index.html">&larr; All Tools</a></div>
+    </header>
+    <main class="legal">
+      <h1>Terms of Use</h1>
+      <p class="updated">Last updated: December 24, 2026</p>
+
+      <h2>1. Service</h2>
+      <p>WavingTools offers free online calculators and a paid <strong>Pro</strong> product (connected Stations and the Global Report). By using the site you agree to these terms.</p>
+
+      <h2>2. Results are estimates</h2>
+      <p class="note">The calculators apply standard formulas and simplified models (for example a rigid-wall room model, typical absorption coefficients, ideal air and cable assumptions). Real rooms, equipment and installations differ. Results are for guidance only and are provided "as is", without warranty of accuracy or fitness for a particular purpose. Verify critical decisions with measurements or a qualified professional.</p>
+      <p><strong>Electrical safety:</strong> the cable calculator is not a substitute for electrical codes, manufacturer ratings or a qualified electrician. Do not rely on it for safety-critical or mains-voltage installations.</p>
+
+      <h2>3. Pro license</h2>
+      <ul>
+        <li>Pro is a <strong>one-time payment</strong> of <span data-wt-price>the listed price</span>, processed by Polar as merchant of record, and gives you a personal license key.</li>
+        <li>The license is for your own use (personal or professional work). Do not share, resell or publish your key. We may revoke keys that are shared or abused, and keys of refunded orders.</li>
+        <li>The one-time payment covers the Pro features as they are offered on the site; we may improve, change or rename features. We aim to keep Pro available but cannot guarantee the service forever; if we ever discontinue it, we will announce it in advance.</li>
+        <li>Lost your key? Recover it in the customer portal with the email used to buy.</li>
+      </ul>
+
+      <h2>4. Acceptable use</h2>
+      <p>Do not attempt to bypass the license check, overload or attack the service, scrape it at scale, or copy the code, design or texts to offer a competing product. Do not use the service for unlawful purposes.</p>
+
+      <h2>5. Intellectual property</h2>
+      <p>The site, its code, design and texts belong to WavingTools. The numbers and reports you produce are yours to use freely.</p>
+
+      <h2>6. Availability and liability</h2>
+      <p>We try to keep the site running but do not guarantee uninterrupted service. To the maximum extent permitted by law, we are not liable for indirect or consequential damages or for losses arising from decisions made using the results, and our total liability for the Pro product is limited to the amount you paid for it. Nothing here limits rights you have by law as a consumer.</p>
+
+      <h2>7. Refunds</h2>
+      <p>See the <a href="refunds.html">Refund Policy</a>.</p>
+
+      <h2>8. Changes</h2>
+      <p>We may update these terms; the date above shows the latest version. Continued use means you accept the update.</p>
+
+      <h2>Contact</h2>
+      <p>Questions about this page: <span data-wt-contact>use the contact details published on the site</span>.</p>
+    </main>
+  </div>
+  <script src="../js/waving-config.js"></script>
+  <script src="../js/wt-footer-links.js"></script>
+  <script>
+    (function () {
+      var cfg = window.WAVING_CONFIG || {};
+      document.querySelectorAll('[data-wt-contact]').forEach(function (el) {
+        if (cfg.contactEmail) el.innerHTML = '<a href="mailto:' + cfg.contactEmail + '">' + cfg.contactEmail + '</a>';
+      });
+      document.querySelectorAll('[data-wt-price]').forEach(function (el) { if (cfg.priceLabel) el.textContent = cfg.priceLabel; });
+      document.querySelectorAll('[data-wt-refund-days]').forEach(function (el) { if (cfg.refundDays) el.textContent = cfg.refundDays; });
+    })();
+  </script>
+</body>
+</html>
