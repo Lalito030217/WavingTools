@@ -560,6 +560,44 @@
   <script src="../assets/i18n.js"></script>
   <script>
     WavingI18N.extend({
+  "en": {
+    "sbir.plan.front": "Front (X=0)",
+    "sbir.plan.rear": "Rear",
+    "sbir.plan.ceiling": "Ceiling",
+    "sbir.plan.floor": "Floor",
+    "sbir.plan.desk": "Desk / Console"
+  },
+  "es": {
+    "sbir.plan.front": "Frente (X=0)",
+    "sbir.plan.rear": "Fondo",
+    "sbir.plan.ceiling": "Techo",
+    "sbir.plan.floor": "Piso",
+    "sbir.plan.desk": "Escritorio / consola"
+  },
+  "pt": {
+    "sbir.plan.front": "Frente (X=0)",
+    "sbir.plan.rear": "Fundo",
+    "sbir.plan.ceiling": "Teto",
+    "sbir.plan.floor": "Piso",
+    "sbir.plan.desk": "Mesa / console"
+  },
+  "it": {
+    "sbir.plan.front": "Fronte (X=0)",
+    "sbir.plan.rear": "Retro",
+    "sbir.plan.ceiling": "Soffitto",
+    "sbir.plan.floor": "Pavimento",
+    "sbir.plan.desk": "Scrivania / console"
+  },
+  "ja": {
+    "sbir.plan.front": "前面 (X=0)",
+    "sbir.plan.rear": "後面",
+    "sbir.plan.ceiling": "天井",
+    "sbir.plan.floor": "床",
+    "sbir.plan.desk": "デスク / コンソール"
+  }
+});
+
+    WavingI18N.extend({
       en: {
         "sbir.title": "SBIR Calculator — Speaker Boundary Interference Response",
         "sbir.subtitle": "Predict cancellation dips and constructive boosts caused by acoustic reflections off a nearby wall, desk, or floor.",
@@ -1363,8 +1401,8 @@
 
         planTopCtx.fillStyle = "#94a3b8";
         planTopCtx.font = "11px system-ui, sans-serif";
-        planTopCtx.fillText("Front (X=0)", ox, oy - 8);
-        planTopCtx.fillText("Rear", ox + rw - 26, oy - 8);
+        planTopCtx.fillText(WavingI18N.t("sbir.plan.front"), ox, oy - 8);
+        planTopCtx.fillText(WavingI18N.t("sbir.plan.rear"), ox + rw - 26, oy - 8);
 
         const rSy = Math.max(0.1, Math.min(ly - 0.1, ly - sy));
         const spx = ox + sx * scale;
@@ -1439,8 +1477,8 @@
 
         planSideCtx.fillStyle = "#94a3b8";
         planSideCtx.font = "11px system-ui, sans-serif";
-        planSideCtx.fillText("Ceiling", ox, oy - 8);
-        planSideCtx.fillText("Floor", ox, floorY + 14);
+        planSideCtx.fillText(WavingI18N.t("sbir.plan.ceiling"), ox, oy - 8);
+        planSideCtx.fillText(WavingI18N.t("sbir.plan.floor"), ox, floorY + 14);
 
         const spx = ox + sx * scale;
         const spy = floorY - sz * scale;
@@ -1461,7 +1499,7 @@
 
         planSideCtx.fillStyle = "#6ee7b7";
         planSideCtx.font = "10px system-ui, sans-serif";
-        planSideCtx.fillText("Desk / Console", ox + 6, deskY - 5);
+        planSideCtx.fillText(WavingI18N.t("sbir.plan.desk"), ox + 6, deskY - 5);
 
         // Bounce line on desk toward listener
         const midDeskX = (spx + lpx) * 0.5;
