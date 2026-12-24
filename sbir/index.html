@@ -1301,7 +1301,7 @@
       return `${WavingApp.fromMeters(m).toFixed(2)} ${WavingApp.unitLabel()}`;
     }
 
-    function drawResponse(cSpeed, fNull1, fNull2, fBoost1, boundaryItems, subOn, xoFreq) {
+    function drawResponse(cSpeed, fNull1, fNull2, fBoost1, boundaryItems, subInfo, xoFreq) {
       const w = sbirCanvas.width;
       const h = sbirCanvas.height;
       sbirCtx.clearRect(0, 0, w, h);
@@ -1377,18 +1377,30 @@
       for (let i = 0; i <= steps; i++) {
         const ratio = i / steps;
         const f = Math.pow(10, logMin + ratio * (logMax - logMin));
-        let re = 1.0;
+        // Monitor: campo directo (1) + rebotes por frontera. Con sub: el monitor pasa por el filtro LR4 pasa-altos
+        // y se suma el sub (pasa-bajos) con SU propio camino y SUS propios rebotes, referido al directo del monitor.
+        const hp = subInfo ? Math.pow(f / xoFreq, 4) / (1 + Math.pow(f / xoFreq, 4)) : 1;
+        const lp = subInfo ? 1 / (1 + Math.pow(f / xoFreq, 4)) : 0;
+        let re = hp;
         let im = 0.0;
-
         boundaryItems.forEach(item => {
           if (!activeWalls[item.key]) return;
-          const subFactor = subOn && f < xoFreq ? 0.25 : 1.0;
-          const rEff = item.r * subFactor;
-          const tau = item.deltaL / cSpeed;
-          const phase = 2 * Math.PI * f * tau;
-          re += rEff * Math.cos(phase);
-          im += -rEff * Math.sin(phase);
+          const phase = 2 * Math.PI * f * item.deltaL / cSpeed;
+          re += hp * item.r * Math.cos(phase);
+          im += -hp * item.r * Math.sin(phase);
         });
+        if (subInfo) {
+          const kSub = 2 * Math.PI * f / cSpeed;
+          const dPh = kSub * subInfo.dRel;
+          re += lp * subInfo.amp * Math.cos(dPh);
+          im += -lp * subInfo.amp * Math.sin(dPh);
+          boundaryItems.forEach((item, idx) => {
+            if (!activeWalls[item.key]) return;
+            const ph = kSub * (subInfo.dRel + subInfo.deltaL[idx]);
+            re += lp * subInfo.amp * item.r * Math.cos(ph);
+            im += -lp * subInfo.amp * item.r * Math.sin(ph);
+          });
+        }
 
         const mag = Math.max(0.02, Math.hypot(re, im));
         const db = 20 * Math.log10(mag);
@@ -1767,7 +1779,20 @@
         quickNote.textContent = WavingI18N.tr("sbir.quicknote", { d: fmtLen(2 * primaryDist), dl: fmtLen(boundaryItems[0].deltaL) });
       }
 
-      drawResponse(cSpeed, fNull1, fNull2, fBoost1, boundaryItems, subOn, xoFreq);
+      // Sub (solo modo sala): fuente real a 0,3 m del piso; amplitud relativa 1/d respecto del monitor.
+      let subInfo = null;
+      if (subOn && calcMode !== "quick") {
+        const bz = Math.min(lz - 0.05, 0.3);
+        const dSub = Math.max(0.05, Math.hypot(ux - subX, uy - subY, uz - bz));
+        const dl = (ix, iy, iz) => Math.max(0.02, Math.hypot(ux - ix, uy - iy, uz - iz) - dSub);
+        subInfo = {
+          amp: dDirect / dSub,
+          dRel: dSub - dDirect,
+          deltaL: [dl(-subX, subY, bz), dl(subX, -subY, bz), dl(subX, 2 * ly - subY, bz),
+                   dl(2 * lx - subX, subY, bz), dl(subX, subY, -bz), dl(subX, subY, 2 * lz - bz)]
+        };
+      }
+      drawResponse(cSpeed, fNull1, fNull2, fBoost1, boundaryItems, subInfo, xoFreq);
       drawRoomViews(lx, ly, lz, sx, sy, sz, ux, uy, uz, subX, subY, subOn, deskH);
     }
 
