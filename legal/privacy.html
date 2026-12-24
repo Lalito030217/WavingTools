@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — WavingTools</title>
+  <meta name="description" content="How WavingTools handles data: calculators run in your browser." />
+  <link rel="stylesheet" href="../assets/styles.css" />
+  <link rel="stylesheet" href="../assets/theme.css" />
+  <style>
+    .legal { max-width: 780px; margin: 0 auto; padding: 8px 0 24px; line-height: 1.65; }
+    .legal h1 { font-size: 2rem; margin: 0.4rem 0 0.2rem; }
+    .legal h2 { font-size: 1.2rem; margin: 1.8rem 0 0.4rem; }
+    .legal p, .legal li { color: #cfc9ea; }
+    .legal ul { padding-left: 1.2rem; }
+    .legal .updated { font-family: var(--wt-font-mono); font-size: 0.78rem; color: #8f89ad; }
+    .legal .note { border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem 1rem; background: var(--panel-2); }
+    .legal a { color: var(--wt-violet-300); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="../index.html">
+        <span class="brand-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><defs><linearGradient id="wtg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs><g fill="url(#wtg)"><rect x="2" y="11" width="3" height="6" rx="1.5"/><rect x="7" y="6" width="3" height="16" rx="1.5"/><rect x="12" y="2" width="3" height="24" rx="1.5"/><rect x="17" y="7" width="3" height="14" rx="1.5"/><rect x="22" y="10" width="3" height="8" rx="1.5"/></g></svg></span>
+        <span>WAVINGTOOLS</span>
+      </a>
+      <div class="nav-right"><a href="../index.html">&larr; All Tools</a></div>
+    </header>
+    <main class="legal">
+      <h1>Privacy Policy</h1>
+      <p class="updated">Last updated: December 24, 2026</p>
+      <p>WavingTools ("we", "us") provides acoustic and studio-engineering calculators. This page explains what data is processed when you use the site. We aim to collect as little as possible.</p>
+
+      <h2>1. Your calculations stay in your browser</h2>
+      <p>All calculators and Stations run in your browser. The values you type (room dimensions, materials, tempo, cable data, etc.) are <strong>not sent to our servers</strong>. We do not have user accounts and we do not store your projects.</p>
+
+      <h2>2. What is stored on your device</h2>
+      <p>The site saves data in your browser's local storage so your work survives a refresh: your session values, language, unit preference and, if you bought Pro, your license key and its last validation time. Clearing your browser data removes it. Project files you save (.json) and reports you export are created on your device and never uploaded; they never contain your license key.</p>
+
+      <h2>3. License validation (Pro)</h2>
+      <p>When you activate Pro, and about once a day afterwards, your license key is sent to a serverless function on our hosting, which checks it with our payment provider (Polar) and returns valid or not valid. We do not store the key or log it on purpose; our hosting provider may keep standard technical logs (see below).</p>
+
+      <h2>4. Payments</h2>
+      <p>Purchases are handled by <strong>Polar</strong>, which acts as the merchant of record. Polar collects the data needed to process the payment, taxes and invoices (for example email and billing details). We do not receive or store your card details. Polar's own privacy policy applies to that data.</p>
+
+      <h2>5. Hosting and logs</h2>
+      <p>The site is hosted on <strong>Vercel</strong>. As with any web host, it may process technical data such as your IP address, browser type and the pages requested, for security and operation. Fonts are served from our own site, not from third parties.</p>
+
+      <h2>6. Advertising and affiliate links</h2>
+      <p>The free calculators may show ads from <strong>Google AdSense</strong> and links to products on Amazon (Amazon Associates). When enabled, these third parties may set cookies or use similar identifiers to show ads, measure them and attribute purchases. In the European Economic Area, the UK and Switzerland, personalized ads are shown only with your consent, which you can change at any time. You can also manage ad personalization at <a href="https://adssettings.google.com" rel="noopener">adssettings.google.com</a>. Pro users do not see ads. As an Amazon Associate we earn from qualifying purchases at no extra cost to you.</p>
+
+      <h2>7. Your rights</h2>
+      <p>Depending on where you live (for example under the GDPR or the CCPA/CPRA) you may have the right to access, correct or delete personal data, to object to or restrict its processing, and to withdraw consent. Since we hold almost no personal data ourselves, most requests concern data held by Polar, Vercel or the ad providers, and you can address them to those companies or write to us and we will help.</p>
+
+      <h2>8. Children</h2>
+      <p>The site is not directed to children under 16 and we do not knowingly collect their data.</p>
+
+      <h2>9. Changes</h2>
+      <p>If this policy changes, we will update the date above.</p>
+
+      <h2>Contact</h2>
+      <p>Questions about this page: <span data-wt-contact>use the contact details published on the site</span>.</p>
+    </main>
+  </div>
+  <script src="../js/waving-config.js"></script>
+  <script src="../js/wt-footer-links.js"></script>
+  <script>
+    (function () {
+      var cfg = window.WAVING_CONFIG || {};
+      document.querySelectorAll('[data-wt-contact]').forEach(function (el) {
+        if (cfg.contactEmail) el.innerHTML = '<a href="mailto:' + cfg.contactEmail + '">' + cfg.contactEmail + '</a>';
+      });
+      document.querySelectorAll('[data-wt-price]').forEach(function (el) { if (cfg.priceLabel) el.textContent = cfg.priceLabel; });
+      document.querySelectorAll('[data-wt-refund-days]').forEach(function (el) { if (cfg.refundDays) el.textContent = cfg.refundDays; });
+    })();
+  </script>
+</body>
+</html>

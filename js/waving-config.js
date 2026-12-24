@@ -9,6 +9,10 @@ window.WAVING_CONFIG = {
   checkoutUrl: 'https://buy.polar.sh/polar_cl_Hz4anAmRTJz0hktRfGhoDgKp8HaA1uxvEeSCj2YSrHX',
   // Portal del cliente de Polar: ahí el comprador recupera su clave con su email. Vacío = no se muestra el link.
   portalUrl: 'https://polar.sh/wavingtools/portal',
+  // Email de contacto que se muestra en las páginas legales (soporte y reembolsos). Vacío = se muestra un texto genérico.
+  contactEmail: '',
+  // Días de reembolso que prometen las páginas legales (si lo cambiás, tiene que coincidir con tu política en Polar).
+  refundDays: 14,
   // Anuncios de AdSense al pie de las calculadoras. Vacío = no se muestran anuncios.
   // client: 'ca-pub-0000000000000000', slot: '0000000000' (los da AdSense; son públicos).
   adsense: { client: '', slot: '' },
