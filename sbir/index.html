@@ -512,6 +512,7 @@
         <div id="sbirAdviceText"></div>
         <span class="cta-btn" id="sbirPathBadge"></span>
       </div>
+      <p class="calc-note" id="quickModeNote" data-i18n="sbir.quicknote" hidden></p>
     </section>
 
 <article class="card guide">
@@ -559,6 +560,62 @@
   <script src="../assets/app.js"></script>
   <script src="../assets/i18n.js"></script>
   <script>
+    WavingI18N.extend({
+  "en": {
+    "sbir.quicknote": "Quick mode assumes normal incidence: the front-wall path difference is 2d = {d}, so the main null and the numbers above use that value. The 6-surface table uses image sources toward your real listening position (front wall: {dl}), so the front row can differ slightly. Switch to Full 3D Room for position-accurate values."
+  },
+  "es": {
+    "sbir.quicknote": "El modo rápido asume incidencia normal: la diferencia de camino de la pared frontal es 2d = {d}, y el valle principal y los números de arriba usan ese valor. La tabla de 6 superficies usa fuentes imagen hacia tu posición real de escucha (pared frontal: {dl}), por eso la fila frontal puede diferir un poco. Pasá a Sala 3D completa para valores exactos según la posición."
+  },
+  "pt": {
+    "sbir.quicknote": "O modo rápido assume incidência normal: a diferença de caminho da parede frontal é 2d = {d}, e o primeiro nulo e os números acima usam esse valor. A tabela de 6 superfícies usa fontes imagem até a sua posição real de escuta (parede frontal: {dl}), por isso a linha frontal pode diferir um pouco. Mude para Sala 3D completa para valores exatos conforme a posição."
+  },
+  "it": {
+    "sbir.quicknote": "La modalità rapida assume incidenza normale: la differenza di percorso della parete frontale è 2d = {d}, e il primo nullo e i numeri sopra usano questo valore. La tabella delle 6 superfici usa sorgenti immagine verso la tua posizione di ascolto reale (parete frontale: {dl}), quindi la riga frontale può differire leggermente. Passa a Stanza 3D completa per valori precisi in base alla posizione."
+  },
+  "ja": {
+    "sbir.quicknote": "クイックモードは垂直入射を仮定しており、前壁の経路差は 2d = {d} です。主要なノッチと上の数値はこの値を使います。6面の表は実際のリスニング位置への虚像音源で計算するため（前壁: {dl}）、前壁の行は少し異なる場合があります。位置に応じた正確な値は「フル3Dルーム」で確認してください。"
+  }
+});
+
+    WavingI18N.extend({
+  "en": {
+    "sbir.plan.front": "Front (X=0)",
+    "sbir.plan.rear": "Rear",
+    "sbir.plan.ceiling": "Ceiling",
+    "sbir.plan.floor": "Floor",
+    "sbir.plan.desk": "Desk / Console"
+  },
+  "es": {
+    "sbir.plan.front": "Frente (X=0)",
+    "sbir.plan.rear": "Fondo",
+    "sbir.plan.ceiling": "Techo",
+    "sbir.plan.floor": "Piso",
+    "sbir.plan.desk": "Escritorio / consola"
+  },
+  "pt": {
+    "sbir.plan.front": "Frente (X=0)",
+    "sbir.plan.rear": "Fundo",
+    "sbir.plan.ceiling": "Teto",
+    "sbir.plan.floor": "Piso",
+    "sbir.plan.desk": "Mesa / console"
+  },
+  "it": {
+    "sbir.plan.front": "Fronte (X=0)",
+    "sbir.plan.rear": "Retro",
+    "sbir.plan.ceiling": "Soffitto",
+    "sbir.plan.floor": "Pavimento",
+    "sbir.plan.desk": "Scrivania / console"
+  },
+  "ja": {
+    "sbir.plan.front": "前面 (X=0)",
+    "sbir.plan.rear": "後面",
+    "sbir.plan.ceiling": "天井",
+    "sbir.plan.floor": "床",
+    "sbir.plan.desk": "デスク / コンソール"
+  }
+});
+
     WavingI18N.extend({
       en: {
         "sbir.title": "SBIR Calculator — Speaker Boundary Interference Response",
@@ -1363,8 +1420,8 @@
 
         planTopCtx.fillStyle = "#94a3b8";
         planTopCtx.font = "11px system-ui, sans-serif";
-        planTopCtx.fillText("Front (X=0)", ox, oy - 8);
-        planTopCtx.fillText("Rear", ox + rw - 26, oy - 8);
+        planTopCtx.fillText(WavingI18N.t("sbir.plan.front"), ox, oy - 8);
+        planTopCtx.fillText(WavingI18N.t("sbir.plan.rear"), ox + rw - 26, oy - 8);
 
         const rSy = Math.max(0.1, Math.min(ly - 0.1, ly - sy));
         const spx = ox + sx * scale;
@@ -1439,8 +1496,8 @@
 
         planSideCtx.fillStyle = "#94a3b8";
         planSideCtx.font = "11px system-ui, sans-serif";
-        planSideCtx.fillText("Ceiling", ox, oy - 8);
-        planSideCtx.fillText("Floor", ox, floorY + 14);
+        planSideCtx.fillText(WavingI18N.t("sbir.plan.ceiling"), ox, oy - 8);
+        planSideCtx.fillText(WavingI18N.t("sbir.plan.floor"), ox, floorY + 14);
 
         const spx = ox + sx * scale;
         const spy = floorY - sz * scale;
@@ -1461,7 +1518,7 @@
 
         planSideCtx.fillStyle = "#6ee7b7";
         planSideCtx.font = "10px system-ui, sans-serif";
-        planSideCtx.fillText("Desk / Console", ox + 6, deskY - 5);
+        planSideCtx.fillText(WavingI18N.t("sbir.plan.desk"), ox + 6, deskY - 5);
 
         // Bounce line on desk toward listener
         const midDeskX = (spx + lpx) * 0.5;
@@ -1702,6 +1759,12 @@
         sbirAdviceText.textContent = WavingI18N.t("sbir.advice.mid");
       } else {
         sbirAdviceText.textContent = WavingI18N.t("sbir.advice.far");
+      }
+
+      const quickNote = document.getElementById("quickModeNote");
+      if (quickNote) {
+        quickNote.hidden = calcMode !== "quick";
+        quickNote.textContent = WavingI18N.tr("sbir.quicknote", { d: fmtLen(2 * primaryDist), dl: fmtLen(boundaryItems[0].deltaL) });
       }
 
       drawResponse(cSpeed, fNull1, fNull2, fBoost1, boundaryItems, subOn, xoFreq);
