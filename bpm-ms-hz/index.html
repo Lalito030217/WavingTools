@@ -413,6 +413,7 @@
   <script src="../js/core/time-wave-math.js"></script>
   <script src="../js/time-wave-metronome.js"></script>
   <script>
+    WavingI18N.extend({"en": {"bpm.taps.n": "{bpm} BPM ({n} taps)", "bpm.taps.one": "1 tap"}, "es": {"bpm.taps.n": "{bpm} BPM ({n} toques)", "bpm.taps.one": "1 toque"}, "pt": {"bpm.taps.n": "{bpm} BPM ({n} toques)", "bpm.taps.one": "1 toque"}, "it": {"bpm.taps.n": "{bpm} BPM ({n} tocchi)", "bpm.taps.one": "1 tocco"}, "ja": {"bpm.taps.n": "{bpm} BPM（{n}回タップ）", "bpm.taps.one": "1回タップ"}});
     WavingI18N.extend({
       en: {
         "bpm.title": "BPM to Hz & Delay Time Calculator",
@@ -843,10 +844,10 @@
         const avgMs = sumDiff / (tapTimes.length - 1);
         const tappedBpm = Math.max(20, Math.min(400, 60000 / avgMs));
         bpmInput.value = tappedBpm.toFixed(1);
-        tapStatus.textContent = `${tappedBpm.toFixed(1)} BPM (${tapTimes.length} taps)`;
+        tapStatus.textContent = WavingI18N.tr("bpm.taps.n", { bpm: tappedBpm.toFixed(1), n: tapTimes.length });
         update();
       } else {
-        tapStatus.textContent = `1 tap · ${WavingI18N.t("bpm.tap.hint")}`;
+        tapStatus.textContent = `${WavingI18N.t("bpm.taps.one")} · ${WavingI18N.t("bpm.tap.hint")}`;
       }
     }
 
