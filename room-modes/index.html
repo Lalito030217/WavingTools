@@ -306,6 +306,7 @@
         </label>
       </div>
       <canvas id="pressureMapCanvas" width="940" height="240"></canvas>
+        <p class="calc-note" data-i18n="rm.map.note">Plan view of the selected mode at mid-height (Lz/2). Shading is relative amplitude; if the vertical order is odd, that plane is a nodal plane and only the horizontal pattern shape is shown.</p>
       <canvas id="cascadeCanvas" width="940" height="220"></canvas>
     </section>
 
@@ -380,6 +381,34 @@
   <script src="../assets/app.js"></script>
   <script src="../assets/i18n.js"></script>
   <script>
+    WavingI18N.extend({
+  "en": {
+    "rm.map.max": "Antinode (Max)",
+    "rm.map.min": "Node (Min)",
+    "rm.map.note": "Plan view of the selected mode at mid-height (Lz/2). Shading is relative amplitude; if the vertical order is odd, that plane is a nodal plane and only the horizontal pattern shape is shown."
+  },
+  "es": {
+    "rm.map.max": "Antinodo (máx.)",
+    "rm.map.min": "Nodo (mín.)",
+    "rm.map.note": "Vista en planta del modo elegido a media altura (Lz/2). El sombreado es amplitud relativa; si el orden vertical es impar, ese plano es un plano nodal y solo se muestra la forma del patrón horizontal."
+  },
+  "pt": {
+    "rm.map.max": "Antinó (máx.)",
+    "rm.map.min": "Nó (mín.)",
+    "rm.map.note": "Vista em planta do modo escolhido na meia altura (Lz/2). O sombreado é amplitude relativa; se a ordem vertical for ímpar, esse plano é um plano nodal e só se mostra a forma do padrão horizontal."
+  },
+  "it": {
+    "rm.map.max": "Antinodo (max)",
+    "rm.map.min": "Nodo (min)",
+    "rm.map.note": "Vista in pianta del modo scelto a metà altezza (Lz/2). L'ombreggiatura è ampiezza relativa; se l'ordine verticale è dispari, quel piano è un piano nodale e si mostra solo la forma del pattern orizzontale."
+  },
+  "ja": {
+    "rm.map.max": "腹（最大）",
+    "rm.map.min": "節（最小）",
+    "rm.map.note": "選択したモードの中間高さ（Lz/2）での平面図です。濃淡は相対振幅です。垂直方向の次数が奇数の場合、この面は節面となるため、水平方向のパターン形状のみを表示します。"
+  }
+});
+
     WavingI18N.extend({
       en: {
         "rm.title": "Room Modes Calculator (Axial, Tangential & Oblique)",
@@ -961,12 +990,12 @@
       pressureMapCtx.fillStyle = "#38bdf8";
       pressureMapCtx.fillRect(legX, padT + 14, 14, 14);
       pressureMapCtx.fillStyle = "#cbd5e1";
-      pressureMapCtx.fillText("Antinode (Max)", legX + 20, padT + 25);
+      pressureMapCtx.fillText(WavingI18N.t("rm.map.max"), legX + 20, padT + 25);
 
       pressureMapCtx.fillStyle = "rgba(148, 163, 184, 0.35)";
       pressureMapCtx.fillRect(legX, padT + 40, 14, 14);
       pressureMapCtx.fillStyle = "#94a3b8";
-      pressureMapCtx.fillText("Node (Min)", legX + 20, padT + 51);
+      pressureMapCtx.fillText(WavingI18N.t("rm.map.min"), legX + 20, padT + 51);
     }
 
     function drawCascadeCurve(allModes, maxFreq, schroederHz) {
