@@ -37,7 +37,7 @@
         lastTool: toolName || 'room-calculator'
       },
       addToReport: true,
-      redirectUrl: '../stations/room.html'
+      redirectUrl: '/stations/room.html'
     });
   }
 
@@ -72,7 +72,7 @@
         lastTool: toolName || 'time-wave-calculator'
       },
       addToReport: true,
-      redirectUrl: '../stations/time-wave.html'
+      redirectUrl: '/stations/time-wave.html'
     });
   }
 
@@ -105,7 +105,7 @@
         lastTool: toolName || 'signal-chain-calculator'
       },
       addToReport: true,
-      redirectUrl: '../stations/signal-chain.html'
+      redirectUrl: '/stations/signal-chain.html'
     });
   }
 

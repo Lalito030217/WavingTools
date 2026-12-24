@@ -102,7 +102,7 @@
     const copy = I18N_NUDGE[lang] || I18N_NUDGE.en;
 
     const domain = container.dataset.domain || 'room';
-    const stationUrl = container.dataset.stationUrl || '../stations/room.html';
+    const stationUrl = container.dataset.stationUrl || '/stations/room.html';
     const hookSet = HOOKS[container.dataset.hookKey];
     const hookText = (hookSet && (hookSet[lang] || hookSet.en)) || container.dataset.hook || copy.fallbackHook;
     const isPro = typeof gate.hasProAccess === 'function' ? Boolean(gate.hasProAccess()) : false;
