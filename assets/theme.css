@@ -386,3 +386,10 @@ body[class*="tc-"] .hero.wt-wave::before { filter: hue-rotate(0deg); }
 body[class*="tc-"] .card { border-color: color-mix(in srgb, var(--pg) 18%, rgba(167,139,250,.12)); }
 body[class*="tc-"] .card > h2:first-child, body[class*="tc-"] .card h2 { border-left: 3px solid var(--pg); padding-left: 0.6rem; }
 .table-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* ---------- Demo link del banner Pro y anuncio al pie ---------- */
+.pro-banner-cta { display: flex; flex-direction: column; align-items: stretch; gap: 0.55rem; text-align: center; }
+.pro-demo { font-family: var(--wt-font-mono); font-size: 0.76rem; letter-spacing: 0.03em; color: var(--wt-violet-300); text-decoration: none; }
+.pro-demo:hover { color: #fff; text-decoration: underline; }
+.pro-demo[hidden] { display: none; }
+.ad-slot-bottom { margin: 1.5rem 0 0.5rem; }
