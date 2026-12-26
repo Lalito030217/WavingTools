@@ -10,7 +10,7 @@ window.WAVING_CONFIG = {
   // Portal del cliente de Polar: ahí el comprador recupera su clave con su email. Vacío = no se muestra el link.
   portalUrl: 'https://polar.sh/wavingtools/portal',
   // Email de contacto que se muestra en las páginas legales (soporte y reembolsos). Vacío = se muestra un texto genérico.
-  contactEmail: '',
+  contactEmail: 'contact@wavingtools.app',
   // Días de reembolso que prometen las páginas legales (si lo cambiás, tiene que coincidir con tu política en Polar).
   refundDays: 7,
   // Anuncios de AdSense al pie de las calculadoras. Vacío = no se muestran anuncios.
