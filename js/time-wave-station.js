@@ -115,7 +115,7 @@
     if (els.levelDiff) els.levelDiff.value = section.levelDiffDb != null && Number(section.levelDiffDb) !== 0 ? formatNum(section.levelDiffDb, 1) : '';
     if (els.invert) els.invert.checked = !!section.invertPolarity;
     const setNum = (el, v, d = 2) => { if (el) el.value = v != null && v !== '' && Number.isFinite(Number(v)) ? formatNum(v, d) : ''; };
-    if (els.beatsBar) els.beatsBar.value = String(section.beatsPerBar || 4);
+    if (els.beatsBar) els.beatsBar.value = section.meter || `${section.beatsPerBar || 4}/4`;
     setNum(els.subFc, section.subFc, 1);
     setNum(els.subDistMain, section.subDistMain);
     setNum(els.subDistSub, section.subDistSub);
@@ -152,7 +152,8 @@
       d2MicSpacing: parseOptionalNumber(els.d2Mic),
       levelDiffDb: els.levelDiff ? (parseOptionalNumber(els.levelDiff) ?? 0) : 0,
       invertPolarity: els.invert ? !!els.invert.checked : false,
-      beatsPerBar: els.beatsBar ? Number(els.beatsBar.value) || 4 : 4,
+      meter: currentMeterId(),
+      beatsPerBar: currentMeter().quarters,
       subFc: parseOptionalNumber(els.subFc),
       subDistMain: parseOptionalNumber(els.subDistMain),
       subDistSub: parseOptionalNumber(els.subDistSub),
@@ -447,15 +448,25 @@
     setClickButton();
   }
 
+  function currentMeterId() {
+    const v = els.beatsBar ? els.beatsBar.value : '4/4';
+    return TW && TW.getMeter(v) ? v : '4/4';
+  }
+
+  function currentMeter() {
+    return TW.getMeter(currentMeterId());
+  }
+
   function syncMetronome(evaluation) {
     if (!MET || !TW) return;
     const tempo = evaluation.tempo;
-    const beats = els.beatsBar ? Number(els.beatsBar.value) || 4 : 4;
+    const beats = currentMeter().quarters;
     if (tempo) {
-      MET.update({ bpm: tempo.bpm, subdivision: tempo.subdivision, beatsPerBar: beats });
+      MET.update({ bpm: tempo.bpm, subdivision: tempo.subdivision, beatsPerBar: beats, meter: currentMeterId() });
       const cycle = TW.accentCycle(tempo.subdivision, beats);
       if (els.clickNote && cycle) {
-        els.clickNote.textContent = tr('tw2.click_note', { sub: tempo.subdivision, n: cycle.pulses, beats: fmt(cycle.cycleBeats, cycle.cycleBeats % 1 ? 1 : 0) });
+        els.clickNote.textContent = tr('tw2.click_note', { sub: tempo.subdivision, n: cycle.pulses, beats: fmt(cycle.cycleBeats, cycle.cycleBeats % 1 ? 1 : 0) }) +
+          (currentMeter().groups ? ' ' + tr('tw2.click_groups') : '');
       }
     } else {
       MET.update({ bpm: 0 });
@@ -467,10 +478,10 @@
   if (MET) {
     MET.onPulse((info) => {
       if (!els.clickLed) return;
-      els.clickLed.classList.remove('on', 'accent');
-      els.clickLed.classList.add(info.accent ? 'accent' : 'on');
+      els.clickLed.classList.remove('on', 'accent', 'mid');
+      els.clickLed.classList.add(info.accent ? 'accent' : (info.mid ? 'mid' : 'on'));
       clearTimeout(ledTimer);
-      ledTimer = setTimeout(() => els.clickLed.classList.remove('on', 'accent'), 90);
+      ledTimer = setTimeout(() => els.clickLed.classList.remove('on', 'accent', 'mid'), 90);
     });
     window.addEventListener('pagehide', () => MET.stop());
   }
@@ -598,6 +609,7 @@
         levelDiffDb: 0,
         invertPolarity: false,
         beatsPerBar: 4,
+        meter: '4/4',
         subFc: null,
         subDistMain: null,
         subDistSub: null,

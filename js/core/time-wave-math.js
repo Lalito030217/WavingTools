@@ -274,12 +274,62 @@
    */
   function accentCycle(subdivisionId, beatsPerBar = 4) {
     const f = SUBDIVISION_BEATS[subdivisionId];
-    const bar = Math.round(Number(beatsPerBar));
+    const bar = Math.round(Number(beatsPerBar) * 2) / 2; // el compás puede medir medias negras (6/8 = 3, 7/8 = 3,5)
     if (!f || !(bar > 0)) return null;
     const [p, q] = f;
-    const n = (bar * q) / gcd(bar * q, p); // menor n con n·(p/q) múltiplo de bar
+    const bar2 = bar * 2; // compás en corcheas (entero)
+    const n = (bar2 * q) / gcd(bar2 * q, 2 * p); // menor n con n·(p/q) múltiplo de bar
     const cycleBeats = (n * p) / q;
     return { pulses: n, cycleBeats, bars: cycleBeats / bar };
+  }
+
+  /**
+   * Compases disponibles. quarters = duración del compás en negras. groups = agrupaciones internas en negras
+   * (acento medio al inicio de cada grupo); null = compás simple, solo se marca el primer tiempo.
+   * El BPM siempre cuenta negras, igual que en el resto de la estación.
+   */
+  const METERS = [
+    { id: '2/4', num: 2, den: 4, quarters: 2, groups: null, type: 'simple' },
+    { id: '3/4', num: 3, den: 4, quarters: 3, groups: null, type: 'simple' },
+    { id: '4/4', num: 4, den: 4, quarters: 4, groups: null, type: 'simple' },
+    { id: '5/4', num: 5, den: 4, quarters: 5, groups: [3, 2], type: 'asym' },
+    { id: '6/4', num: 6, den: 4, quarters: 6, groups: null, type: 'simple' },
+    { id: '7/4', num: 7, den: 4, quarters: 7, groups: [4, 3], type: 'asym' },
+    { id: '2/2', num: 2, den: 2, quarters: 4, groups: [2, 2], type: 'simple' },
+    { id: '3/8', num: 3, den: 8, quarters: 1.5, groups: null, type: 'compound' },
+    { id: '6/8', num: 6, den: 8, quarters: 3, groups: [1.5, 1.5], type: 'compound' },
+    { id: '9/8', num: 9, den: 8, quarters: 4.5, groups: [1.5, 1.5, 1.5], type: 'compound' },
+    { id: '12/8', num: 12, den: 8, quarters: 6, groups: [1.5, 1.5, 1.5, 1.5], type: 'compound' },
+    { id: '5/8', num: 5, den: 8, quarters: 2.5, groups: [1.5, 1], type: 'asym' },
+    { id: '7/8', num: 7, den: 8, quarters: 3.5, groups: [1, 1, 1.5], type: 'asym' }
+  ];
+
+  function getMeter(id) {
+    return METERS.find((m) => m.id === id) || null;
+  }
+
+  /**
+   * Nivel de acento de cada golpe del metrónomo: 2 = primer golpe del ciclo (agudo), 1 = inicio de grupo
+   * (compases compuestos / asimétricos), 0 = golpe común.
+   * Se calcula con enteros (1/48 de negra) para evitar errores de coma flotante.
+   */
+  function accentLevel(pulseIndex, subdivisionId, meterId) {
+    const f = SUBDIVISION_BEATS[subdivisionId];
+    const m = getMeter(meterId);
+    if (!f || !m) return 0;
+    const cycle = accentCycle(subdivisionId, m.quarters);
+    if (cycle && pulseIndex % cycle.pulses === 0) return 2;
+    if (!m.groups) return 0;
+    const U = 48;
+    const pos = Math.round(pulseIndex * f[0] * U / f[1]);
+    const bar = Math.round(m.quarters * U);
+    const inBar = pos % bar;
+    let start = 0;
+    for (const g of m.groups) {
+      if (inBar === start) return 1;
+      start += Math.round(g * U);
+    }
+    return 0;
   }
 
   return {
@@ -287,6 +337,9 @@
     SUBDIVISION_BEATS,
     pulseIntervalMs,
     accentCycle,
+    METERS,
+    getMeter,
+    accentLevel,
     BUFFER_SIZES,
     combResponseDb,
     logFrequencies,
