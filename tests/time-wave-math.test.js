@@ -225,3 +225,29 @@ test('metrónomo: variantes extra de la calculadora suelta (1/2., 1/32., 1/32T)'
   near(T.pulseIntervalMs(120, '1/32T'), 500 / 12 * 1, 1e-9);
   assert.deepEqual(T.accentCycle('1/2.', 4), { pulses: 4, cycleBeats: 12, bars: 3 });
 });
+
+test('accentCycle admite compases de media negra (6/8, 7/8)', () => {
+  assert.deepEqual(T.accentCycle('1/8', 3), { pulses: 6, cycleBeats: 3, bars: 1 });
+  assert.deepEqual(T.accentCycle('1/8', 3.5), { pulses: 7, cycleBeats: 3.5, bars: 1 });
+  assert.deepEqual(T.accentCycle('1/4', 4.5), { pulses: 9, cycleBeats: 9, bars: 2 });
+  assert.equal(T.accentCycle('1/4T', 3).pulses, 9);
+});
+
+test('accentLevel: 6/8 y 7/8 con corcheas marcan grupos 3+3 y 2+2+3', () => {
+  const lv = (n, sub, m) => Array.from({ length: n }, (_, i) => T.accentLevel(i, sub, m));
+  assert.deepEqual(lv(12, '1/8', '6/8'), [2, 0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0]);
+  assert.deepEqual(lv(14, '1/8', '7/8'), [2, 0, 1, 0, 1, 0, 0, 2, 0, 1, 0, 1, 0, 0]);
+  assert.deepEqual(lv(8, '1/4', '4/4'), [2, 0, 0, 0, 2, 0, 0, 0]);
+  assert.deepEqual(lv(12, '1/8', '12/8').filter((x) => x > 0).length, 4);
+  // tresillo de corcheas en 6/8: 3 golpes por negra → grupo cada 4,5 golpes; solo el inicio del ciclo es agudo
+  assert.equal(T.accentLevel(0, '1/8T', '6/8'), 2);
+  // negra con puntillo en 6/8 = un golpe por grupo: agudo al inicio del compás, medio en el segundo grupo
+  assert.deepEqual(lv(4, '1/4.', '6/8'), [2, 1, 2, 1]);
+});
+
+test('METERS: duración y agrupaciones suman el compás', () => {
+  for (const m of T.METERS) {
+    assert.equal(m.quarters, (m.num * 4) / m.den);
+    if (m.groups) assert.equal(m.groups.reduce((a, b) => a + b, 0), m.quarters, m.id);
+  }
+});

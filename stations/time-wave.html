@@ -173,6 +173,7 @@
     .click-row { display: flex; align-items: center; gap: 0.7rem; align-self: end; min-height: 2.35rem; }
     .click-led { width: 0.95rem; height: 0.95rem; border-radius: 50%; background: #334155; transition: background 0.05s; }
     .click-led.on { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+    .click-led.mid { background: #fb923c; box-shadow: 0 0 9px #fb923c; }
     .click-led.accent { background: #facc15; box-shadow: 0 0 10px #facc15; }
     label.chk { display: flex; align-items: center; gap: 0.5rem; align-self: end; min-height: 2.35rem; }
     label.chk input { width: auto; min-height: 0; }
@@ -288,9 +289,9 @@
 <label><span data-i18n="st.speed_of_sound_2">Speed of sound</span>
             <input id="out-speed-readonly" readonly="" type="text" value="343.42 m/s"/>
 </label>
-<label><span data-i18n="tw2.beats_bar">Beats per bar (quarter notes)</span>
+<label><span data-i18n="tw2.meter">Time signature</span>
             <select id="sel-beats-bar">
-<option value="2">2</option><option value="3">3</option><option selected="" value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option>
+<option value="2/4">2/4</option><option value="3/4">3/4</option><option value="4/4" selected>4/4</option><option value="5/4">5/4</option><option value="6/4">6/4</option><option value="7/4">7/4</option><option value="2/2">2/2</option><option value="3/8">3/8</option><option value="6/8">6/8</option><option value="9/8">9/8</option><option value="12/8">12/8</option><option value="5/8">5/8</option><option value="7/8">7/8</option>
 </select>
 </label>
 <div class="click-row"><button data-i18n="tw2.click_start" id="btn-click" type="button">▶ Start click</button><span aria-hidden="true" class="click-led" id="click-led"></span></div>
