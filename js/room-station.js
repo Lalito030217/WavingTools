@@ -780,6 +780,11 @@
     renderPlanMetrics(g);
     renderTopPlan(g);
     renderSidePlan(g);
+    // Visor 3D (se carga aparte): le pasamos la geometría vigente
+    const tRaw = els.temp ? Number(els.temp.value) : 20;
+    const detail = { g, unit, tempC: Number.isFinite(tRaw) ? tRaw : 20 };
+    window.__roomGeom = detail;
+    window.dispatchEvent(new CustomEvent('waving:room-geometry', { detail }));
   }
 
   function applyDragToInputs(view, target, clientX, clientY) {

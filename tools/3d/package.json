@@ -1,0 +1,7 @@
+{
+  "name": "wavingtools-3d-build",
+  "private": true,
+  "description": "Genera js/room-3d.js (visor 3D de la estación Room). El sitio en sí no usa build: este paso solo se corre al cambiar room-3d.src.js.",
+  "scripts": { "build": "esbuild room-3d.src.js --bundle --minify --format=esm --target=es2020 --legal-comments=none --outfile=../../js/room-3d.js" },
+  "devDependencies": { "esbuild": "^0.25.0", "three": "0.188.0" }
+}
