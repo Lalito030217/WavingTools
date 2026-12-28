@@ -130,3 +130,70 @@
   };
   if (window.WavingI18N) window.WavingI18N.extend(DICT);
 })();
+
+(function () {
+  'use strict';
+  var DICT = {
+    en: {
+      "v3.mode_label": "Standing-wave pressure",
+      "v3.mode_off": "Off",
+      "v3.mt.axial": "axial",
+      "v3.mt.tangential": "tangential",
+      "v3.mt.oblique": "oblique",
+      "v3.mode_info": "Mode {f} Hz: the listener sits at {p}% of its maximum pressure; the monitor couples to it at {s}%.",
+      "v3.mode_node": "Near a node: expect a dip at this frequency.",
+      "v3.mode_anti": "Near an antinode: expect a boost at this frequency.",
+      "v3.mode_mid": "In between: moderate effect.",
+      "v3.mode_hint": "Red and blue are opposite pressure and swap as the wave oscillates (slowed down); white lines are nodes, where this mode has no pressure. Drawn on a horizontal slice at ear height and a vertical slice through the listener. Rigid-wall model: an estimate, not a measurement."
+    },
+    es: {
+      "v3.mode_label": "Presión de onda estacionaria",
+      "v3.mode_off": "Apagado",
+      "v3.mt.axial": "axial",
+      "v3.mt.tangential": "tangencial",
+      "v3.mt.oblique": "oblicuo",
+      "v3.mode_info": "Modo {f} Hz: el oyente está al {p} % de su presión máxima; el monitor lo excita al {s} %.",
+      "v3.mode_node": "Cerca de un nodo: esperá un valle en esta frecuencia.",
+      "v3.mode_anti": "Cerca de un antinodo: esperá un refuerzo en esta frecuencia.",
+      "v3.mode_mid": "Zona intermedia: efecto moderado.",
+      "v3.mode_hint": "Rojo y azul son presiones opuestas y se alternan mientras la onda oscila (en cámara lenta); las líneas blancas son nodos, donde este modo no tiene presión. Se dibuja en un corte horizontal a la altura del oído y un corte vertical por el oyente. Modelo de paredes rígidas: una estimación, no una medición."
+    },
+    pt: {
+      "v3.mode_label": "Pressão da onda estacionária",
+      "v3.mode_off": "Desligado",
+      "v3.mt.axial": "axial",
+      "v3.mt.tangential": "tangencial",
+      "v3.mt.oblique": "oblíquo",
+      "v3.mode_info": "Modo {f} Hz: o ouvinte está a {p}% da pressão máxima; o monitor o excita a {s}%.",
+      "v3.mode_node": "Perto de um nó: espere um vale nesta frequência.",
+      "v3.mode_anti": "Perto de um antinó: espere um reforço nesta frequência.",
+      "v3.mode_mid": "Zona intermediária: efeito moderado.",
+      "v3.mode_hint": "Vermelho e azul são pressões opostas e se alternam enquanto a onda oscila (em câmera lenta); as linhas brancas são nós, onde este modo não tem pressão. Desenhado num corte horizontal à altura do ouvido e num corte vertical pelo ouvinte. Modelo de paredes rígidas: uma estimativa, não uma medição."
+    },
+    it: {
+      "v3.mode_label": "Pressione dell'onda stazionaria",
+      "v3.mode_off": "Disattivato",
+      "v3.mt.axial": "assiale",
+      "v3.mt.tangential": "tangenziale",
+      "v3.mt.oblique": "obliquo",
+      "v3.mode_info": "Modo {f} Hz: l'ascoltatore è al {p}% della pressione massima; il monitor lo eccita al {s}%.",
+      "v3.mode_node": "Vicino a un nodo: aspettati un avvallamento a questa frequenza.",
+      "v3.mode_anti": "Vicino a un antinodo: aspettati un rinforzo a questa frequenza.",
+      "v3.mode_mid": "Zona intermedia: effetto moderato.",
+      "v3.mode_hint": "Rosso e blu sono pressioni opposte e si alternano mentre l'onda oscilla (al rallentatore); le linee bianche sono nodi, dove questo modo non ha pressione. Disegnato su una sezione orizzontale all'altezza dell'orecchio e una verticale attraverso l'ascoltatore. Modello a pareti rigide: una stima, non una misura."
+    },
+    ja: {
+      "v3.mode_label": "定在波の圧力",
+      "v3.mode_off": "オフ",
+      "v3.mt.axial": "軸モード",
+      "v3.mt.tangential": "接線モード",
+      "v3.mt.oblique": "斜めモード",
+      "v3.mode_info": "モード {f} Hz: リスナーは最大圧力の {p}% の位置にあり、モニターは {s}% で励起します。",
+      "v3.mode_node": "節の近く: この周波数でディップが出ます。",
+      "v3.mode_anti": "腹の近く: この周波数でブーストが出ます。",
+      "v3.mode_mid": "中間: 影響は中程度です。",
+      "v3.mode_hint": "赤と青は逆向きの圧力で、波の振動に合わせて入れ替わります（スロー再生）。白い線は節で、このモードの圧力がない場所です。耳の高さの水平断面と、リスナーを通る垂直断面で表示します。剛壁モデルによる推定で、測定ではありません。"
+    }
+  };
+  if (window.WavingI18N) window.WavingI18N.extend(DICT);
+})();

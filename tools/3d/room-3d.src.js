@@ -4,6 +4,7 @@ import {
   Scene, PerspectiveCamera, WebGLRenderer, Group, Vector3, Color, Mesh, BoxGeometry, PlaneGeometry,
   SphereGeometry, CylinderGeometry, EdgesGeometry, LineSegments, LineBasicMaterial, MeshBasicMaterial, BufferGeometry,
   Float32BufferAttribute, DoubleSide, BackSide, CanvasTexture, Sprite, SpriteMaterial, Vector2,
+  ShaderMaterial, DataTexture, LinearFilter, RGBAFormat, UnsignedByteType,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Line2 } from 'three/examples/jsm/lines/Line2.js';
@@ -29,10 +30,13 @@ const state = {
   mon: 'both', // L | R | both
   rotate: false,
   framedFor: '',
+  modeKey: '', // 'nx,ny,nz' del modo elegido ('' = apagado)
+  modes: [],
 };
 
-let renderer, scene, camera, controls, group, paths = [], dots = [], visible = false, raf = 0, t0 = performance.now(), tween = null;
+let renderer, scene, camera, controls, group, modeGroup, modeUniforms = null, paths = [], dots = [], visible = false, raf = 0, t0 = performance.now(), tween = null;
 let loopLen = 3;
+const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let webglOk = true;
 
 function showMsg(text) {
@@ -66,7 +70,7 @@ function sceneCoord(G) {
 function dispose(obj) {
   obj.traverse((o) => {
     if (o.geometry) o.geometry.dispose();
-    if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); });
+    if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map) m.map.dispose(); if (m.uniforms && m.uniforms.map && m.uniforms.map.value) m.uniforms.map.value.dispose(); m.dispose(); });
   });
 }
 
@@ -230,6 +234,114 @@ function applyVisibility() {
   });
 }
 
+
+/* ---------- presión de los modos propios ---------- */
+const MODE_PLANE_VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }';
+const MODE_PLANE_FRAG = `
+varying vec2 vUv; uniform sampler2D map; uniform float phase;
+void main(){
+  float v = (texture2D(map, vUv).r - 0.5) * 2.0;
+  float a = v * phase;
+  vec3 pos = vec3(1.0, 0.36, 0.55);
+  vec3 neg = vec3(0.25, 0.58, 1.0);
+  vec3 col = a >= 0.0 ? pos : neg;
+  float alpha = pow(abs(a), 0.85) * 0.8;
+  float node = 1.0 - smoothstep(0.0, 0.06, abs(v));
+  col = mix(col, vec3(1.0), node * 0.9);
+  alpha = max(alpha, node * 0.55);
+  gl_FragColor = vec4(col, alpha);
+}`;
+
+function modeValue(m, room, p) {
+  return Math.cos((m.nx * Math.PI * p.x) / room.length)
+    * Math.cos((m.ny * Math.PI * p.y) / room.width)
+    * Math.cos((m.nz * Math.PI * p.z) / room.height);
+}
+
+function modeTexture(m, room, kind, lisZ, lisY) {
+  const N = 160;
+  const data = new Uint8Array(N * N * 4);
+  for (let j = 0; j < N; j++) {
+    for (let i = 0; i < N; i++) {
+      const u = (i + 0.5) / N;
+      const v = (j + 0.5) / N;
+      const p = kind === 'h'
+        ? { x: u * room.length, y: (1 - v) * room.width, z: lisZ }
+        : { x: u * room.length, y: lisY, z: v * room.height };
+      const val = modeValue(m, room, p);
+      const o = (j * N + i) * 4;
+      data[o] = Math.round((val * 0.5 + 0.5) * 255);
+      data[o + 1] = data[o + 2] = 0;
+      data[o + 3] = 255;
+    }
+  }
+  const tex = new DataTexture(data, N, N, RGBAFormat, UnsignedByteType);
+  tex.magFilter = LinearFilter;
+  tex.minFilter = LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function currentMode() {
+  return state.modes.find((m) => `${m.nx},${m.ny},${m.nz}` === state.modeKey) || null;
+}
+
+function refreshModeList() {
+  const sel = document.getElementById('v3-mode');
+  const G = state.geom;
+  if (!sel) return;
+  if (!G || !window.WavingRoom) { state.modes = []; sel.innerHTML = `<option value="">${tr('v3.mode_off')}</option>`; return; }
+  const c = core.speedOfSound(state.tempC);
+  state.modes = window.WavingRoom.roomModes(G.room.length, G.room.width, G.room.height, c, 400).slice(0, 14);
+  const keep = state.modeKey;
+  sel.innerHTML = `<option value="">${tr('v3.mode_off')}</option>` + state.modes.map((m) => {
+    const key = `${m.nx},${m.ny},${m.nz}`;
+    return `<option value="${key}">(${m.nx},${m.ny},${m.nz}) · ${m.freqHz.toFixed(1)} Hz · ${tr('v3.mt.' + m.type)}</option>`;
+  }).join('');
+  if (!state.modes.some((m) => `${m.nx},${m.ny},${m.nz}` === keep)) state.modeKey = '';
+  sel.value = state.modeKey;
+}
+
+function buildMode() {
+  if (modeGroup) { scene.remove(modeGroup); dispose(modeGroup); modeGroup = null; modeUniforms = null; }
+  const G = state.geom;
+  const m = currentMode();
+  const info = document.getElementById('v3-mode-info');
+  if (!G || !m) { if (info) { info.textContent = ''; info.dataset.state = ''; } return; }
+  const { length: L, width: W, height: H } = G.room;
+  const lisZ = G.lis ? G.lis.z : Math.min(1.2, H * 0.4);
+  const lisY = G.lis ? G.lis.y : W / 2;
+  modeGroup = new Group();
+  modeUniforms = { phase: { value: 1 } };
+  const mk = (kind) => new ShaderMaterial({
+    vertexShader: MODE_PLANE_VERT, fragmentShader: MODE_PLANE_FRAG, transparent: true, depthWrite: false, side: DoubleSide,
+    uniforms: { map: { value: modeTexture(m, G.room, kind, lisZ, lisY) }, phase: modeUniforms.phase },
+  });
+  const hz = new Mesh(new PlaneGeometry(L, W), mk('h'));
+  hz.rotation.x = -Math.PI / 2;
+  hz.position.set(0, lisZ + 0.001, 0);
+  const vt = new Mesh(new PlaneGeometry(L, H), mk('v'));
+  vt.position.set(0, H / 2, lisY - W / 2);
+  hz.renderOrder = 2; vt.renderOrder = 2;
+  modeGroup.add(hz, vt);
+  scene.add(modeGroup);
+
+  // lectura en la posición de escucha y en el monitor
+  if (info) {
+    if (G.lis) {
+      const pl = Math.abs(modeValue(m, G.room, G.lis));
+      const ps = G.spk ? Math.abs(modeValue(m, G.room, G.spk)) : null;
+      const pct = Math.round(pl * 100);
+      const st = pl < 0.2 ? 'node' : pl > 0.8 ? 'anti' : 'mid';
+      info.dataset.state = st;
+      info.textContent = tr('v3.mode_info', { f: m.freqHz.toFixed(1), p: pct, s: ps == null ? '—' : Math.round(ps * 100) }) + ' ' + tr('v3.mode_' + st);
+    } else {
+      info.dataset.state = '';
+      info.textContent = tr('v3.need_pos');
+    }
+  }
+}
+
 /* ---------- cámara ---------- */
 function presets() {
   const G = state.geom;
@@ -320,6 +432,7 @@ function frame(now) {
   }
   controls.autoRotate = state.rotate;
   controls.update();
+  if (modeUniforms) modeUniforms.phase.value = REDUCED ? 1 : Math.cos(((now - t0) / 1000) * 2 * Math.PI * 0.35);
   const t = ((now - t0) / 1000) % loopLen;
   paths.forEach((p) => {
     if (!p.show) return;
@@ -375,11 +488,15 @@ function init() {
 }
 
 function setGeometry(detail) {
+  const hadRoom = state.geom ? `${state.geom.room.length}|${state.geom.room.width}|${state.geom.room.height}|${state.tempC}` : '';
   if (!detail || !detail.g) return;
   state.unit = detail.unit === 'ft' ? 'ft' : 'm';
   state.tempC = Number.isFinite(detail.tempC) ? detail.tempC : 20;
   state.geom = toGeom(detail);
   build();
+  const nowRoom = state.geom ? `${state.geom.room.length}|${state.geom.room.width}|${state.geom.room.height}|${state.tempC}` : '';
+  if (nowRoom !== hadRoom || !state.modes.length) refreshModeList();
+  buildMode();
   renderTable();
   schedule();
 }
@@ -402,8 +519,9 @@ function bindUi() {
     if (e.target.checked) state.on.add(b); else state.on.delete(b);
     applyVisibility();
   });
+  document.getElementById('v3-mode')?.addEventListener('change', (e) => { state.modeKey = e.target.value; buildMode(); document.getElementById('v3-mode-hint').style.display = state.modeKey ? 'block' : 'none'; });
   window.addEventListener('waving:room-geometry', (e) => setGeometry(e.detail));
-  window.addEventListener('waving:langchange', () => { build(); renderTable(); });
+  window.addEventListener('waving:langchange', () => { build(); refreshModeList(); buildMode(); renderTable(); });
 }
 
 if (wrap && core) {
