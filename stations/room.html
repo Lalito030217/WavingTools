@@ -652,6 +652,30 @@
 </div>
 <p class="muted" data-i18n="st.enter_lx_ly_and_lz_2" id="out-ratio-note" style="margin:0.45rem 0 0;">Enter Lx, Ly and Lz to evaluate ratios and modal distribution.</p>
 </section>
+<section class="card block">
+<h2><span class="step">2</span><span data-i18n="st.monitors_listener_and_subwoofer">Monitors, listener and subwoofer</span> <span class="h2-sub" data-i18n="st.positions_for_sbir">positions for SBIR</span></h2>
+<div class="sbir-fields">
+<label><span data-i18n="st.monitor_x_front_wall">Monitor X (front wall)</span><input id="inp-spk-x" min="0" step="0.05" type="number"/></label>
+<label><span data-i18n="st.monitor_y_left_wall">Monitor Y (left wall)</span><input id="inp-spk-y" min="0" step="0.05" type="number"/></label>
+<label><span data-i18n="st.woofer_height_floor">Woofer height (floor)</span><input id="inp-spk-z" min="0" step="0.05" type="number"/></label>
+<label><span data-i18n="st.listener_x_front_wall">Listener X (front wall)</span><input id="inp-lis-x" min="0" step="0.05" type="number"/></label>
+<label><span data-i18n="st.listener_y_left_wall">Listener Y (left wall)</span><input id="inp-lis-y" min="0" step="0.05" type="number"/></label>
+<label><span data-i18n="st.ear_height_floor">Ear height (floor)</span><input id="inp-lis-z" min="0" step="0.05" type="number"/></label>
+<label><span data-i18n="st.desk_console_height">Desk / console height</span><input id="inp-desk-height" min="0" step="0.02" type="number"/></label>
+<label>
+<span data-i18n="st.subwoofer_crossover">Subwoofer + Crossover</span>
+<select id="inp-sub-mode">
+<option value="">—</option>
+<option data-i18n="st.monitors_only" value="off">Monitors only</option>
+<option data-i18n="st.monitors_sub" value="on">Monitors + sub</option>
+</select>
+</label>
+<label><span data-i18n="st.crossover_frequency_hz">Crossover frequency (Hz)</span><input id="inp-xo-freq" max="500" min="20" step="5" type="number"/></label>
+<label><span data-i18n="st.subwoofer_x_front_wall">Subwoofer X (front wall)</span><input id="inp-sub-x" min="0" step="0.05" type="number"/></label>
+<label><span data-i18n="st.subwoofer_y_left_wall">Subwoofer Y (left wall)</span><input id="inp-sub-y" min="0" step="0.05" type="number"/></label>
+<label><span data-i18n="st.sub_distance_to_wall">Sub distance to wall</span><input id="inp-sub-dist" min="0" step="0.05" type="number"/></label>
+</div>
+</section>
 <section class="card block rt60-block" id="rt60-bands-block">
 <h2><span data-i18n="rtb.title">RT60 by frequency</span> <span class="h2-sub" data-i18n="rtb.sub">octave bands · Sabine &amp; Eyring · air absorption</span></h2>
 <canvas class="rtb-canvas" data-i18n-attr="aria-label:rtb.canvas_label" id="rt60BandsCanvas" role="img"></canvas>
@@ -688,30 +712,6 @@
 <div class="rtb-alpha-actions"><button id="btn-rtb-reset" type="button" data-i18n="rtb.reset">Reset to typical values</button></div>
 <p class="muted" data-i18n="rtb.alpha_hint" style="margin:0.4rem 0 0;">Typical published octave-band values, approximate. For a specific product, enter the α from the manufacturer's test report.</p>
 </details>
-</section>
-<section class="card block">
-<h2><span class="step">2</span><span data-i18n="st.monitors_listener_and_subwoofer">Monitors, listener and subwoofer</span> <span class="h2-sub" data-i18n="st.positions_for_sbir">positions for SBIR</span></h2>
-<div class="sbir-fields">
-<label><span data-i18n="st.monitor_x_front_wall">Monitor X (front wall)</span><input id="inp-spk-x" min="0" step="0.05" type="number"/></label>
-<label><span data-i18n="st.monitor_y_left_wall">Monitor Y (left wall)</span><input id="inp-spk-y" min="0" step="0.05" type="number"/></label>
-<label><span data-i18n="st.woofer_height_floor">Woofer height (floor)</span><input id="inp-spk-z" min="0" step="0.05" type="number"/></label>
-<label><span data-i18n="st.listener_x_front_wall">Listener X (front wall)</span><input id="inp-lis-x" min="0" step="0.05" type="number"/></label>
-<label><span data-i18n="st.listener_y_left_wall">Listener Y (left wall)</span><input id="inp-lis-y" min="0" step="0.05" type="number"/></label>
-<label><span data-i18n="st.ear_height_floor">Ear height (floor)</span><input id="inp-lis-z" min="0" step="0.05" type="number"/></label>
-<label><span data-i18n="st.desk_console_height">Desk / console height</span><input id="inp-desk-height" min="0" step="0.02" type="number"/></label>
-<label>
-<span data-i18n="st.subwoofer_crossover">Subwoofer + Crossover</span>
-<select id="inp-sub-mode">
-<option value="">—</option>
-<option data-i18n="st.monitors_only" value="off">Monitors only</option>
-<option data-i18n="st.monitors_sub" value="on">Monitors + sub</option>
-</select>
-</label>
-<label><span data-i18n="st.crossover_frequency_hz">Crossover frequency (Hz)</span><input id="inp-xo-freq" max="500" min="20" step="5" type="number"/></label>
-<label><span data-i18n="st.subwoofer_x_front_wall">Subwoofer X (front wall)</span><input id="inp-sub-x" min="0" step="0.05" type="number"/></label>
-<label><span data-i18n="st.subwoofer_y_left_wall">Subwoofer Y (left wall)</span><input id="inp-sub-y" min="0" step="0.05" type="number"/></label>
-<label><span data-i18n="st.sub_distance_to_wall">Sub distance to wall</span><input id="inp-sub-dist" min="0" step="0.05" type="number"/></label>
-</div>
 </section>
 </div>
 <div class="wb-visuals">
