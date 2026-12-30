@@ -423,8 +423,51 @@
     return sampleField(result, mode.xy, x, y) * Math.cos((mode.nz * Math.PI * z) / result.heightM);
   }
 
+  /**
+   * Respuesta modal (suma de modos) en dB relativos al campo directo del primer emisor, igual que
+   * WavingRoom.modalResponseDb pero con los modos de la planta poligonal:
+   *   p(f) ∝ Σ_n ψ_n(emisor)·ψ_n(oyente) / (k_n² − k² + j·2δk/c),   ψ normalizados a ∫ψ²dV = 1.
+   * sources: [{pos:{x,y,z}, gain(f)}]. dampingDelta: constante de amortiguamiento δ = 3·ln10/T60 [1/s].
+   * Solo cuenta los modos de `result` (los calculados hasta su maxHz): por encima de ese tope la suma queda
+   * incompleta, así que conviene usarla hasta ~80 % de ese tope.
+   */
+  function modalResponseDb(result, sources, listener, cMps, dampingDelta, freqs) {
+    const modes = result.modes, nm = modes.length;
+    // norma de cada autofunción 2D (la integral de f² sobre la planta, con f de pico 1)
+    const g = result.grid, cellA = g.hx * g.hy;
+    const xyNorm = result.fields.map((f) => { let s = 0; for (let i = 0; i < f.length; i++) s += f[i] * f[i]; return s * cellA; });
+    const H = result.heightM;
+    const shape = (m, p) => {
+      const nrm = xyNorm[m.xy] * H * (m.nz === 0 ? 1 : 0.5);
+      return nrm > 0 ? modePressure(result, m, p.x, p.y, p.z) / Math.sqrt(nrm) : 0;
+    };
+    const kn2 = new Float64Array(nm), psiR = new Float64Array(nm);
+    const psiS = sources.map(() => new Float64Array(nm));
+    modes.forEach((m, i) => {
+      const kn = (2 * Math.PI * m.freqHz) / cMps;
+      kn2[i] = kn * kn;
+      psiR[i] = shape(m, listener);
+      sources.forEach((s, si) => { psiS[si][i] = shape(m, s.pos); });
+    });
+    const ref = sources[0].pos;
+    const rDirect = Math.max(0.05, Math.hypot(ref.x - listener.x, ref.y - listener.y, ref.z - listener.z));
+    const g0 = Math.exp((-dampingDelta * rDirect) / cMps) / (4 * Math.PI * rDirect);
+    return freqs.map((f) => {
+      const k = (2 * Math.PI * f) / cMps, k2 = k * k, damp = (2 * dampingDelta * k) / cMps;
+      let re = 0, im = 0;
+      for (let i = 0; i < nm; i++) {
+        let w = 0;
+        for (let si = 0; si < sources.length; si++) w += sources[si].gain(f) * psiS[si][i];
+        const a = kn2[i] - k2, den = a * a + damp * damp, num = w * psiR[i];
+        re += (num * a) / den;
+        im += (-num * damp) / den;
+      }
+      return 20 * Math.log10(Math.max(1e-6, Math.hypot(re, im) / g0));
+    });
+  }
+
   return {
-    solveModes, modePressure, sampleField,
+    solveModes, modePressure, sampleField, modalResponseDb,
     polygonArea, polygonPerimeter, pointInPolygon, validatePolygon, hasObliqueEdges,
     _internals: { buildGrid, assembleBand, choleskyBand, solveBand, tridiagonalEigen, smallestEigenpairs }
   };

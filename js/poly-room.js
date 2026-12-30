@@ -150,8 +150,10 @@
     var done = function (res) {
       if (id !== S.reqId) return;
       S.pending = false;
+      res._polygon = opts.polygon.map(function (v) { return [v[0], v[1]]; });
       S.result = res;
       refreshModeList();
+      document.dispatchEvent(new CustomEvent('waving:poly-solved'));
       buildMap();
       draw();
       renderResults();
@@ -161,6 +163,7 @@
       S.pending = false;
       S.result = null;
       S.solveKey = '';
+      document.dispatchEvent(new CustomEvent('waving:poly-solved'));
       showMsg(errText(msg), 4000);
       draw();
       renderResults();
@@ -553,7 +556,7 @@
 
   loadSaved();
   if (S.poly) S.lastValid = PE.clone(S.poly);
-  window.__polyRoom = { state: S, solveNow: solveNow, draw: draw };
+  window.__polyRoom = { state: S, solveNow: solveNow, draw: draw, maxHz: MAX_HZ };
   if (window.__roomGeom) onGeometry(window.__roomGeom);
   else renderResults();
 })();
