@@ -418,7 +418,7 @@
       floorMat: summary.floorMatId,
       totalArea: summary.totalAreaM2,
       meanAlpha: summary.meanAlpha
-    }, sbirPatch));
+    }, sbirPatch), { lengthUnit: unit, lengthKeys: LENGTH_KEYS });
     bridge.includeInReport('room');
   }
 
@@ -2357,7 +2357,7 @@ document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
           height: null,
           totalArea: null,
           meanAlpha: null
-        }, clearedSbir));
+        }, clearedSbir), { lengthUnit: els.unit && els.unit.value === 'ft' ? 'ft' : 'm', lengthKeys: LENGTH_KEYS });
         syncFromBridge();
       });
     }

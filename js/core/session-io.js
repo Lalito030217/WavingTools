@@ -18,7 +18,7 @@
   const VERSION = 1;
   const MAX_BYTES = 300 * 1024;
   const SECTIONS = ['room', 'timeWave', 'signalChain'];
-  const META_KEYS = ['projectName', 'notes', 'unit', '_lastDataUnit', 'tempC', 'sampleRate'];
+  const META_KEYS = ['projectName', 'notes', 'unit', '_lastDataUnit', '_dataUnits', 'tempC', 'sampleRate'];
   const KEY_RE = /^[A-Za-z0-9_]{1,40}$/;
 
   function isScalar(v) {
@@ -87,6 +87,13 @@
     };
     if (project.meta.unit && !['m', 'ft'].includes(project.meta.unit)) delete project.meta.unit;
     if (project.meta._lastDataUnit && !['m', 'ft'].includes(project.meta._lastDataUnit)) delete project.meta._lastDataUnit;
+    if (project.meta._dataUnits && typeof project.meta._dataUnits === 'object') {
+      const clean = {};
+      SECTIONS.forEach((sec) => { if (['m', 'ft'].includes(project.meta._dataUnits[sec])) clean[sec] = project.meta._dataUnits[sec]; });
+      project.meta._dataUnits = clean;
+    } else {
+      delete project.meta._dataUnits;
+    }
     let count = 0;
     SECTIONS.forEach((sec) => {
       const clean = raw[sec] && typeof raw[sec] === 'object' && !Array.isArray(raw[sec]) ? sanitize(raw[sec], 0) : {};
@@ -101,6 +108,8 @@
   function mergeIntoState(state, project) {
     const next = Object.assign({}, state);
     next.meta = Object.assign({}, state.meta, project.meta);
+    // Las longitudes de las secciones importadas vienen en la unidad del proyecto, no en la del estado anterior.
+    next.meta._dataUnits = Object.assign({}, project.meta && project.meta._dataUnits);
     SECTIONS.forEach((sec) => {
       next[sec] = Object.assign({}, project[sec]);
     });
