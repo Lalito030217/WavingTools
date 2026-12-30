@@ -12,6 +12,8 @@ import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 
 const core = window.WavingCore;
+const WPR = window.WavingPolyReflections;
+const WPM = window.WavingPolyModes;
 const BOUNDS = ['front', 'rear', 'left', 'right', 'floor', 'ceiling'];
 const COLORS = { front: 0xff5c9a, rear: 0xff9f43, left: 0x2dd4bf, right: 0xa3e635, floor: 0x818cf8, ceiling: 0xf0abfc };
 const tr = (k, v) => (window.WavingI18N ? window.WavingI18N.tr(k, v) : k);
@@ -32,6 +34,7 @@ const state = {
   framedFor: '',
   modeKey: '', // 'nx,ny,nz' del modo elegido ('' = apagado)
   modes: [],
+  lastKey: '',
 };
 
 let renderer, scene, camera, controls, group, modeGroup, modeUniforms = null, paths = [], dots = [], visible = false, raf = 0, t0 = performance.now(), tween = null;
@@ -59,12 +62,146 @@ function toGeom(detail) {
   const sub = g.subActive && Number.isFinite(g.subX) && Number.isFinite(g.subY)
     ? { x: m(g.subX), y: m(g.subY), z: 0.3 } : null;
   const desk = Number.isFinite(g.deskHeight) && g.deskHeight > 0 ? m(g.deskHeight) : null;
-  return { room, spk: hasSpk ? spk : null, lis: hasLis ? lis : null, sub, desk };
+  const G = { room, spk: hasSpk ? spk : null, lis: hasLis ? lis : null, sub, desk, poly: null, ext: { L: room.length, W: room.width } };
+
+  // Forma personalizada (Room Station, Pro): la planta manda; los puntos fuera de ella se llevan al punto más cercano adentro
+  const poly = currentPolygon();
+  if (poly && WPR) {
+    G.poly = poly;
+    G.ext = { L: Math.max(...poly.map((v) => v[0])), W: Math.max(...poly.map((v) => v[1])) };
+    const fit = (p) => { const q = WPR.nearestInside(poly, p.x, p.y); return { x: q.x, y: q.y, z: p.z }; };
+    if (G.spk) G.spk = fit(G.spk);
+    if (G.lis) G.lis = fit(G.lis);
+    if (G.sub) G.sub = fit(G.sub);
+  }
+  return G;
+}
+
+/** Planta vigente en metros (la última válida mientras se edita) o null si la sala es un rectángulo. */
+function currentPolygon() {
+  const PR = window.__polyRoom;
+  if (!PR || !PR.state || PR.state.kind === 'rectangle') return null;
+  const p = PR.state.invalid ? PR.state.lastValid : PR.state.poly;
+  return Array.isArray(p) && p.length >= 3 ? p.map((v) => [v[0], v[1]]) : null;
+}
+
+function polyKey() {
+  const p = currentPolygon();
+  return p ? p.map((v) => v[0].toFixed(3) + ',' + v[1].toFixed(3)).join(';') : '';
 }
 
 function sceneCoord(G) {
-  const { length: L, width: W } = G.room;
+  const { L, W } = G.ext;
   return (p) => new Vector3(p.x - L / 2, p.z, p.y - W / 2);
+}
+
+/** Lado de la sala al que mira una pared de la planta (frente x=0, fondo, izquierda y=0, derecha), para los colores y casillas. */
+function wallClass(poly, i) {
+  const a = poly[i], b = poly[(i + 1) % poly.length];
+  const ex = b[0] - a[0], ey = b[1] - a[1];
+  const len = Math.hypot(ex, ey) || 1;
+  let nx = -ey / len, ny = ex / len;
+  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+  if (WPR.pointInPolygon(mx + nx * 0.02, my + ny * 0.02, poly)) { nx = -nx; ny = -ny; } // normal hacia afuera
+  if (Math.abs(nx) >= Math.abs(ny)) return nx < 0 ? 'front' : 'rear';
+  return ny < 0 ? 'left' : 'right';
+}
+
+/** Posición (en el eje de profundidad de la escena) de la etiqueta de frente: el medio de los vértices de menor x. */
+function frontLabelZ(poly, W) {
+  const x0 = Math.min(...poly.map((v) => v[0]));
+  const ys = poly.filter((v) => v[0] < x0 + 0.01).map((v) => v[1]);
+  return (Math.min(...ys) + Math.max(...ys)) / 2 - W / 2;
+}
+
+/** Segmentos de la recta x=val (axis 'x') o y=val (axis 'y') que caen dentro de la planta. */
+function clipGridLine(poly, axis, val) {
+  const k = axis === 'x' ? 0 : 1, o = 1 - k;
+  const cuts = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    if ((a[k] <= val) !== (b[k] <= val)) cuts.push(a[o] + ((val - a[k]) / (b[k] - a[k])) * (b[o] - a[o]));
+  }
+  cuts.sort((p, q) => p - q);
+  const segs = [];
+  for (let i = 0; i + 1 < cuts.length; i += 2) segs.push([cuts[i], cuts[i + 1]]);
+  return segs;
+}
+
+/** Piso, techo y paredes de la planta extruida (caras tenues, aristas y pared frontal teñida). */
+function addPolyShell(group, G, P, H) {
+  const poly = G.poly;
+  const pos = [];
+  const quads = [];
+  const frontQuads = [];
+  poly.forEach((a, i) => {
+    const b = poly[(i + 1) % poly.length];
+    const q = [P({ x: a[0], y: a[1], z: 0 }), P({ x: b[0], y: b[1], z: 0 }), P({ x: b[0], y: b[1], z: H }), P({ x: a[0], y: a[1], z: H })];
+    const tgt = wallClass(poly, i) === 'front' ? frontQuads : quads;
+    [0, 1, 2, 0, 2, 3].forEach((k) => tgt.push(q[k].x, q[k].y, q[k].z));
+  });
+  const mkMesh = (arr, color, opacity) => {
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new Float32BufferAttribute(arr, 3));
+    return new Mesh(geo, new MeshBasicMaterial({ color, transparent: true, opacity, side: DoubleSide, depthWrite: false }));
+  };
+  if (quads.length) group.add(mkMesh(quads, 0x6d5bd0, 0.06));
+  if (frontQuads.length) group.add(mkMesh(frontQuads, 0xff5c9a, 0.12));
+  // piso y techo: triangulación simple por abanico no sirve en cóncavas, así que se usa earcut de Shape
+  const floor = [], ceil = [];
+  const tris = triangulate(poly);
+  tris.forEach((t) => t.forEach((idx) => {
+    const v = poly[idx];
+    const pf = P({ x: v[0], y: v[1], z: 0 }), pc = P({ x: v[0], y: v[1], z: H });
+    floor.push(pf.x, pf.y, pf.z); ceil.push(pc.x, pc.y, pc.z);
+  }));
+  group.add(mkMesh(floor, 0x6d5bd0, 0.05));
+  group.add(mkMesh(ceil, 0x6d5bd0, 0.03));
+  // aristas
+  const ln = [];
+  poly.forEach((a, i) => {
+    const b = poly[(i + 1) % poly.length];
+    [0, H].forEach((z) => { const p0 = P({ x: a[0], y: a[1], z }), p1 = P({ x: b[0], y: b[1], z }); ln.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z); });
+    const v0 = P({ x: a[0], y: a[1], z: 0 }), v1 = P({ x: a[0], y: a[1], z: H });
+    ln.push(v0.x, v0.y, v0.z, v1.x, v1.y, v1.z);
+  });
+  const eg = new BufferGeometry();
+  eg.setAttribute('position', new Float32BufferAttribute(ln, 3));
+  group.add(new LineSegments(eg, new LineBasicMaterial({ color: 0x7c8db5 })));
+}
+
+/** Triangulación por recorte de orejas de un polígono simple (índices de vértices). */
+function triangulate(poly) {
+  const n = poly.length;
+  const idx = poly.map((_, i) => i);
+  let area = 0;
+  for (let i = 0; i < n; i++) { const a = poly[i], b = poly[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }
+  if (area < 0) idx.reverse();
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const inTri = (p, a, b, c) => cross(a, b, p) >= 0 && cross(b, c, p) >= 0 && cross(c, a, p) >= 0;
+  const out = [];
+  let guard = n * n;
+  while (idx.length > 3 && guard-- > 0) {
+    let cut = false;
+    for (let i = 0; i < idx.length; i++) {
+      const ia = idx[(i + idx.length - 1) % idx.length], ib = idx[i], ic = idx[(i + 1) % idx.length];
+      const a = poly[ia], b = poly[ib], c = poly[ic];
+      if (cross(a, b, c) <= 1e-12) continue; // vértice reflejo o colineal
+      let ok = true;
+      for (const j of idx) {
+        if (j === ia || j === ib || j === ic) continue;
+        if (inTri(poly[j], a, b, c)) { ok = false; break; }
+      }
+      if (!ok) continue;
+      out.push([ia, ib, ic]);
+      idx.splice(i, 1);
+      cut = true;
+      break;
+    }
+    if (!cut) break;
+  }
+  if (idx.length === 3) out.push([idx[0], idx[1], idx[2]]);
+  return out;
 }
 
 function dispose(obj) {
@@ -119,6 +256,37 @@ function bouncePoint(room, img, lis, b) {
   return { x: lis.x + t * (img.x - lis.x), y: lis.y + t * (img.y - lis.y), z: lis.z + t * (img.z - lis.z) };
 }
 
+/**
+ * Reflexiones de primer orden de un emisor hacia el oyente: [{ b, bounce:{x,y,z}, deltaM }].
+ * Sala rectangular: una por frontera. Planta personalizada: una por pared que de verdad rebota (agrupadas por lado
+ * para las casillas), más piso y techo.
+ */
+function reflectionsFor(G, srcPos) {
+  const out = [];
+  if (!G.poly) {
+    BOUNDS.forEach((b) => {
+      const img = core.imageSource(G.room, srcPos, b);
+      out.push({ b, bounce: bouncePoint(G.room, img, G.lis, b), deltaM: core.boundaryPathDifference(G.room, srcPos, G.lis, b) });
+    });
+    return out;
+  }
+  const H = G.room.height;
+  const r = WPR.firstOrder({ polygon: G.poly, heightM: H, src: srcPos, lis: G.lis });
+  r.reflections.forEach((x) => {
+    if (!x.valid) return;
+    if (x.surface === 'wall') {
+      const dL = Math.hypot(x.hit.x - G.lis.x, x.hit.y - G.lis.y);
+      const dS = Math.hypot(x.hit.x - srcPos.x, x.hit.y - srcPos.y);
+      const t = dL + dS > 0 ? dL / (dL + dS) : 0.5;
+      out.push({ b: wallClass(G.poly, x.wall), bounce: { x: x.hit.x, y: x.hit.y, z: G.lis.z + (srcPos.z - G.lis.z) * t }, deltaM: x.deltaM });
+    } else {
+      const img = core.imageSource(G.room, srcPos, x.surface);
+      out.push({ b: x.surface, bounce: bouncePoint(G.room, img, G.lis, x.surface), deltaM: x.deltaM });
+    }
+  });
+  return out;
+}
+
 /* ---------- construcción de la escena ---------- */
 function build() {
   if (!renderer) return;
@@ -128,29 +296,39 @@ function build() {
   if (!G) { showMsg(tr('v3.need')); return; }
   showMsg('');
   const P = sceneCoord(G);
-  const { length: L, width: W, height: H } = G.room;
+  const H = G.room.height;
+  const { L, W } = G.ext;
   group = new Group();
 
   // sala: caras tenues, aristas y cuadrícula del piso
-  const shell = new Mesh(new BoxGeometry(L, H, W), new MeshBasicMaterial({ color: 0x6d5bd0, transparent: true, opacity: 0.05, side: BackSide, depthWrite: false }));
-  shell.position.set(0, H / 2, 0);
-  group.add(shell);
-  const edges = new LineSegments(new EdgesGeometry(new BoxGeometry(L, H, W)), new LineBasicMaterial({ color: 0x7c8db5 }));
-  edges.position.set(0, H / 2, 0);
-  group.add(edges);
-  const front = new Mesh(new PlaneGeometry(W, H), new MeshBasicMaterial({ color: 0xff5c9a, transparent: true, opacity: 0.10, side: DoubleSide, depthWrite: false }));
-  front.rotation.y = Math.PI / 2;
-  front.position.set(-L / 2 + 0.002, H / 2, 0);
-  group.add(front);
+  if (G.poly) {
+    addPolyShell(group, G, P, H);
+  } else {
+    const shell = new Mesh(new BoxGeometry(L, H, W), new MeshBasicMaterial({ color: 0x6d5bd0, transparent: true, opacity: 0.05, side: BackSide, depthWrite: false }));
+    shell.position.set(0, H / 2, 0);
+    group.add(shell);
+    const edges = new LineSegments(new EdgesGeometry(new BoxGeometry(L, H, W)), new LineBasicMaterial({ color: 0x7c8db5 }));
+    edges.position.set(0, H / 2, 0);
+    group.add(edges);
+    const front = new Mesh(new PlaneGeometry(W, H), new MeshBasicMaterial({ color: 0xff5c9a, transparent: true, opacity: 0.10, side: DoubleSide, depthWrite: false }));
+    front.rotation.y = Math.PI / 2;
+    front.position.set(-L / 2 + 0.002, H / 2, 0);
+    group.add(front);
+  }
   const gridPts = [];
   const step = 0.5;
-  for (let x = 0; x <= L + 1e-6; x += step) gridPts.push(x - L / 2, 0.002, -W / 2, x - L / 2, 0.002, W / 2);
-  for (let y = 0; y <= W + 1e-6; y += step) gridPts.push(-L / 2, 0.002, y - W / 2, L / 2, 0.002, y - W / 2);
+  if (G.poly) {
+    for (let x = 0; x <= L + 1e-6; x += step) clipGridLine(G.poly, 'x', x).forEach(([y0, y1]) => gridPts.push(x - L / 2, 0.002, y0 - W / 2, x - L / 2, 0.002, y1 - W / 2));
+    for (let y = 0; y <= W + 1e-6; y += step) clipGridLine(G.poly, 'y', y).forEach(([x0, x1]) => gridPts.push(x0 - L / 2, 0.002, y - W / 2, x1 - L / 2, 0.002, y - W / 2));
+  } else {
+    for (let x = 0; x <= L + 1e-6; x += step) gridPts.push(x - L / 2, 0.002, -W / 2, x - L / 2, 0.002, W / 2);
+    for (let y = 0; y <= W + 1e-6; y += step) gridPts.push(-L / 2, 0.002, y - W / 2, L / 2, 0.002, y - W / 2);
+  }
   const gg = new BufferGeometry();
   gg.setAttribute('position', new Float32BufferAttribute(gridPts, 3));
   group.add(new LineSegments(gg, new LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.55 })));
   const fl = label(tr('v3.front'), '#ff9ec0');
-  fl.position.set(-L / 2 + 0.05, H + 0.3, 0);
+  fl.position.set(-L / 2 + 0.05, H + 0.3, G.poly ? frontLabelZ(G.poly, W) : 0);
   group.add(fl);
 
   // escritorio / consola (plano finito, solo ilustrativo)
@@ -177,7 +355,10 @@ function build() {
   if (!G.spk || !G.lis) {
     showMsg(tr('v3.need_pos'));
   } else {
-    const mons = [{ id: 'L', p: G.spk }, { id: 'R', p: { x: G.spk.x, y: W - G.spk.y, z: G.spk.z } }];
+    const mirrorW = G.room.width;
+    const rawR = { x: G.spk.x, y: mirrorW - G.spk.y, z: G.spk.z };
+    const monR = G.poly ? (() => { const q = WPR.nearestInside(G.poly, rawR.x, rawR.y); return { x: q.x, y: q.y, z: rawR.z }; })() : rawR;
+    const mons = [{ id: 'L', p: G.spk }, { id: 'R', p: monR }];
     mons.forEach((mo) => {
       const mb = box(0.24, 0.36, 0.28, 0x38bdf8, 0.35);
       mb.position.copy(P(mo.p));
@@ -201,11 +382,9 @@ function build() {
       const spkV = P(mo.p);
       const direct = [spkV, lisV];
       paths.push({ mon: mo.id, b: 'direct', pts: direct, len: polyLength(direct), line: fatLine(direct, 0xf8fafc, 3, 1) });
-      BOUNDS.forEach((b) => {
-        const img = core.imageSource(G.room, mo.p, b);
-        const bp = bouncePoint(G.room, img, G.lis, b);
-        const pts = [spkV, P(bp), lisV];
-        paths.push({ mon: mo.id, b, pts, len: polyLength(pts), line: fatLine(pts, COLORS[b], 2, 0.92) });
+      reflectionsFor(G, mo.p).forEach((r) => {
+        const pts = [spkV, P(r.bounce), lisV];
+        paths.push({ mon: mo.id, b: r.b, pts, len: polyLength(pts), line: fatLine(pts, COLORS[r.b], 2, 0.92) });
       });
     });
     const maxLen = Math.max(...paths.map((p) => p.len));
@@ -249,10 +428,12 @@ void main(){
   float node = 1.0 - smoothstep(0.0, 0.06, abs(v));
   col = mix(col, vec3(1.0), node * 0.9);
   alpha = max(alpha, node * 0.55);
-  gl_FragColor = vec4(col, alpha);
+  float inside = texture2D(map, vUv).g;
+  gl_FragColor = vec4(col, alpha * inside);
 }`;
 
 function modeValue(m, room, p) {
+  if (m.poly) return WPM.modePressure(m.poly, m, p.x, p.y, p.z); // forma personalizada (autofunción de pico 1)
   return Math.cos((m.nx * Math.PI * p.x) / room.length)
     * Math.cos((m.ny * Math.PI * p.y) / room.width)
     * Math.cos((m.nz * Math.PI * p.z) / room.height);
@@ -268,10 +449,14 @@ function modeTexture(m, room, kind, lisZ, lisY) {
       const p = kind === 'h'
         ? { x: u * room.length, y: (1 - v) * room.width, z: lisZ }
         : { x: u * room.length, y: lisY, z: v * room.height };
-      const val = modeValue(m, room, p);
       const o = (j * N + i) * 4;
+      const inside = !m.poly || (kind === 'h'
+        ? WPR.pointInPolygon(p.x, p.y, m.poly._polygon)
+        : WPR.pointInPolygon(p.x, p.y, m.poly._polygon)); // vertical: la recta y = lisY puede salir de la planta
+      const val = inside ? modeValue(m, room, p) : 0;
       data[o] = Math.round((val * 0.5 + 0.5) * 255);
-      data[o + 1] = data[o + 2] = 0;
+      data[o + 1] = inside ? 255 : 0;
+      data[o + 2] = 0;
       data[o + 3] = 255;
     }
   }
@@ -282,8 +467,10 @@ function modeTexture(m, room, kind, lisZ, lisY) {
   return tex;
 }
 
+const modeKeyOf = (m) => (m.poly ? `p${m.idx}` : `${m.nx},${m.ny},${m.nz}`);
+
 function currentMode() {
-  return state.modes.find((m) => `${m.nx},${m.ny},${m.nz}` === state.modeKey) || null;
+  return state.modes.find((m) => modeKeyOf(m) === state.modeKey) || null;
 }
 
 function refreshModeList() {
@@ -292,13 +479,22 @@ function refreshModeList() {
   if (!sel) return;
   if (!G || !window.WavingRoom) { state.modes = []; sel.innerHTML = `<option value="">${tr('v3.mode_off')}</option>`; return; }
   const c = core.speedOfSound(state.tempC);
-  state.modes = window.WavingRoom.roomModes(G.room.length, G.room.width, G.room.height, c, 400).slice(0, 14);
+  const PRs = window.__polyRoom && window.__polyRoom.state;
+  const res = G.poly && PRs ? PRs.result : null;
+  if (G.poly) {
+    // modos de la planta: solo si el resultado corresponde a esta forma (si no, se está recalculando)
+    const same = res && res._polygon && JSON.stringify(res._polygon) === JSON.stringify(G.poly) && Math.abs(res.heightM - G.room.height) < 1e-6;
+    state.modes = same ? res.modes.slice(0, 14).map((m, i) => ({ freqHz: m.freqHz, nz: m.nz, xy: m.xy, idx: i, poly: res, type: m.nz === 0 ? 'tangential' : 'oblique' })) : [];
+  } else {
+    state.modes = window.WavingRoom.roomModes(G.room.length, G.room.width, G.room.height, c, 400).slice(0, 14);
+  }
   const keep = state.modeKey;
   sel.innerHTML = `<option value="">${tr('v3.mode_off')}</option>` + state.modes.map((m) => {
-    const key = `${m.nx},${m.ny},${m.nz}`;
-    return `<option value="${key}">(${m.nx},${m.ny},${m.nz}) · ${m.freqHz.toFixed(1)} Hz · ${tr('v3.mt.' + m.type)}</option>`;
+    const key = modeKeyOf(m);
+    const lbl = m.poly ? `#${m.idx + 1}` : `(${m.nx},${m.ny},${m.nz})`;
+    return `<option value="${key}">${lbl} · ${m.freqHz.toFixed(1)} Hz · ${tr('v3.mt.' + m.type)}</option>`;
   }).join('');
-  if (!state.modes.some((m) => `${m.nx},${m.ny},${m.nz}` === keep)) state.modeKey = '';
+  if (!state.modes.some((m) => modeKeyOf(m) === keep)) state.modeKey = '';
   sel.value = state.modeKey;
 }
 
@@ -308,14 +504,16 @@ function buildMode() {
   const m = currentMode();
   const info = document.getElementById('v3-mode-info');
   if (!G || !m) { if (info) { info.textContent = ''; info.dataset.state = ''; } return; }
-  const { length: L, width: W, height: H } = G.room;
+  const H = G.room.height;
+  const { L, W } = G.ext;
   const lisZ = G.lis ? G.lis.z : Math.min(1.2, H * 0.4);
   const lisY = G.lis ? G.lis.y : W / 2;
+  const roomExt = { length: L, width: W, height: H };
   modeGroup = new Group();
   modeUniforms = { phase: { value: 1 } };
   const mk = (kind) => new ShaderMaterial({
     vertexShader: MODE_PLANE_VERT, fragmentShader: MODE_PLANE_FRAG, transparent: true, depthWrite: false, side: DoubleSide,
-    uniforms: { map: { value: modeTexture(m, G.room, kind, lisZ, lisY) }, phase: modeUniforms.phase },
+    uniforms: { map: { value: modeTexture(m, roomExt, kind, lisZ, lisY) }, phase: modeUniforms.phase },
   });
   const hz = new Mesh(new PlaneGeometry(L, W), mk('h'));
   hz.rotation.x = -Math.PI / 2;
@@ -345,7 +543,8 @@ function buildMode() {
 /* ---------- cámara ---------- */
 function presets() {
   const G = state.geom;
-  const { length: L, width: W, height: H } = G.room;
+  const H = G.room.height;
+  const { L, W } = G.ext;
   const halfV = (camera.fov * Math.PI) / 360;
   const halfH = Math.atan(Math.tan(halfV) * camera.aspect);
   const half = Math.min(halfV, halfH);
@@ -363,7 +562,7 @@ function presets() {
 
 function fitCamera(force, name = 'persp', animate = false) {
   if (!state.geom) return;
-  const key = [state.geom.room.length, state.geom.room.width, state.geom.room.height].map((v) => v.toFixed(1)).join('x');
+  const key = [state.geom.ext.L, state.geom.ext.W, state.geom.room.height].map((v) => v.toFixed(1)).join('x');
   if (!force && key === state.framedFor) return;
   state.framedFor = key;
   const pr = presets()[name];
@@ -390,18 +589,25 @@ function renderTable() {
     return;
   }
   const c = core.speedOfSound(state.tempC);
-  const monP = state.mon === 'R' ? { x: G.spk.x, y: G.room.width - G.spk.y, z: G.spk.z } : G.spk;
+  let monP = G.spk;
+  if (state.mon === 'R') {
+    monP = { x: G.spk.x, y: G.room.width - G.spk.y, z: G.spk.z };
+    if (G.poly) { const q = WPR.nearestInside(G.poly, monP.x, monP.y); monP = { x: q.x, y: q.y, z: monP.z }; }
+  }
   const direct = Math.hypot(G.lis.x - monP.x, G.lis.y - monP.y, G.lis.z - monP.z);
+  const refl = reflectionsFor(G, monP);
   const rows = BOUNDS.map((b) => {
-    const d = core.boundaryPathDifference(G.room, monP, G.lis, b);
+    // por lado puede haber varias paredes: se muestra la de menor diferencia de camino
+    const ds = refl.filter((r) => r.b === b).map((r) => r.deltaM);
+    const d = ds.length ? Math.min(...ds) : NaN;
     return { b, d, ms: (d / c) * 1000, f: d > 0 ? c / (2 * d) : null };
   });
-  const minD = Math.min(...rows.map((r) => r.d));
+  const minD = Math.min(...rows.map((r) => r.d).filter(Number.isFinite));
   tableBody.innerHTML = rows.map((r) => `
     <tr class="${r.d === minD ? 'v3-min' : ''}">
       <td><label class="v3-chk"><input type="checkbox" data-b="${r.b}" ${state.on.has(r.b) ? 'checked' : ''}><i style="background:${hex(COLORS[r.b])}"></i>${tr('v3.b.' + r.b)}</label></td>
-      <td>${fmtLen(r.d)}</td>
-      <td>${r.ms.toFixed(1)} ms</td>
+      <td>${Number.isFinite(r.d) ? fmtLen(r.d) : '—'}</td>
+      <td>${Number.isFinite(r.d) ? r.ms.toFixed(1) + ' ms' : '—'}</td>
       <td>${r.f ? Math.round(r.f) + ' Hz' : '—'}</td>
     </tr>`).join('');
   if (foot) foot.textContent = tr('v3.direct_foot', { d: fmtLen(direct), ms: ((direct / c) * 1000).toFixed(1), mon: state.mon === 'R' ? 'R' : 'L' });
@@ -488,13 +694,15 @@ function init() {
 }
 
 function setGeometry(detail) {
-  const hadRoom = state.geom ? `${state.geom.room.length}|${state.geom.room.width}|${state.geom.room.height}|${state.tempC}` : '';
+  const keyOf = () => (state.geom ? `${state.geom.room.length}|${state.geom.room.width}|${state.geom.room.height}|${state.tempC}|${polyKey()}` : '');
+  const hadRoom = state.geom ? state.lastKey : '';
   if (!detail || !detail.g) return;
   state.unit = detail.unit === 'ft' ? 'ft' : 'm';
   state.tempC = Number.isFinite(detail.tempC) ? detail.tempC : 20;
   state.geom = toGeom(detail);
   build();
-  const nowRoom = state.geom ? `${state.geom.room.length}|${state.geom.room.width}|${state.geom.room.height}|${state.tempC}` : '';
+  const nowRoom = keyOf();
+  state.lastKey = nowRoom;
   if (nowRoom !== hadRoom || !state.modes.length) refreshModeList();
   buildMode();
   renderTable();
@@ -521,6 +729,8 @@ function bindUi() {
   });
   document.getElementById('v3-mode')?.addEventListener('change', (e) => { state.modeKey = e.target.value; buildMode(); document.getElementById('v3-mode-hint').style.display = state.modeKey ? 'block' : 'none'; });
   window.addEventListener('waving:room-geometry', (e) => setGeometry(e.detail));
+  // el solver de la forma terminó: ya hay modos propios de la planta para el selector
+  document.addEventListener('waving:poly-solved', () => { if (state.geom) { refreshModeList(); buildMode(); } });
   window.addEventListener('waving:langchange', () => { build(); refreshModeList(); buildMode(); renderTable(); });
 }
 

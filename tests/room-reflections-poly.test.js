@@ -95,6 +95,19 @@ test('sbirCandidates: nulos = (2k−1)c/(2Δ), ordenados por Δ, solo reflexione
   c.forEach((x) => x.nulls.forEach((f, k) => assert.ok(Math.abs(f - ((2 * k + 1) * C) / (2 * x.deltaM)) < 1e-9)));
 });
 
+test('nearestInside: deja igual lo que está dentro y lleva lo de afuera a la pared más cercana, adentro', () => {
+  const inside = RP.nearestInside(L_SHAPE, 1, 1);
+  assert.deepStrictEqual(inside, { x: 1, y: 1, moved: false });
+  // (4,3.5) cae en el recorte de la L: la pared más cercana es y=2 (tramo x∈[2,6]) o x=2: ambas a 1.5 y 2 m
+  const p = RP.nearestInside(L_SHAPE, 4, 3.5);
+  assert.strictEqual(p.moved, true);
+  assert.ok(RP.pointInPolygon(p.x, p.y, L_SHAPE));
+  assert.ok(Math.hypot(p.x - 4, p.y - 3.5) < 2.1);
+  // un punto fuera del rectángulo va a la pared, no más lejos
+  const q = RP.nearestInside(RECT, 7, 2);
+  assert.ok(Math.abs(q.x - 6) < 0.05 && Math.abs(q.y - 2) < 1e-9 && RP.pointInPolygon(q.x, q.y, RECT));
+});
+
 test('con reflexión 0 la respuesta es plana (0 dB) y con R>0 aparecen valles', () => {
   const o = { polygon: L_SHAPE, heightM: 3, src: { x: 1, y: 0.8, z: 1.2 }, lis: { x: 3.5, y: 1.2, z: 1.2 } };
   RP.responseDb(o, freqs, C, { reflection: 0 }).forEach((v) => assert.ok(Math.abs(v) < 1e-9));

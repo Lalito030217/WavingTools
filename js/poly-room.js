@@ -115,7 +115,7 @@
       S.poly = PE.presetPlan('rectangle', S.geom.L, S.geom.W);
       S.lastValid = PE.clone(S.poly);
     }
-    if (geomKey() !== prevKey || !S.result) scheduleSolve(0);
+    if (geomKey() !== prevKey || (!S.result && !S.pending)) scheduleSolve(0);
     draw();
     renderResults();
   }
@@ -133,6 +133,7 @@
     clearTimeout(S.timer);
     S.mapCanvas = null; // el mapa anterior ya no corresponde a esta planta
     S.pending = true;
+    document.dispatchEvent(new CustomEvent('waving:poly-shape'));
     S.timer = setTimeout(solveNow, delay === undefined ? 150 : delay);
   }
 
@@ -142,6 +143,7 @@
     var key = JSON.stringify([opts.polygon, opts.heightM, opts.cMps]);
     if (key === S.solveKey && S.result) {
       S.pending = false; buildMap(); draw(); renderResults();
+      document.dispatchEvent(new CustomEvent('waving:poly-solved'));
       return;
     }
     S.solveKey = key;

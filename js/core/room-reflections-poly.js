@@ -167,5 +167,31 @@
       });
   }
 
-  return { firstOrder, responseDb, sbirCandidates, pointInPolygon };
+  /**
+   * Punto de la planta más cercano a (x, y) que cae dentro del polígono: el mismo punto si ya está dentro; si no,
+   * el de la pared más cercana, corrido `insetM` hacia adentro. Devuelve { x, y, moved }.
+   */
+  function nearestInside(poly, x, y, insetM) {
+    if (pointInPolygon(x, y, poly)) return { x, y, moved: false };
+    const inset = insetM === undefined ? 0.03 : insetM;
+    let best = null;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      const ex = b[0] - a[0], ey = b[1] - a[1];
+      const len2 = ex * ex + ey * ey;
+      if (len2 < EPS) continue;
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / len2));
+      const cx = a[0] + t * ex, cy = a[1] + t * ey;
+      const d = Math.hypot(x - cx, y - cy);
+      if (!best || d < best.d) best = { d, cx, cy, ex, ey, len: Math.sqrt(len2) };
+    }
+    if (!best) return { x, y, moved: false };
+    // normal de esa pared que apunta hacia adentro: probamos ambos lados
+    const nx = -best.ey / best.len, ny = best.ex / best.len;
+    let px = best.cx + nx * inset, py = best.cy + ny * inset;
+    if (!pointInPolygon(px, py, poly)) { px = best.cx - nx * inset; py = best.cy - ny * inset; }
+    return { x: px, y: py, moved: true };
+  }
+
+  return { firstOrder, responseDb, sbirCandidates, pointInPolygon, nearestInside };
 });

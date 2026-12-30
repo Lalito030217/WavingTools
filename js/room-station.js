@@ -485,12 +485,33 @@
 
   // Vista superior (Planta): pared frontal en x = 0 (izquierda) -> trasera en x = length (derecha)
   // Eje vertical del plano: y = 0 (arriba) -> y = width (abajo)
+  /** Planta personalizada vigente (en la unidad que se muestra) o null si la sala es un rectángulo. */
+  function activePlan(g) {
+    const PR = window.__polyRoom;
+    if (!PR || !PR.state || PR.state.kind === 'rectangle') return null;
+    const poly = PR.state.invalid ? PR.state.lastValid : PR.state.poly;
+    if (!Array.isArray(poly) || poly.length < 3) return null;
+    const k = g && g.unit === 'ft' ? 1 / 0.3048 : 1;
+    return poly.map((v) => [v[0] * k, v[1] * k]);
+  }
+
+  /** Dimensiones que abarca la vista en planta: las de la sala o, si la forma las supera, las de la forma. */
+  function planExtent(g) {
+    const plan = activePlan(g);
+    let L = g.length, W = g.width;
+    if (plan) {
+      plan.forEach((v) => { L = Math.max(L, v[0]); W = Math.max(W, v[1]); });
+    }
+    return { length: L, width: W, plan };
+  }
+
   function getTopLayout(g, w, h) {
     const padX = 46;
     const padY = 34;
-    const scale = Math.min((w - padX * 2) / g.length, (h - padY * 2) / g.width);
-    const roomPxW = g.length * scale;
-    const roomPxH = g.width * scale;
+    const ext = planExtent(g);
+    const scale = Math.min((w - padX * 2) / ext.length, (h - padY * 2) / ext.width);
+    const roomPxW = ext.length * scale;
+    const roomPxH = ext.width * scale;
     const originX = (w - roomPxW) / 2;
     const originY = (h - roomPxH) / 2;
 
@@ -499,8 +520,8 @@
       py: originY + y * scale
     });
     const toWorld = (px, py) => ({
-      x: Math.max(0, Math.min(g.length, (px - originX) / scale)),
-      y: Math.max(0, Math.min(g.width, (py - originY) / scale))
+      x: Math.max(0, Math.min(ext.length, (px - originX) / scale)),
+      y: Math.max(0, Math.min(ext.width, (py - originY) / scale))
     });
 
     return { originX, originY, roomPxW, roomPxH, scale, toPx, toWorld };
@@ -625,9 +646,22 @@
     ctx.stroke();
     ctx.restore();
 
+    const plan = activePlan(g);
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 1.8;
-    ctx.strokeRect(lay.originX, lay.originY, lay.roomPxW, lay.roomPxH);
+    if (plan) {
+      ctx.beginPath();
+      plan.forEach((v, i) => {
+        const q = lay.toPx(v[0], v[1]);
+        if (i === 0) ctx.moveTo(q.px, q.py); else ctx.lineTo(q.px, q.py);
+      });
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.06)';
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.strokeRect(lay.originX, lay.originY, lay.roomPxW, lay.roomPxH);
+    }
 
     ctx.fillStyle = '#94a3b8';
     ctx.font = '600 10px system-ui, sans-serif';
@@ -698,6 +732,26 @@
       ctx.fillStyle = '#fef3c7';
       ctx.font = '700 10px system-ui, sans-serif';
       ctx.fillText(tr('plan.ear'), ptLis.px, ptLis.py + 18);
+    }
+
+    // Puntos fuera de la forma personalizada: aro rojo (el cálculo los lleva al punto más cercano dentro)
+    if (plan) {
+      const WPR = window.WavingPolyReflections;
+      const inside = (x, y) => !WPR || WPR.pointInPolygon(x, y, plan);
+      const flag = (pt, x, y) => {
+        if (!pt || inside(x, y)) return;
+        ctx.save();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(pt.px, pt.py, 12, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      };
+      flag(ptL, g.spkX, g.spkY);
+      flag(ptR, g.spkX, Math.max(0, g.width - g.spkY));
+      flag(ptLis, g.lisX, g.lisY);
+      if (g.subActive && Number.isFinite(g.subX) && Number.isFinite(g.subY)) flag(lay.toPx(g.subX, g.subY), g.subX, g.subY);
     }
   }
 
@@ -1096,15 +1150,22 @@
     ];
     if (g.subActive) pts.push({ x: toMeters(g.subX, g.unit), y: toMeters(g.subY, g.unit) });
     if (!pts.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))) return none;
-    if (!pts.every((p) => WPR.pointInPolygon(p.x, p.y, result._polygon))) {
-      return { use: false, note: tr('pr.curve_fallback') };
-    }
+    // Los puntos que caen fuera de la forma se llevan a la pared más cercana, adentro; así la curva siempre
+    // refleja la forma y el aviso dice que hay puntos que conviene mover (en la vista en planta salen con aro rojo).
+    const poly = result._polygon;
+    const outside = pts.some((p) => !WPR.pointInPolygon(p.x, p.y, poly));
+    const fit = (p) => {
+      const q = WPR.nearestInside(poly, p.x, p.y);
+      return { x: q.x, y: q.y, z: p.z };
+    };
     return {
       use: true,
+      fit,
+      outside,
       result,
       maxHz: PR.maxHz || 250,
       modes: result.modes.map((m, i) => ({ freqHz: m.freqHz, type: m.nz === 0 ? 'tangential' : 'oblique', nz: m.nz, label: `#${i + 1}` })),
-      note: tr('pr.curve_note', { f: PR.maxHz || 250 })
+      note: outside ? tr('pr.curve_outside') : tr('pr.curve_note', { f: PR.maxHz || 250 })
     };
   }
 
@@ -1265,20 +1326,23 @@
       const WPR = window.WavingPolyReflections;
       const WPM = window.WavingPolyModes;
       const poly = polyCtx.result._polygon;
-      const geo = { polygon: poly, heightM: room.height, lis };
-      sbirDbArr = WPR.responseDb(Object.assign({ src: sources }, geo), freqs, cMps, { reflection });
+      const lisP = polyCtx.fit(lis);
+      const spkP = polyCtx.fit(spk);
+      const srcP = sources.map((s) => ({ pos: polyCtx.fit(s.pos), gain: s.gain }));
+      const geo = { polygon: poly, heightM: room.height, lis: lisP };
+      sbirDbArr = WPR.responseDb(Object.assign({ src: srcP }, geo), freqs, cMps, { reflection });
       monitorOnlyArr = useSub
-        ? WPR.responseDb(Object.assign({ src: [{ pos: spk, gain: () => 1 }] }, geo), freqs, cMps, { reflection })
+        ? WPR.responseDb(Object.assign({ src: [{ pos: spkP, gain: () => 1 }] }, geo), freqs, cMps, { reflection })
         : null;
       // Los modos calculados llegan hasta polyCtx.maxHz: por encima se pasa gradualmente a la curva de rebotes.
-      const modal = WPM.modalResponseDb(polyCtx.result, sources, lis, cMps, physics.dampingConstant(t60), freqs);
+      const modal = WPM.modalResponseDb(polyCtx.result, srcP, lisP, cMps, physics.dampingConstant(t60), freqs);
       const f0 = polyCtx.maxHz * 0.8;
       roomDbArr = modal.map((v, i) => {
         const t = Math.min(1, Math.max(0, (freqs[i] - f0) / (polyCtx.maxHz - f0)));
         const w = t * t * (3 - 2 * t);
         return (1 - w) * v + w * sbirDbArr[i];
       });
-      bNulls = WPR.sbirCandidates(Object.assign({ src: spk }, geo), cMps, { maxHz: 500, max: 6 }).flatMap((c) => {
+      bNulls = WPR.sbirCandidates(Object.assign({ src: spkP }, geo), cMps, { maxHz: 500, max: 6 }).flatMap((c) => {
         let boundary = 'floor_ceil';
         if (c.surface === 'wall') {
           const a = poly[c.wall], b = poly[(c.wall + 1) % poly.length];
@@ -1302,7 +1366,7 @@
     renderCriticalList(critical, g.unit);
     if (polyCtx.note) {
       ctx.save();
-      ctx.fillStyle = polyCtx.use ? '#94a3b8' : '#fbbf24';
+      ctx.fillStyle = polyCtx.outside ? '#fbbf24' : '#94a3b8';
       ctx.textAlign = 'left';
       ctx.font = '600 10px system-ui, sans-serif';
       ctx.fillText(polyCtx.note, padL + 4, padT + 11);
@@ -2320,6 +2384,12 @@ function bindEvents() {
     // ---- Zoom (rueda), desplazamiento (arrastrar) y reinicio (doble clic) de la curva ----
     const redrawCurve = () => { if (lastCurveArgs) renderCombinedCurve.apply(null, lastCurveArgs); };
     document.addEventListener('waving:poly-solved', redrawCurve);
+    // la forma cambió: redibujar las vistas en planta (y avisar al 3D) sin rehacer todo a cada movimiento del mouse
+    let planTimer = 0;
+    document.addEventListener('waving:poly-shape', () => {
+      clearTimeout(planTimer);
+      planTimer = setTimeout(() => renderBothPlans(els.unit && els.unit.value === 'ft' ? 'ft' : 'm'), 90);
+    });
     let curveRaf = 0;
     const scheduleCurve = () => {
       if (curveRaf) return;
