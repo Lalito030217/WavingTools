@@ -423,6 +423,14 @@
     .v3-wrap { position: relative; height: 340px; background: #060b14; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
     @media (max-width: 820px) { .v3-wrap { height: 300px; } }
     .v3-msg { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 1rem; color: var(--muted); font-size: 0.85rem; pointer-events: none; z-index: 1; }
+    .pr-wrap { position: relative; height: 340px; background: #060b14; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 0.5rem; }
+    @media (max-width: 820px) { .pr-wrap { height: 300px; } }
+    .pr-wrap canvas { display: block; width: 100%; height: 100%; touch-action: none; outline-offset: -2px; }
+    .pr-msg { position: absolute; left: 0; right: 0; bottom: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 0.5rem 0.8rem; background: rgba(6,11,20,0.88); color: #fbbf24; font-size: 0.82rem; pointer-events: none; }
+    .pr-stats { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin: 0 0 0.5rem; font-size: 0.82rem; color: var(--muted); }
+    .pr-stats strong { color: var(--text, #e2e8f0); font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 600; }
+    .pr-modelist { font-size: 0.8rem; color: var(--muted); margin: 0 0 0.4rem; word-break: break-word; }
+    .pr-modelist strong { color: var(--text, #e2e8f0); }
     .v3-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.7rem; margin: 0 0 0.45rem; }
     .v3-modes label { margin: 0; font-size: 0.8rem; color: var(--muted); }
     .v3-modes select { max-width: 100%; }
@@ -747,6 +755,29 @@
 <div class="table-scroll"><table class="v3-table" id="v3-table"><thead><tr><th data-i18n="v3.col_b">Boundary</th><th data-i18n="v3.col_d">Extra path</th><th data-i18n="v3.col_ms">Delay</th><th data-i18n="v3.col_f">First null</th></tr></thead><tbody id="v3-body"></tbody></table></div>
 <div class="v3-foot" id="v3-foot"></div>
 </section>
+<section class="block poly-block" data-pro-lock="blur" id="poly-block">
+<div class="topbar" style="margin-bottom:0.4rem;">
+<h2 data-i18n="pr.title" style="margin:0;font-size:1.02rem;">Custom room shape</h2>
+<div class="controls-inline">
+<button data-i18n="pr.rect" id="pr-rect" type="button">Rectangle</button>
+<button data-i18n="pr.l" id="pr-l" type="button">L-shape</button>
+<button data-i18n="pr.trap" id="pr-trap" type="button">Trapezoid</button>
+<button data-i18n="pr.chamfer" id="pr-chamfer" type="button">Cut corner</button>
+<button data-i18n="pr.del" disabled id="pr-del" type="button">Remove corner</button>
+</div>
+</div>
+<div class="canvas-caption" data-i18n="pr.hint">Drag the corners to reshape the floor plan. Click a wall to add a corner; double-click a corner (or press Delete) to remove it. The height comes from the room dimensions above.</div>
+<div class="pr-wrap"><canvas id="pr-canvas" tabindex="0"></canvas><div class="pr-msg" id="pr-msg"></div></div>
+<div class="pr-stats">
+<span><span data-i18n="pr.area">Floor area</span>: <strong id="pr-area">–</strong></span>
+<span><span data-i18n="pr.vol">Volume</span>: <strong id="pr-vol">–</strong></span>
+<span><span data-i18n="pr.per">Perimeter</span>: <strong id="pr-per">–</strong></span>
+</div>
+<div class="v3-modes"><label for="pr-mode" data-i18n="pr.mode_label">Mode pressure</label><select id="pr-mode"><option value="-1">Off</option></select></div>
+<div class="v3-mode-info" id="pr-info"></div>
+<div class="pr-modelist"><strong data-i18n="pr.modes_title">Lowest modes (Hz)</strong>: <span id="pr-modes">–</span></div>
+<div class="canvas-caption" data-i18n="pr.legend">Red and blue are opposite pressure; white lines are nodes. Orange dots are the monitors, the white ring is the listener. Walls are modelled as rigid, so this is an estimate, not a measurement: about 0.5% in frequency for straight walls and about 1% for angled ones.</div>
+</section>
 <section class="block curve-block" data-pro-lock="blur">
 <div class="topbar" style="margin-bottom:0.4rem;">
 <h2 data-i18n="st.low_frequency_room_response_20500" style="margin:0;font-size:1.02rem;">Low-frequency room response (20–500 Hz)</h2>
@@ -887,6 +918,7 @@
   <script src="../assets/i18n-room-treat.js"></script>
   <script src="../assets/i18n-room-diag.js"></script>
   <script src="../assets/i18n-room-3d.js"></script>
+  <script src="../assets/i18n-poly-room.js"></script>
   <script src="../js/waving-config.js"></script>
   <script src="../js/wt-footer-links.js"></script>
   <script src="../js/waving-bridge.js"></script>
@@ -897,6 +929,9 @@
 <script src="../js/core/room-diagnosis.js"></script>
 <script src="../js/room-station-engine.js"></script>
 <script src="../js/room-station.js"></script>
+<script src="../js/core/room-modes-poly.js"></script>
+<script src="../js/core/room-plan-edit.js"></script>
+<script src="../js/poly-room.js"></script>
 <script>
 (function () {
   var block = document.getElementById('view3d-block');
