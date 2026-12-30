@@ -25,6 +25,28 @@
   const toMeters = (value, unit) => core.toMeters(value, unit);
   const fromMeters = (meters, unit) => core.fromMeters(meters, unit);
 
+  /**
+   * Planta personalizada vigente (Room Station, Pro) o null si la sala es un rectángulo.
+   * Devuelve { polygon (m), geometry: volumen/superficie reales, modes: modos propios de la planta si ya están calculados }.
+   */
+  function currentPlan(heightM) {
+    const PR = window.__polyRoom;
+    const WPR = window.WavingPolyReflections;
+    if (!PR || !PR.state || !WPR || PR.state.kind === 'rectangle' || !(heightM > 0)) return null;
+    const poly = PR.state.invalid ? PR.state.lastValid : PR.state.poly;
+    if (!Array.isArray(poly) || poly.length < 3) return null;
+    const polygon = poly.map((v) => [v[0], v[1]]);
+    const res = PR.state.result;
+    const sameResult = res && res._polygon && Math.abs(res.heightM - heightM) < 1e-6 &&
+      JSON.stringify(res._polygon) === JSON.stringify(polygon);
+    const modes = sameResult
+      ? res.modes.map((m, i) => ({
+        freqHz: Number(m.freqHz.toFixed(1)), label: '#' + (i + 1), type: m.nz === 0 ? 'tangential' : 'oblique', nz: m.nz
+      }))
+      : [];
+    return { polygon, geometry: WPR.planGeometry(polygon, heightM), modes };
+  }
+
   function speedOfSound(tempC, unit = 'm') {
     const cMps = core.speedOfSound(tempC);
     return unit === 'ft' ? cMps / METERS_PER_FOOT : cMps;
@@ -49,11 +71,12 @@
    * 2. Tiempo de reverberación RT60 (Sabine y Eyring).
    * Acepta un coeficiente medio alphaMean (0 < alpha < 1) o un arreglo de { areaM2, alpha }.
    */
-  function computeRT60(lengthM, widthM, heightM, { alphaMean = null, surfaces = [] } = {}) {
+  function computeRT60(lengthM, widthM, heightM, { alphaMean = null, surfaces = [], geometry = null } = {}) {
     if (!lengthM || !widthM || !heightM) return null;
 
-    const volumeM3 = lengthM * widthM * heightM;
-    const boxAreaM2 = 2 * (lengthM * widthM + lengthM * heightM + widthM * heightM);
+    // geometry: volumen y superficie reales de una planta no rectangular
+    const volumeM3 = geometry ? geometry.volumeM3 : lengthM * widthM * heightM;
+    const boxAreaM2 = geometry ? geometry.surfaceAreaM2 : 2 * (lengthM * widthM + lengthM * heightM + widthM * heightM);
 
     let totalAreaM2 = boxAreaM2;
     let sabineAbsorption = 0;
@@ -157,15 +180,18 @@
     const widthM = toMeters(roomRaw.width, unit);
     const heightM = toMeters(roomRaw.height, unit);
 
-    const modes = computeRoomModes(lengthM, widthM, heightM, cMps, 300);
+    // Planta no rectangular: volumen, superficies, modos y paredes salen de la forma real
+    const plan = currentPlan(heightM);
+    const modes = plan ? plan.modes.filter((m) => m.freqHz <= 300) : computeRoomModes(lengthM, widthM, heightM, cMps, 300);
 
     const rt60 = computeRT60(lengthM, widthM, heightM, {
-      alphaMean: roomRaw.meanAlpha
+      alphaMean: roomRaw.meanAlpha,
+      geometry: plan ? plan.geometry : null
     });
 
     // Magnitudes modales a partir del RT60 (Eyring si hay, si no Sabine).
     const rt60Used = rt60 ? (rt60.eyringSec || rt60.sabineSec || null) : null;
-    const volumeM3 = lengthM && widthM && heightM ? lengthM * widthM * heightM : null;
+    const volumeM3 = plan ? plan.geometry.volumeM3 : (lengthM && widthM && heightM ? lengthM * widthM * heightM : null);
     const schroederHz = rt60Used && volumeM3 ? physics.schroederFrequency(rt60Used, volumeM3) : null;
     const modalBandwidthHz = rt60Used ? physics.modalBandwidthHz(rt60Used) : null;
 
@@ -178,12 +204,17 @@
     // Un grupo solo es anómalo si supera claramente lo esperable por la densidad modal media:
     // cerca de Schroeder hay ~3 modos por ancho de banda por definición, y eso no es un problema puntual.
     const clusters = detectModalClusters(modes, clusterWindowHz, 3, clusterMaxHz).filter((c) => {
-      const expected = physics.modalDensityPerHz(c.centerHz, lengthM, widthM, heightM, cMps) * clusterWindowHz;
+      const f = c.centerHz;
+      const density = plan
+        ? (4 * Math.PI * plan.geometry.volumeM3 * f * f) / (cMps ** 3) + (Math.PI * plan.geometry.surfaceAreaM2 * f) / (2 * cMps * cMps) + plan.geometry.edgeLengthM / (8 * cMps)
+        : physics.modalDensityPerHz(f, lengthM, widthM, heightM, cMps);
+      const expected = density * clusterWindowHz;
       return c.count >= Math.max(3, Math.ceil(2 * expected));
     });
 
-    const ratios = lengthM && widthM && heightM ? physics.roomRatios(lengthM, widthM, heightM) : null;
-    const bonello = modes.length ? physics.bonelloCriterion(modes) : null;
+    // Las proporciones (ITU, múltiplos enteros) y el criterio de Bonello son de salas rectangulares
+    const ratios = !plan && lengthM && widthM && heightM ? physics.roomRatios(lengthM, widthM, heightM) : null;
+    const bonello = !plan && modes.length ? physics.bonelloCriterion(modes) : null;
 
     // Fronteras: si hay sala + monitor (+ oyente) se usan las coordenadas actuales y, con oyente,
     // la diferencia de camino exacta. Si no, se cae a las distancias guardadas (aprox. Δ = 2d).
@@ -203,11 +234,19 @@
 
     let boundaries;
     if (hasRoom && hasSpk) {
-      const near = core.nearestBoundaries(
-        { length: lengthM, width: widthM, height: heightM },
-        spk,
-        hasLis ? lis : null
-      );
+      let near;
+      if (plan) {
+        // los puntos fuera de la forma se llevan al punto más cercano dentro (igual que la curva y el 3D)
+        const WPR = window.WavingPolyReflections;
+        const fit = (p) => { const q = WPR.nearestInside(plan.polygon, p.x, p.y); return { x: q.x, y: q.y, z: p.z }; };
+        near = WPR.nearestBoundariesPoly({ polygon: plan.polygon, heightM, src: fit(spk), lis: hasLis ? fit(lis) : null });
+      } else {
+        near = core.nearestBoundaries(
+          { length: lengthM, width: widthM, height: heightM },
+          spk,
+          hasLis ? lis : null
+        );
+      }
       boundaries = ['front', 'side', 'floor_ceil']
         .map((key) => near[key]
           ? computeBoundarySBIR(key, near[key].distanceM, cMps, 500, { deltaM: near[key].exact ? near[key].deltaM : null })
@@ -405,11 +444,13 @@
       bonello,
       boundaries,
       modeSbirCollisions,
-      alerts
+      alerts,
+      plan: plan ? { areaM2: plan.geometry.areaM2, volumeM3: plan.geometry.volumeM3, surfaceAreaM2: plan.geometry.surfaceAreaM2 } : null
     };
   }
 
   window.RoomStationEngine = {
+    currentPlan,
     speedOfSound,
     computeRoomModes,
     computeRT60,

@@ -209,9 +209,11 @@
       };
     }
 
-    const areaFloorM2 = lengthM * widthM;
-    const areaCeilM2 = lengthM * widthM;
-    const areaWallsM2 = 2 * (lengthM + widthM) * heightM;
+    // Planta no rectangular: piso, techo y paredes de la forma real
+    const plan = engine.currentPlan ? engine.currentPlan(heightM) : null;
+    const areaFloorM2 = plan ? plan.geometry.areaM2 : lengthM * widthM;
+    const areaCeilM2 = areaFloorM2;
+    const areaWallsM2 = plan ? plan.geometry.wallAreaM2 : 2 * (lengthM + widthM) * heightM;
     const totalAreaM2 = areaWallsM2 + areaCeilM2 + areaFloorM2;
 
     const sabinsWalls = areaWallsM2 * wMat.alpha;
@@ -251,6 +253,12 @@
     if (![room.length, room.width, room.height].every(Number.isFinite)) return null;
     if (![spk.x, spk.y, spk.z].every(Number.isFinite)) return null;
     const hasLis = [lis.x, lis.y, lis.z].every(Number.isFinite);
+    const plan = engine.currentPlan ? engine.currentPlan(room.height) : null;
+    if (plan) {
+      const WPR = window.WavingPolyReflections;
+      const fit = (p) => { const q = WPR.nearestInside(plan.polygon, p.x, p.y); return { x: q.x, y: q.y, z: p.z }; };
+      return WPR.nearestBoundariesPoly({ polygon: plan.polygon, heightM: room.height, src: fit(spk), lis: hasLis ? fit(lis) : null });
+    }
     return core.nearestBoundaries(room, spk, hasLis ? lis : null);
   }
 
@@ -267,14 +275,20 @@
     const lisYM = toMeters(g.lisY, g.unit);
 
     const candidates = [];
-    if (Number.isFinite(spkXM)) candidates.push({ name: 'front', dM: spkXM });
-    if (Number.isFinite(spkYM) && Number.isFinite(widM)) {
-      candidates.push({ name: 'side', dM: Math.min(spkYM, Math.max(0.01, widM - spkYM)) });
-    }
-    if (Number.isFinite(spkZM) && Number.isFinite(heiM)) {
-      candidates.push({ name: 'floor_ceil', dM: Math.min(spkZM, Math.max(0.01, heiM - spkZM)) });
-    }
+    const planNow = engine.currentPlan ? engine.currentPlan(heiM) : null;
     const paths = nearestBoundaryPaths(g);
+    if (planNow) {
+      // distancias a las paredes reales de la forma (las que dan un rebote que existe)
+      if (paths) ['front', 'side', 'floor_ceil'].forEach((k) => { if (paths[k]) candidates.push({ name: k, dM: paths[k].distanceM }); });
+    } else {
+      if (Number.isFinite(spkXM)) candidates.push({ name: 'front', dM: spkXM });
+      if (Number.isFinite(spkYM) && Number.isFinite(widM)) {
+        candidates.push({ name: 'side', dM: Math.min(spkYM, Math.max(0.01, widM - spkYM)) });
+      }
+      if (Number.isFinite(spkZM) && Number.isFinite(heiM)) {
+        candidates.push({ name: 'floor_ceil', dM: Math.min(spkZM, Math.max(0.01, heiM - spkZM)) });
+      }
+    }
     if (paths) {
       candidates.forEach((c) => {
         const p = paths[c.name];
@@ -290,7 +304,13 @@
     // LBIR - Rear Wall Null (depende de lisX)
     let lbirRear = null;
     if (Number.isFinite(lenM) && Number.isFinite(lisXM)) {
-      const rearDistM = Math.max(0.01, lenM - lisXM);
+      let rearDistM = Math.max(0.01, lenM - lisXM);
+      if (planNow && Number.isFinite(lisYM)) {
+        const WPR = window.WavingPolyReflections;
+        const q = WPR.nearestInside(planNow.polygon, lisXM, lisYM);
+        const rd = WPR.rayDistance(planNow.polygon, q.x, q.y, 1, 0); // hasta la pared que queda detrás del oyente
+        if (rd) rearDistM = Math.max(0.01, rd);
+      }
       lbirRear = {
         rearDistDisplay: fromMeters(rearDistM, g.unit),
         fNullHz: Number((cMps / (4 * rearDistM)).toFixed(1))
@@ -303,11 +323,16 @@
       const subDistM = toMeters(g.subDist, g.unit);
       const subXM = toMeters(g.subX, g.unit);
       const subYM = toMeters(g.subY, g.unit);
-      const wallDistM = Number.isFinite(subDistM)
-        ? subDistM
-        : (Number.isFinite(subXM) && Number.isFinite(lenM)
-            ? Math.min(subXM, Math.max(0.01, lenM - subXM))
-            : null);
+      let subWallFallback = Number.isFinite(subXM) && Number.isFinite(lenM)
+        ? Math.min(subXM, Math.max(0.01, lenM - subXM))
+        : null;
+      if (planNow && Number.isFinite(subXM) && Number.isFinite(subYM)) {
+        const WPR = window.WavingPolyReflections;
+        const q = WPR.nearestInside(planNow.polygon, subXM, subYM);
+        const ds = [WPR.rayDistance(planNow.polygon, q.x, q.y, 1, 0), WPR.rayDistance(planNow.polygon, q.x, q.y, -1, 0)].filter((v) => v);
+        if (ds.length) subWallFallback = Math.max(0.01, Math.min(...ds));
+      }
+      const wallDistM = Number.isFinite(subDistM) ? subDistM : subWallFallback;
 
       let pathDiffM = null;
       if (
@@ -1715,7 +1740,7 @@
     if (els.bonello) els.bonello.textContent = evaluation.bonello ? (evaluation.bonello.passes ? tr('q.pass') : tr('q.fail')) : dash;
     if (els.ratioNote) {
       if (!r) {
-        els.ratioNote.textContent = tr('q.need_dims');
+        els.ratioNote.textContent = evaluation.plan ? tr('pr.ratio_na') : tr('q.need_dims');
       } else {
         const n = r.normalized;
         const bits = [tr('q.ratio', { a: num(n[1]), b: num(n[2]) })];
@@ -1925,14 +1950,18 @@
     const L = toMeters(parseOptionalNumber(els.length), unit);
     const Wd = toMeters(parseOptionalNumber(els.width), unit);
     const H = toMeters(parseOptionalNumber(els.height), unit);
-    const areas = { walls: 2 * (L + Wd) * H, ceil: L * Wd, floor: L * Wd };
+    const plan = engine.currentPlan ? engine.currentPlan(H) : null;
+    const volumeM3 = plan ? plan.geometry.volumeM3 : L * Wd * H;
+    const areas = plan
+      ? { walls: plan.geometry.wallAreaM2, ceil: plan.geometry.areaM2, floor: plan.geometry.areaM2 }
+      : { walls: 2 * (L + Wd) * H, ceil: L * Wd, floor: L * Wd };
     const surfaces = RTB_GROUPS.map((g) => ({
       key: g.key,
       areaM2: areas[g.key],
       alphas: rtbBandsFor(g.key, g.matEl() ? g.matEl().value : 'drywall', override)
     }));
 
-    const rows = W.rt60ByBand({ volumeM3: L * Wd * H, surfaces, tempC: evaluation.tempC, rhPercent: 50, includeAir: true });
+    const rows = W.rt60ByBand({ volumeM3, surfaces, tempC: evaluation.tempC, rhPercent: 50, includeAir: true });
     const schroeder = evaluation.schroederHz || null;
     const areaFactor = unit === 'ft' ? 1 / (METERS_PER_FOOT * METERS_PER_FOOT) : 1;
     const areaUnit = unit === 'ft' ? 'ft²' : 'm²';
@@ -1940,7 +1969,7 @@
 
     const treatments = trtLoad();
     const treated = treatments.length ? W.applyTreatments(surfaces, treatments) : null;
-    const afterRows = treated ? W.rt60ByBand({ volumeM3: L * Wd * H, surfaces: treated.surfaces, tempC: evaluation.tempC, rhPercent: 50, includeAir: true }) : null;
+    const afterRows = treated ? W.rt60ByBand({ volumeM3, surfaces: treated.surfaces, tempC: evaluation.tempC, rhPercent: 50, includeAir: true }) : null;
     trtRenderList(unit, treatments);
     trtUpdateFeedback(treated, rows, afterRows, unit);
 
@@ -1949,7 +1978,7 @@
       r.modal = schroeder != null && r.freqHz < schroeder;
       r.deltaSec = targetSec ? r.sabineSec - targetSec : null;
       r.onTarget = targetSec ? Math.abs(r.sabineSec / targetSec - 1) <= RTB_TOL : false;
-      r.absToAdjust = targetSec ? W.absorptionToReachTarget(L * Wd * H, targetSec, r.totalSabins) : null;
+      r.absToAdjust = targetSec ? W.absorptionToReachTarget(volumeM3, targetSec, r.totalSabins) : null;
     });
     rtbLast = { rows, targetSec, schroeder, hasAfter: !!afterRows };
     const legAfter = document.getElementById('rtb-legend-after');
@@ -2388,7 +2417,13 @@ function bindEvents() {
     let planTimer = 0;
     document.addEventListener('waving:poly-shape', () => {
       clearTimeout(planTimer);
-      planTimer = setTimeout(() => renderBothPlans(els.unit && els.unit.value === 'ft' ? 'ft' : 'm'), 90);
+      planTimer = setTimeout(() => evaluateCurrent(), 90);
+    });
+    // al terminar el solver ya hay modos propios de la planta para las listas, los agrupamientos y las alertas
+    let evalTimer = 0;
+    document.addEventListener('waving:poly-solved', () => {
+      clearTimeout(evalTimer);
+      evalTimer = setTimeout(() => evaluateCurrent(), 60);
     });
     let curveRaf = 0;
     const scheduleCurve = () => {
