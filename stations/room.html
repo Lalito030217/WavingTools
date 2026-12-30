@@ -686,6 +686,8 @@
 <span id="rtb-legend-after" hidden><i class="swatch" style="background:#fb923c"></i><span data-i18n="trt.legend_after">After treatment</span></span>
 <span><i class="swatch" style="background:rgba(148,163,184,0.45)"></i><span data-i18n="rtb.legend_modal">Modal region</span></span>
 </div>
+<details class="rtb-details" id="rtb-table-details" open>
+<summary data-i18n="rtb.table_toggle">Table by band: Sabine, Eyring and absorption to adjust</summary>
 <div class="rtb-table-wrap"><table class="rtb-table">
 <thead><tr>
 <th data-i18n="rtb.th_band">Band</th><th data-i18n="rtb.th_alpha">Mean α</th><th data-i18n="rtb.th_sabine">Sabine (s)</th><th data-i18n="rtb.th_eyring">Eyring (s)</th><th data-i18n="trt.th_after">Sabine after (s)</th><th data-i18n="rtb.th_delta">vs target</th><th data-i18n="rtb.th_abs">Absorption to adjust</th>
@@ -693,6 +695,7 @@
 <tbody id="out-rtb-body"></tbody>
 </table></div>
 <p class="muted" id="out-rtb-note" style="margin:0.45rem 0 0;"></p>
+</details>
 <div class="trt-block" data-pro-lock="blur" id="trt-block">
 <h3 class="trt-title" data-i18n="trt.title">Treatment simulator</h3>
 <p class="muted" data-i18n="trt.hint" style="margin:0.2rem 0 0.6rem;"></p>
@@ -846,6 +849,7 @@
 </button>
 </section>
 </main>
+<script>(function(){var d=document.getElementById("rtb-table-details");if(d&&window.matchMedia&&window.matchMedia("(max-width: 760px)").matches)d.open=false;})();</script>
 <div aria-labelledby="title-modes" aria-modal="true" class="modal-backdrop" id="modal-modes" role="dialog">
 <div class="modal-card">
 <div class="modal-head">
