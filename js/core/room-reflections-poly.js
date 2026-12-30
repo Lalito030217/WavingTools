@@ -193,5 +193,93 @@
     return { x: px, y: py, moved: true };
   }
 
-  return { firstOrder, responseDb, sbirCandidates, pointInPolygon, nearestInside };
+  /** Lado de la sala al que mira una pared: 'front' (x mínimo), 'rear', 'left' (y mínimo) o 'right'. */
+  function wallClass(poly, i) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const ex = b[0] - a[0], ey = b[1] - a[1];
+    const len = Math.hypot(ex, ey) || 1;
+    let nx = -ey / len, ny = ex / len;
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    if (pointInPolygon(mx + nx * 0.02, my + ny * 0.02, poly)) { nx = -nx; ny = -ny; } // normal hacia afuera
+    if (Math.abs(nx) >= Math.abs(ny)) return nx < 0 ? 'front' : 'rear';
+    return ny < 0 ? 'left' : 'right';
+  }
+
+  /** Superficie, perímetro y volumen de la sala prismática (techo plano). */
+  function planGeometry(poly, heightM) {
+    let s2 = 0, per = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      s2 += a[0] * b[1] - b[0] * a[1];
+      per += Math.hypot(b[0] - a[0], b[1] - a[1]);
+    }
+    const area = Math.abs(s2) / 2;
+    return {
+      areaM2: area,
+      perimeterM: per,
+      wallAreaM2: per * heightM,
+      volumeM3: area * heightM,
+      surfaceAreaM2: 2 * area + per * heightM,
+      edgeLengthM: 2 * per + poly.length * heightM
+    };
+  }
+
+  /** Distancia desde (x,y) hasta la pared más cercana en la dirección (dx,dy), o null si no hay. */
+  function rayDistance(poly, x, y, dx, dy) {
+    let best = null;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      const ex = b[0] - a[0], ey = b[1] - a[1];
+      const den = dx * ey - dy * ex;
+      if (Math.abs(den) < EPS) continue;
+      const t = ((a[0] - x) * ey - (a[1] - y) * ex) / den; // a lo largo del rayo
+      const u = ((a[0] - x) * dy - (a[1] - y) * dx) / den; // a lo largo de la pared
+      if (t > 1e-9 && u >= -1e-9 && u <= 1 + 1e-9 && (best === null || t < best)) best = t;
+    }
+    return best;
+  }
+
+  /**
+   * Equivalente a WavingCore.nearestBoundaries para una planta: para cada grupo (front, side, floor_ceil) la
+   * pared real más cercana al emisor (distancia perpendicular) con su diferencia de camino exacta hacia el oyente.
+   * Con oyente, solo cuentan paredes cuyo rebote existe; sin oyente, las que tienen el pie de la perpendicular
+   * dentro del tramo (Δ ≈ 2d). Devuelve { front?, side?, floor_ceil? } con { boundary, distanceM, deltaM, exact, wall? }.
+   */
+  function nearestBoundariesPoly(o) {
+    const poly = o.polygon, H = o.heightM, S = o.src, L = o.lis || null;
+    const cand = { front: [], side: [], floor_ceil: [] };
+    const group = { front: 'front', left: 'side', right: 'side', floor: 'floor_ceil', ceiling: 'floor_ceil' };
+    if (L) {
+      firstOrder({ polygon: poly, heightM: H, src: S, lis: L }).reflections.forEach((x) => {
+        if (!x.valid) return;
+        const name = x.surface === 'wall' ? wallClass(poly, x.wall) : x.surface;
+        const key = group[name];
+        if (key) cand[key].push({ boundary: name, distanceM: x.srcDistM, deltaM: x.deltaM, exact: true, wall: x.wall });
+      });
+    } else {
+      poly.forEach((a, i) => {
+        const b = poly[(i + 1) % poly.length];
+        const ex = b[0] - a[0], ey = b[1] - a[1];
+        const len2 = ex * ex + ey * ey;
+        if (len2 < EPS) return;
+        const t = ((S.x - a[0]) * ex + (S.y - a[1]) * ey) / len2;
+        if (t <= 0 || t >= 1) return;
+        const d = Math.abs((S.x - a[0]) * (-ey) + (S.y - a[1]) * ex) / Math.sqrt(len2);
+        const name = wallClass(poly, i);
+        const key = group[name];
+        if (key && d > 0) cand[key].push({ boundary: name, distanceM: d, deltaM: 2 * d, exact: false, wall: i });
+      });
+      [['floor', S.z], ['ceiling', H - S.z]].forEach(([name, d]) => {
+        if (d > 0) cand.floor_ceil.push({ boundary: name, distanceM: d, deltaM: 2 * d, exact: false });
+      });
+    }
+    const out = {};
+    Object.keys(cand).forEach((k) => {
+      if (!cand[k].length) return;
+      out[k] = cand[k].reduce((m, c) => (c.distanceM < m.distanceM ? c : m));
+    });
+    return out;
+  }
+
+  return { firstOrder, responseDb, sbirCandidates, pointInPolygon, nearestInside, wallClass, planGeometry, rayDistance, nearestBoundariesPoly };
 });

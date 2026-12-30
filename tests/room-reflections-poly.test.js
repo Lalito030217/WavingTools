@@ -114,3 +114,48 @@ test('con reflexión 0 la respuesta es plana (0 dB) y con R>0 aparecen valles', 
   const withR = RP.responseDb(o, freqs, C, { reflection: 0.9 });
   assert.ok(Math.min(...withR) < -1);
 });
+
+test('planGeometry: rectángulo y L con área, perímetro, volumen y superficie exactos', () => {
+  const r = RP.planGeometry(RECT, 3);
+  assert.ok(Math.abs(r.areaM2 - 24) < 1e-9 && Math.abs(r.perimeterM - 20) < 1e-9 && Math.abs(r.volumeM3 - 72) < 1e-9);
+  assert.ok(Math.abs(r.surfaceAreaM2 - 2 * (24 + 6 * 3 + 4 * 3)) < 1e-9);
+  const l = RP.planGeometry(L_SHAPE, 3); // 6×2 + 2×3 = 18 m²; perímetro 6+2+4+3+2+5 = 22
+  assert.ok(Math.abs(l.areaM2 - 18) < 1e-9 && Math.abs(l.perimeterM - 22) < 1e-9 && Math.abs(l.volumeM3 - 54) < 1e-9);
+});
+
+test('wallClass: rectángulo → front, rear, left, right según a qué lado mira cada pared', () => {
+  const cls = RECT.map((_, i) => RP.wallClass(RECT, i));
+  assert.deepStrictEqual(cls, ['left', 'rear', 'right', 'front']);
+});
+
+test('rayDistance: desde adentro hasta la pared de atrás y hasta el recorte de la L', () => {
+  assert.ok(Math.abs(RP.rayDistance(RECT, 2, 2, 1, 0) - 4) < 1e-9);
+  assert.ok(Math.abs(RP.rayDistance(RECT, 2, 2, -1, 0) - 2) < 1e-9);
+  // L: desde (1,1) hacia +x la pared está en x=6; desde (1,3) hacia +x está el recorte en x=2
+  assert.ok(Math.abs(RP.rayDistance(L_SHAPE, 1, 1, 1, 0) - 5) < 1e-9);
+  assert.ok(Math.abs(RP.rayDistance(L_SHAPE, 1, 3, 1, 0) - 1) < 1e-9);
+});
+
+test('nearestBoundariesPoly: en un rectángulo coincide con WavingCore.nearestBoundaries', () => {
+  const core = require('../js/core/acoustics-core.js');
+  const room = { length: 6, width: 4, height: 3 };
+  const src = { x: 0.8, y: 1.3, z: 1.2 }, lis = { x: 3.2, y: 2.1, z: 1.2 };
+  [lis, null].forEach((l) => {
+    const a = core.nearestBoundaries(room, src, l);
+    const b = RP.nearestBoundariesPoly({ polygon: RECT, heightM: 3, src, lis: l });
+    ['front', 'side', 'floor_ceil'].forEach((k) => {
+      assert.ok(b[k], k);
+      assert.strictEqual(b[k].boundary, a[k].boundary);
+      assert.ok(Math.abs(b[k].distanceM - a[k].distanceM) < 1e-9, k + ' d');
+      assert.ok(Math.abs(b[k].deltaM - a[k].deltaM) < 1e-9, k + ' Δ');
+      assert.strictEqual(b[k].exact, a[k].exact);
+    });
+  });
+});
+
+test('nearestBoundariesPoly: en la L la pared frontal más cercana puede no existir para ese rebote', () => {
+  const src = { x: 3, y: 1, z: 1.2 }, lis = { x: 4.5, y: 1.2, z: 1.2 };
+  const b = RP.nearestBoundariesPoly({ polygon: L_SHAPE, heightM: 3, src, lis });
+  assert.ok(b.front && b.front.distanceM > 2.9 && b.front.distanceM < 3.1); // pared x=0 (tramo y∈[0,5]) a 3 m... pared x=0 existe
+  assert.ok(b.side && b.side.distanceM <= 1.0 + 1e-9);
+});
