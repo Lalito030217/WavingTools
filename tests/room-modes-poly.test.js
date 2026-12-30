@@ -133,3 +133,17 @@ test('rendimiento: sala 6×4 con 300 Hz se resuelve en tiempo razonable', () => 
   assert.ok(r.modes.length > 100);
   assert.ok(r.ms < 8000, `${r.ms} ms`);
 });
+
+test('modalResponseDb: rectángulo coincide con la suma modal analítica de la sala rectangular', () => {
+  const room = { length: 6, width: 4, height: 3 };
+  const res = P.solveModes({ polygon: RECT, heightM: 3, cMps: C, maxHz: 400, cellM: 0.05 });
+  const src = [{ pos: { x: 0.8, y: 1.3, z: 1.2 }, gain: () => 1 }];
+  const lis = { x: 3.2, y: 2.1, z: 1.2 };
+  const delta = R.dampingConstant(0.5);
+  const freqs = []; for (let f = 25; f <= 220; f += 3) freqs.push(f);
+  const a = P.modalResponseDb(res, src, lis, C, delta, freqs);
+  const b = R.modalResponseDb(room, src, lis, C, 0.5, freqs, { maxModeHz: 400 });
+  let worst = 0;
+  a.forEach((v, i) => { worst = Math.max(worst, Math.abs(v - b[i])); });
+  assert.ok(worst < 1.5, 'diferencia máxima ' + worst.toFixed(2) + ' dB');
+});

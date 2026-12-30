@@ -1076,6 +1076,38 @@
       + `<div class="muted">${tr('lf.crit_hint')}</div>`;
   }
 
+  /**
+   * ¿La curva usa la forma personalizada? Sí si hay una planta no rectangular ya resuelta y el monitor, el
+   * subwoofer (si está activo) y el oyente caen dentro. Si no, se usa la sala rectangular (con aviso si había forma).
+   */
+  function polyCurveContext(g) {
+    const none = { use: false, note: '' };
+    const PR = window.__polyRoom;
+    const WPR = window.WavingPolyReflections;
+    const WPM = window.WavingPolyModes;
+    if (!PR || !WPR || !WPM || !PR.state || PR.state.kind === 'rectangle') return none;
+    const result = PR.state.result;
+    if (!result || !result._polygon || !result.modes || !result.modes.length) return none;
+    const H = toMeters(g.height, g.unit);
+    if (!Number.isFinite(H) || Math.abs(H - result.heightM) > 1e-6) return none; // resultado de otra altura: esperar al nuevo
+    const pts = [
+      { x: toMeters(g.spkX, g.unit), y: toMeters(g.spkY, g.unit) },
+      { x: toMeters(g.lisX, g.unit), y: toMeters(g.lisY, g.unit) }
+    ];
+    if (g.subActive) pts.push({ x: toMeters(g.subX, g.unit), y: toMeters(g.subY, g.unit) });
+    if (!pts.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))) return none;
+    if (!pts.every((p) => WPR.pointInPolygon(p.x, p.y, result._polygon))) {
+      return { use: false, note: tr('pr.curve_fallback') };
+    }
+    return {
+      use: true,
+      result,
+      maxHz: PR.maxHz || 250,
+      modes: result.modes.map((m, i) => ({ freqHz: m.freqHz, type: m.nz === 0 ? 'tangential' : 'oblique', nz: m.nz, label: `#${i + 1}` })),
+      note: tr('pr.curve_note', { f: PR.maxHz || 250 })
+    };
+  }
+
   function renderCombinedCurve(g, tempC, modes, evaluation) {
     const setup = prepareHiDpiCanvas(els.curveCanvas);
     if (!setup) return;
@@ -1138,7 +1170,9 @@
     ctx.fillStyle = '#cbd5e1';
     ctx.fillText(tr('curve.freq_axis'), padL + plotW / 2, h - 4);
 
-    const modeList = Array.isArray(modes) ? modes.filter((m) => m && m.freqHz >= fMin && m.freqHz <= fMax) : [];
+    const polyEarly = polyCurveContext(g);
+    const barModes = polyEarly.use ? polyEarly.modes : modes;
+    const modeList = Array.isArray(barModes) ? barModes.filter((m) => m && m.freqHz >= fMin && m.freqHz <= fMax) : [];
 
     // 1. Barras verticales de modos propios (vectoriales y alineadas al píxel: nítidas a cualquier zoom)
     if (curveMode !== 'sbir' && modeList.length) {
@@ -1173,7 +1207,7 @@
           ctx.save();
           ctx.translate(x + 3, barTop - 3);
           ctx.rotate(-Math.PI / 2);
-          ctx.fillText(`${m.nx},${m.ny},${m.nz} · ${m.freqHz.toFixed(1).replace('.', ',')} Hz`, 0, 0);
+          ctx.fillText(`${m.label || `${m.nx},${m.ny},${m.nz}`} · ${m.freqHz.toFixed(1).replace('.', ',')} Hz`, 0, 0);
           ctx.restore();
         });
       }
@@ -1224,17 +1258,56 @@
     const bins = Math.round(Math.min(900, Math.max(240, plotW * 1.5)));
     const freqs = [];
     for (let i = 0; i <= bins; i++) freqs.push(fMin * Math.pow(fMax / fMin, i / bins));
-    const sbirDbArr = physics.boundaryResponseDb(room, sources, lis, cMps, freqs, reflection);
-    const roomDbArr = physics.modalResponseDb(room, sources, lis, cMps, t60, freqs, {});
-    const monitorOnlyArr = useSub
-      ? physics.boundaryResponseDb(room, [{ pos: spk, gain: () => 1 }], lis, cMps, freqs, reflection)
-      : null;
-    // Nulos SBIR por frontera y modos axiales críticos (los que coinciden con un nulo)
-    const nullPaths = nearestBoundaryPaths(g);
-    const bNulls = physics.boundaryNulls(nullPaths, cMps, 500, 3);
-    const schroederForCrit = evaluation && evaluation.schroederHz ? evaluation.schroederHz : Infinity;
-    const critical = physics.criticalAxialModes(modes || [], bNulls, { schroederHz: schroederForCrit });
+    // Forma personalizada: modos de la planta + reflexiones por pared (si hay resultado y todo cae dentro)
+    const polyCtx = polyEarly;
+    let sbirDbArr, roomDbArr, monitorOnlyArr, bNulls, critical;
+    if (polyCtx.use) {
+      const WPR = window.WavingPolyReflections;
+      const WPM = window.WavingPolyModes;
+      const poly = polyCtx.result._polygon;
+      const geo = { polygon: poly, heightM: room.height, lis };
+      sbirDbArr = WPR.responseDb(Object.assign({ src: sources }, geo), freqs, cMps, { reflection });
+      monitorOnlyArr = useSub
+        ? WPR.responseDb(Object.assign({ src: [{ pos: spk, gain: () => 1 }] }, geo), freqs, cMps, { reflection })
+        : null;
+      // Los modos calculados llegan hasta polyCtx.maxHz: por encima se pasa gradualmente a la curva de rebotes.
+      const modal = WPM.modalResponseDb(polyCtx.result, sources, lis, cMps, physics.dampingConstant(t60), freqs);
+      const f0 = polyCtx.maxHz * 0.8;
+      roomDbArr = modal.map((v, i) => {
+        const t = Math.min(1, Math.max(0, (freqs[i] - f0) / (polyCtx.maxHz - f0)));
+        const w = t * t * (3 - 2 * t);
+        return (1 - w) * v + w * sbirDbArr[i];
+      });
+      bNulls = WPR.sbirCandidates(Object.assign({ src: spk }, geo), cMps, { maxHz: 500, max: 6 }).flatMap((c) => {
+        let boundary = 'floor_ceil';
+        if (c.surface === 'wall') {
+          const a = poly[c.wall], b = poly[(c.wall + 1) % poly.length];
+          boundary = Math.abs(b[1] - a[1]) >= Math.abs(b[0] - a[0]) ? 'front' : 'side';
+        }
+        return c.nulls.map((freqHz, i) => ({ boundary, k: i + 1, freqHz }));
+      }).sort((a, b) => a.freqHz - b.freqHz);
+      critical = [];
+    } else {
+      sbirDbArr = physics.boundaryResponseDb(room, sources, lis, cMps, freqs, reflection);
+      roomDbArr = physics.modalResponseDb(room, sources, lis, cMps, t60, freqs, {});
+      monitorOnlyArr = useSub
+        ? physics.boundaryResponseDb(room, [{ pos: spk, gain: () => 1 }], lis, cMps, freqs, reflection)
+        : null;
+      // Nulos SBIR por frontera y modos axiales críticos (los que coinciden con un nulo)
+      const nullPaths = nearestBoundaryPaths(g);
+      bNulls = physics.boundaryNulls(nullPaths, cMps, 500, 3);
+      const schroederForCrit = evaluation && evaluation.schroederHz ? evaluation.schroederHz : Infinity;
+      critical = physics.criticalAxialModes(modes || [], bNulls, { schroederHz: schroederForCrit });
+    }
     renderCriticalList(critical, g.unit);
+    if (polyCtx.note) {
+      ctx.save();
+      ctx.fillStyle = polyCtx.use ? '#94a3b8' : '#fbbf24';
+      ctx.textAlign = 'left';
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.fillText(polyCtx.note, padL + 4, padT + 11);
+      ctx.restore();
+    }
 
     const points = freqs.map((f, i) => ({ f, sbirDb: sbirDbArr[i], monDb: monitorOnlyArr ? monitorOnlyArr[i] : null, combinedDb: roomDbArr[i] }));
 
@@ -2246,6 +2319,7 @@ function bindEvents() {
 
     // ---- Zoom (rueda), desplazamiento (arrastrar) y reinicio (doble clic) de la curva ----
     const redrawCurve = () => { if (lastCurveArgs) renderCombinedCurve.apply(null, lastCurveArgs); };
+    document.addEventListener('waving:poly-solved', redrawCurve);
     let curveRaf = 0;
     const scheduleCurve = () => {
       if (curveRaf) return;
