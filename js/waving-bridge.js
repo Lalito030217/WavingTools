@@ -13,7 +13,8 @@
       projectName: 'Sesión WavingTools',
       notes: '',
       unit: 'm',            // 'm' | 'ft'
-      _lastDataUnit: 'm',   // Unidad en la que están almacenadas las longitudes actuales
+      _lastDataUnit: 'm',   // Unidad de datos por defecto (sesiones viejas y secciones sin registro propio)
+      _dataUnits: {},       // Unidad de las longitudes guardadas en cada sección: { room: 'ft', timeWave: 'm', ... }
       tempC: 20,            // Temperatura del aire en °C
       sampleRate: 48000,    // Frecuencia de muestreo en Hz
       updatedAt: null
@@ -104,12 +105,45 @@
     return nextState;
   }
 
-  function updateSection(sectionName, patch) {
+  /** Unidad en la que están guardadas las longitudes de una sección. */
+  function dataUnitFor(state, sectionName) {
+    const meta = state.meta || {};
+    const per = meta._dataUnits && meta._dataUnits[sectionName];
+    return per === 'm' || per === 'ft' ? per : (meta._lastDataUnit || meta.unit || 'm');
+  }
+
+  /**
+   * Guarda un parche en una sección.
+   *
+   * opts.lengthUnit + opts.lengthKeys: lo usan las estaciones cuando guardan su formulario completo, con las
+   * longitudes en la unidad que se ve en pantalla. Se anota esa unidad para ESA sección y las longitudes que
+   * ya estaban guardadas en otra unidad (y que el parche no reescribe) se convierten. Los parches parciales
+   * (tratamientos, curvas, etc.) no pasan opts y no tocan la unidad de los datos.
+   */
+  function updateSection(sectionName, patch, opts) {
     if (!['meta', 'room', 'timeWave', 'signalChain'].includes(sectionName)) {
       return loadState();
     }
     const current = loadState();
-    current[sectionName] = Object.assign({}, current[sectionName], patch);
+    const next = Object.assign({}, current[sectionName], patch);
+
+    if (sectionName !== 'meta' && opts && (opts.lengthUnit === 'm' || opts.lengthUnit === 'ft')) {
+      const prevUnit = dataUnitFor(current, sectionName);
+      if (prevUnit !== opts.lengthUnit && Array.isArray(opts.lengthKeys)) {
+        opts.lengthKeys.forEach((key) => {
+          const written = patch && Object.prototype.hasOwnProperty.call(patch, key);
+          const v = next[key];
+          if (!written && v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v))) {
+            next[key] = convertLength(v, prevUnit, opts.lengthUnit);
+          }
+        });
+      }
+      current.meta = Object.assign({}, current.meta, {
+        _dataUnits: Object.assign({}, current.meta._dataUnits, { [sectionName]: opts.lengthUnit })
+      });
+    }
+
+    current[sectionName] = next;
     return saveState(current);
   }
 
@@ -146,7 +180,7 @@
   function getNormalizedSection(sectionName, lengthKeys = []) {
     const state = loadState();
     const targetUnit = state.meta.unit || 'm';
-    const sourceUnit = state.meta._lastDataUnit || targetUnit;
+    const sourceUnit = dataUnitFor(state, sectionName);
     const section = Object.assign({}, state[sectionName] || {});
 
     lengthKeys.forEach((key) => {
@@ -162,11 +196,13 @@
     };
   }
 
+  /**
+   * Cambia la unidad que se ve en pantalla. Los datos guardados NO se tocan ni se les cambia la unidad
+   * anotada: cada sección sigue en la suya y se convierte al leerla (getNormalizedSection).
+   */
   function setActiveUnit(nextUnit) {
     if (!['m', 'ft'].includes(nextUnit)) return loadState();
     const current = loadState();
-    const prevUnit = current.meta.unit || 'm';
-    current.meta._lastDataUnit = prevUnit;
     current.meta.unit = nextUnit;
     return saveState(current);
   }
@@ -182,6 +218,9 @@
       state.meta = Object.assign({}, state.meta, meta);
       if (meta.unit) {
         state.meta._lastDataUnit = meta.unit;
+        if (domain && state[domain]) {
+          state.meta._dataUnits = Object.assign({}, state.meta._dataUnits, { [domain]: meta.unit });
+        }
       }
     }
     if (domain && state[domain]) {

@@ -164,7 +164,7 @@
       paDistance: parseOptionalNumber(els.paDist),
       paHaasMs: parseOptionalNumber(els.paHaas),
       paTempDev: parseOptionalNumber(els.paDev)
-    });
+    }, { lengthUnit: unit, lengthKeys: LENGTH_KEYS });
     bridge.includeInReport('timeWave');
   }
 

@@ -138,7 +138,7 @@
       spkLeMh: parseOptionalNumber(els.spkLe),
       spkFs: parseOptionalNumber(els.spkFs),
       cableInductanceUhPerM: parseOptionalNumber(els.cabInd)
-    });
+    }, { lengthUnit: unit, lengthKeys: LENGTH_KEYS });
     bridge.includeInReport('signalChain');
   }
 
